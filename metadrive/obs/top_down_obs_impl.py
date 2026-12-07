@@ -56,7 +56,8 @@ class ObservationWindow:
         )
 
     def _rotate(self, heading):
-        rotation = np.rad2deg(heading) + 90
+        # WorldSurface.pos2pix already flips Y; undo heading in image coordinates.
+        rotation = 90 - np.rad2deg(heading)
         scale = self.canvas_uncropped.get_size()[0] / self.canvas_rotate.get_size()[0]
         return pygame.transform.rotozoom(self.canvas_rotate, rotation, scale)
 
