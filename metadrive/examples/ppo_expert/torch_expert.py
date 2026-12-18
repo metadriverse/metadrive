@@ -96,7 +96,6 @@ def torch_value(obs, weights):
     """
     with torch.no_grad():  # Disable gradient computation
         obs = torch.from_numpy(obs).float().unsqueeze(0).to(device)  # Convert to tensor and move to device
-        weights = _expert_weights
         x = torch.matmul(obs, weights["default_policy/fc_value_1/kernel"]) + weights["default_policy/fc_value_1/bias"]
         x = torch.tanh(x)
         x = torch.matmul(x, weights["default_policy/fc_value_2/kernel"]) + weights["default_policy/fc_value_2/bias"]

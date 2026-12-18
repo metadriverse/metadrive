@@ -21,7 +21,7 @@ from ray.rllib.evaluation import MultiAgentEpisode, RolloutWorker
 from ray.rllib.execution.rollout_ops import ParallelRollouts
 from ray.rllib.policy import Policy
 
-from metadrive import GeneralizationRacing
+from metadrive import MetaDriveEnv
 from metadrive.constants import TerminationState
 
 matplotlib.rcParams['pdf.fonttype'] = 42
@@ -121,7 +121,7 @@ def get_trainer(checkpoint_path=None, extra_config=None, num_workers=10):
         # explore=False,  # Add this line to only use mean for action.
 
         # Setup the correct environment
-        env=GeneralizationRacing,
+        env=MetaDriveEnv,
         env_config=dict(num_scenarios=10000)
     )
     if extra_config:

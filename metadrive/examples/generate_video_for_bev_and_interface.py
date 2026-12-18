@@ -67,7 +67,6 @@ if __name__ == '__main__':
             )
 
             if generate_video:
-                img_bev = img_bev.swapaxes(0, 1)
                 video_bev.append(img_bev)
                 video_interface.append(img_interface)
 
