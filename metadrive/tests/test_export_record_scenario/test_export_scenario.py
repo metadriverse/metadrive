@@ -19,7 +19,7 @@ def test_export_metadrive_scenario(render_export_env=False, render_load_env=Fals
     try:
         scenarios, done_info = env.export_scenarios(policy, scenario_index=[i for i in range(num_scenarios)])
 
-        dataset_dir = pathlib.Path(os.path.dirname(__file__)) / "export_export_scenario_export_metadrive_scenario"
+        dataset_dir = pathlib.Path(os.path.dirname(__file__)) / "export_metadrive"
         save_dataset(
             scenario_list=list(scenarios.values()),
             dataset_name="reconstructed_waymo",
@@ -64,7 +64,7 @@ def test_export_waymo_scenario(num_scenarios=3, render_export_env=False, render_
         scenarios, done_info = env.export_scenarios(
             policy, scenario_index=[i for i in range(num_scenarios)], verbose=True
         )
-        dataset_dir = pathlib.Path(os.path.dirname(__file__)) / "export_export_scenario_export_waymo_scenario"
+        dataset_dir = pathlib.Path(os.path.dirname(__file__)) / "export_waymo"
         save_dataset(
             scenario_list=list(scenarios.values()),
             dataset_name="reconstructed_waymo",
