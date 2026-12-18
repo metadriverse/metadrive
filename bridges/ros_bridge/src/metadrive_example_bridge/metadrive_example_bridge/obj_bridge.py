@@ -20,16 +20,15 @@ class ObjectPublisher(Node):
         self.socket = context.socket(zmq.PULL)
         self.socket.setsockopt(zmq.CONFLATE, 1)
         self.socket.set_hwm(5)
-        self.socket.connect("ipc:///tmp/obj")  # configured in gamerunner.py
+        self.socket.connect("ipc:///tmp/obj")  # bound in ros_socket_server.py
         self.timer = self.create_timer(timer_period, self.timer_callback)
         self.i = 0
 
     def timer_callback(self):
         obj_buffer_msg = self.socket.recv()
-        # read the first 32bit int as W
-        # second as H to handle different resolutions
+        # read the first 32bit int as the number of objects
         num_obj = struct.unpack('i', obj_buffer_msg[:4])[0]
-        # read the rest of the message as the image buffer
+        # read the rest of the message as 6 float32 values per object: x, y, heading, length, width, height
         obj_buffer = obj_buffer_msg[4:]
         obj_infos = np.frombuffer(obj_buffer, dtype=np.float32).reshape((num_obj, 6))
         bboxes = []

@@ -1,5 +1,6 @@
-# This workflow will install Python dependencies, run tests and lint with a single version of Python
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
+# Checks the code style and the docstring coverage, and runs the tests.
+# Each job that sets up Python lists the Python versions it runs on in its matrix.
+# A push to main also sends the repository dispatch event "metadrive-update" to metadriverse/scenarionet.
 
 name: test
 
@@ -25,7 +26,7 @@ jobs:
         python-version: ["3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -58,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -70,8 +71,11 @@ jobs:
         run: |
           after=$(docstr-coverage --percentage-only --fail-under 0 metadrive/)
           echo "after=$after" >> "$GITHUB_ENV"
-      # The pull request is checked out as a merge commit, and its first parent is the base it was merged into.
-      # Comparing against that commit, not the newest main, keeps the check correct when main moves during the run.
+      # In a run for a pull request, the checkout is a merge commit, and its first parent is the base the pull
+      # request was merged into. Comparing against that commit, not the newest main, keeps the check correct when
+      # main moves during the run.
+      # In a manual run (workflow_dispatch), the checkout is the head commit of the chosen branch. HEAD^1 is then
+      # the first parent of that commit, so the steps below compare the head commit with the commit before it.
       - name: Checkout the base commit
         run: git checkout HEAD^1
       - name: Get pre-PR docstring coverage
@@ -98,7 +102,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -137,7 +141,7 @@ jobs:
               --ignore=tests/test_env/test_ma_bottleneck_env.py
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -162,7 +166,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -186,7 +190,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -210,7 +214,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -234,7 +238,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -262,7 +266,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -292,7 +296,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -316,7 +320,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -347,7 +351,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python 3.10 / 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -407,11 +411,3 @@ jobs:
           pip install pyzmq
           nohup ros2 launch metadrive_example_bridge metadrive_example_bridge.launch.py > ros.txt 2>&1 &
           python ros_socket_server.py --test
-
-#          python ros_socket_server.py --test
-
-#      - name: Upload coverage to Codecov
-#        uses: codecov/codecov-action@v1
-#        with:
-#          file: ./metadrive/coverage.xml
-#          fail_ci_if_error: true
