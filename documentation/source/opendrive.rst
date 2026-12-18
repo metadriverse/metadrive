@@ -7,30 +7,33 @@ OpenDRIVE maps
 `OpenDRIVE <https://www.asam.net/standards/detail/opendrive/>`_ is a file format for road maps. The files end with ``.xodr``.
 The CARLA simulator uses this format for its towns.
 
-MetaDrive cannot load an ``.xodr`` file directly into an environment. There is one way that works today and one that is unfinished.
+MetaDrive cannot load an ``.xodr`` file directly. You can convert the file to a SUMO road network and load that.
+MetaDrive also contains an OpenDRIVE parser of its own, but it is unfinished.
 
-The way that works: convert to SUMO first
-#########################################
+Convert the file to a SUMO road network
+#######################################
 
-Convert the ``.xodr`` file to a SUMO road network with SUMO's ``netconvert`` tool. Then load the result with ``SumoMapManager``::
+`SUMO <https://eclipse.dev/sumo/>`_ is an open-source traffic simulator. Its tool ``netconvert`` converts an ``.xodr`` file to a SUMO road network.
+MetaDrive loads the result with ``SumoMapManager``::
 
     netconvert --opendrive-files my_map.xodr -o my_map.net.xml
 
 The page :ref:`sumo` shows both steps with a complete script. It uses the CARLA Town 1 map that ships with MetaDrive.
 
-This way is experimental. It loads the roads and lanes only. It is not covered by the automated tests of MetaDrive.
+This conversion route is experimental. It loads the roads and lanes only. It is not covered by the automated tests of MetaDrive.
 
-The unfinished way: the built-in parser
-#######################################
+The built-in parser is unfinished
+#################################
 
 The repository also contains a parser for OpenDRIVE files in ``metadrive/utils/opendrive`` and a block class,
 ``OpenDriveBlock``, in ``metadrive/component/opendrive_block``.
-They were written before the SUMO way existed.
+This code was written before MetaDrive could load SUMO road networks.
 
-These pieces can build the road shapes for viewing, but there is no map class or map manager that connects them to an environment.
-So you cannot drive on a map built this way.
-The only test for this code is disabled, and its note says that it was replaced by the SUMO way.
-Please use the SUMO way.
+This code can build the shape of the roads, and you can look at the result.
+But MetaDrive has no code that puts these roads into an environment. So you cannot drive on a map built this way.
+
+The only test for this code is disabled. A note in the test says that loading through SUMO replaced it.
+Please convert your file to a SUMO road network as shown above.
 
 Not supported
 #############
