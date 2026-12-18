@@ -41,7 +41,7 @@ You write a program that drives a car, and MetaDrive simulates the road, the tra
 
 ## 🛠 Install
 
-You need Python 3.9 to 3.12 and `git`. We recommend a virtual environment. The installation page shows how to make one.
+You need Python 3.10 to 3.12 and `git`. We recommend a virtual environment. The installation page shows how to make one.
 
 ```bash
 git clone https://github.com/metadriverse/metadrive.git

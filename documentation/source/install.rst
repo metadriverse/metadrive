@@ -11,7 +11,7 @@ Most readers need only the first three sections.
 Requirements
 ############
 
-* **Python 3.9 to 3.12.** Our automated tests run on 3.9 and 3.12.
+* **Python 3.10 to 3.12.** Our automated tests run on 3.10 and 3.12. Python 3.9 may still work, but it is no longer tested.
 * **Linux, Windows or macOS.**
 * **git**, to download the source code.
 * **About 1 GB of free disk space.**
@@ -210,4 +210,4 @@ when you create the environment. `Observation <obs.html>`_ explains image observ
 On a server, you can also test this setting with ``python -m metadrive.examples.verify_headless_installation --cuda``.
 
 .. note:: On Windows, the package ``PyOpenGL-accelerate`` sometimes fails to compile during the first step.
-  Users have reported that an older Python version avoids the problem. Try 3.9, the oldest version we test.
+  Users have reported that an older Python version avoids the problem. Try 3.10, the oldest version we test.
