@@ -29,7 +29,6 @@ The built-in parser is unfinished
 
 The repository also contains a parser for OpenDRIVE files in ``metadrive/utils/opendrive`` and a block class,
 ``OpenDriveBlock``, in ``metadrive/component/opendrive_block``.
-This code was written before MetaDrive could load SUMO road networks.
 
 This code can build the shape of the roads.
 But MetaDrive has no code that puts these roads into an environment. So you cannot drive on a map built this way.
