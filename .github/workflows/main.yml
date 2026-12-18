@@ -1,6 +1,6 @@
 # Checks the code style and the docstring coverage, and runs the tests.
 # Each job that sets up Python lists the Python versions it runs on in its matrix.
-# A push to main also triggers the tests of metadriverse/scenarionet.
+# A push to main also sends the repository dispatch event "metadrive-update" to metadriverse/scenarionet.
 
 name: test
 
