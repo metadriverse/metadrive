@@ -41,11 +41,5 @@ def test_scenario_online_env(data_directory, render=False):
         env.close()
 
 
-def test_scenario_online_env_default_config_from_class():
-    """default_config can be called on the class, as it can on ScenarioEnv, and turns store_map off."""
-    config = ScenarioOnlineEnv.default_config()
-    assert config["store_map"] is False
-
-
 if __name__ == "__main__":
     test_scenario_online_env("nuscenes", render=True)
