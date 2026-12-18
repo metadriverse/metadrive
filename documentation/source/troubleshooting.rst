@@ -1,0 +1,213 @@
+.. _troubleshooting:
+
+###############
+Troubleshooting
+###############
+
+This page lists the problems that users report most often.
+Each entry is named after the error message or the symptom. It then gives the cause and the fix.
+
+Some fixes come from user reports, and the maintainers have not verified them. Those entries say so.
+
+In this page, the *cloned folder* is the folder ``metadrive`` that ``git clone`` created.
+
+
+Installation
+############
+
+``ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)``
+======================================================================================
+
+**Cause.** You ran a command in the folder one level above the cloned folder, or your script is saved there.
+In that folder, Python finds the cloned folder and mistakes it for the package.
+
+**Fix.** Run commands and save scripts inside the cloned folder, or in a folder that has nothing to do with MetaDrive.
+
+
+``pip`` installs an old version of MetaDrive
+============================================
+
+**What you see.** Examples from this documentation are missing or fail,
+or ``pip install metadrive-simulator`` downloads version 0.2.6.0.
+
+**Cause.** The package ``metadrive-simulator`` on PyPI is rarely updated.
+Its releases since 0.3 also declare that they need a Python version below 3.12.
+On Python 3.12 or newer, ``pip`` skips all of them and installs 0.2.6.0 from 2022.
+
+**Fix.** Run ``pip uninstall metadrive-simulator``. Then install from GitHub, as described in :ref:`install`.
+
+
+The assets do not download
+==========================
+
+**What you see.** The program stops while it downloads the assets,
+or it prints ``Assets not pulled yet. Waiting for 10 seconds...`` again and again.
+
+**Cause.** MetaDrive downloads the assets from GitHub.
+The download fails when your machine cannot reach GitHub.
+It is also left unfinished if you stop the program during the download.
+
+**Fix.** First try the download again::
+
+    python -m metadrive.pull_asset --update
+
+If your machine cannot reach GitHub, copy the assets by hand:
+
+#. Find your MetaDrive version with ``pip show metadrive-simulator``. The line ``Version:`` shows it.
+#. On another machine, open the `release page <https://github.com/metadriverse/metadrive/releases>`_.
+   Download ``assets.zip`` from the release with that version number.
+#. Copy the file to your machine. Unzip it in the folder ``metadrive`` inside the cloned folder.
+   This is the folder that contains ``pull_asset.py``.
+   Afterwards the file ``assets/version.txt`` must exist in that folder.
+   If you get ``assets/assets/version.txt`` instead, move the inner ``assets`` folder up one level.
+
+
+The 3D window, cameras and graphics
+###################################
+
+The 2D top-down view works on every machine.
+Camera sensors need a GPU or a virtual display. The 3D window needs a GPU and a display.
+Most problems in this section are about camera sensors and the 3D window.
+
+
+``Exception: Could not open window.``
+=====================================
+
+**Cause.** MetaDrive tried to draw in 3D and the machine could not do it.
+This happens when the machine has no GPU driver, or when the program cannot reach a display.
+Both are common on servers, in Docker containers, and in SSH sessions.
+The error appears with ``use_render=True`` and with camera sensors.
+
+**Fix.** Choose the case that matches your goal.
+
+* *You can work without 3D images.* Remove ``use_render=True`` from your settings.
+  Use the default observation, and use the 2D top-down view to see what happens. :ref:`getting_start` shows how.
+* *You need camera images on a server with a GPU.* Run ``nvidia-smi``.
+  If it prints an error, the GPU driver is missing, and the administrator of the server has to install it.
+* *You need camera images on a machine without a GPU.* Start a virtual display.
+  Our automated tests do this on Ubuntu. We have not tested it on other systems::
+
+      sudo apt-get install xvfb
+      Xvfb :0 -screen 0 1280x1024x24 &
+      export DISPLAY=:0
+
+  The CPU then draws the images, so this is slow.
+
+After you install the GPU driver or start a virtual display, run ``python -m metadrive.examples.verify_headless_installation`` to test camera sensors.
+
+Other users have reported two related errors. The maintainers have not verified the fixes.
+
+* ``libGL error: failed to open swrast``: the system cannot find its software graphics library.
+  `Issue 654 <https://github.com/metadriverse/metadrive/issues/654>`_ gives the command that fixed it for one user.
+* ``tonemap_quad is None`` with camera sensors on a server:
+  see `issue 632 <https://github.com/metadriverse/metadrive/issues/632>`_.
+
+
+The 3D window runs at 1 or 2 FPS
+================================
+
+**What you see.** ``python -m metadrive.examples.profile_metadrive`` reports several hundred steps per second or more,
+but the 3D window is very slow.
+
+**Cause.** The CPU is drawing the 3D window, not the GPU.
+This is common on virtual machines, on remote desktops, and with virtual displays such as Xvfb.
+
+**Fix.** On Linux, run ``glxinfo | grep "OpenGL renderer"``.
+On Ubuntu, if the command is missing, install it with ``sudo apt-get install mesa-utils``.
+If the line contains ``llvmpipe`` or ``softpipe``, the CPU is drawing.
+Then run MetaDrive on a machine with a real GPU and display, or use the 2D top-down view.
+`Issue 803 <https://github.com/metadriverse/metadrive/issues/803>`_ shows an example.
+
+
+The road is grey on Windows
+===========================
+
+**Cause.** On a laptop with two GPUs, Windows may run MetaDrive on the weaker one.
+
+**Fix.** One user reports that selecting the NVIDIA GPU for Python in the NVIDIA control panel fixes it.
+See `issue 774 <https://github.com/metadriverse/metadrive/issues/774>`_.
+
+
+The sky looks folded or skewed on macOS
+=======================================
+
+**Cause.** This was a bug in version 0.4.3 on PyPI. It is fixed in the GitHub version.
+
+**Fix.** Install from GitHub, as described in :ref:`install`.
+See `issue 872 <https://github.com/metadriverse/metadrive/issues/872>`_.
+
+
+Running your code
+#################
+
+``AssertionError: Can not call this API after engine initialization!``
+======================================================================
+
+**Cause.** Your program created a second MetaDrive environment while the first one was active.
+Only one environment can be active in a Python process.
+
+**Fix.** Call ``close`` on the first environment before you create the second,
+or run each environment in its own process. See :ref:`getting_start`.
+
+
+``AssertionError: Agents: 0 != Num_agents: 1``
+==============================================
+
+**Cause.** Your program created two environments, then called ``reset`` on both.
+This breaks the same rule as the entry above.
+
+**Fix.** Call ``close`` on the first environment before you call ``reset`` on the second.
+
+
+``AttributeError: 'NoneType' object has no attribute 'before_step'``
+====================================================================
+
+**Cause.** You called ``step`` on an environment that is not active.
+Either you have not called ``reset`` yet, or ``close`` was called.
+
+**Fix.** Call ``reset`` before ``step``.
+
+
+``AssertionError: scenario_index (seed) should be in [0:10)``
+=============================================================
+
+**Cause.** You called ``env.reset(seed=...)`` with a seed that the environment does not have.
+The message shows the allowed range. In this example, the seeds 0 to 9 are allowed.
+
+**Fix.** Use a seed inside the range, or make the range larger with the settings ``start_seed`` and ``num_scenarios``.
+
+
+``ValueError: Cannot import GymWrapper``
+========================================
+
+**Cause.** ``createGymWrapper`` needs the ``gym`` package, which MetaDrive does not install by default.
+
+**Fix.** Run ``pip install -e ".[gym]"`` inside the cloned folder.
+
+
+``zsh: no matches found: .[gym]``
+=================================
+
+**Cause.** The zsh shell, which is the default on macOS, treats square brackets as a pattern.
+
+**Fix.** Put the argument in quotes: ``pip install -e ".[gym]"``.
+
+
+MetaDrive prints too many messages
+==================================
+
+**Fix.** Create the environment with ``MetaDriveEnv(dict(log_level=50))``.
+MetaDrive then prints only critical errors. See `Logging <log_msg.html>`_.
+
+
+Still stuck?
+############
+
+Search the `existing issues <https://github.com/metadriverse/metadrive/issues>`_ first.
+If you find nothing, open a new issue and include:
+
+* your operating system and Python version;
+* how you installed MetaDrive, from GitHub or from PyPI;
+* whether the machine has a display and a GPU;
+* the command or script you ran;
+* everything the terminal printed, as text.
