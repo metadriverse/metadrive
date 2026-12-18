@@ -1,7 +1,11 @@
+import numpy as np
+import pygame
 import pytest
 
 from metadrive.component.vehicle.base_vehicle import BaseVehicle
 from metadrive.constants import TARGET_VEHICLES, TRAFFIC_VEHICLES
+from metadrive.engine.top_down_renderer import TopDownRenderer
+from metadrive.envs.marl_envs import MultiAgentRoundaboutEnv
 from metadrive.envs.metadrive_env import MetaDriveEnv
 from metadrive.manager.traffic_manager import TrafficMode
 
@@ -113,6 +117,70 @@ def test_top_down_show_agent_name(target_agent_heading_up):
             env.close()
     assert frames[0].shape == frames[1].shape
     assert (frames[0] != frames[1]).any()
+
+
+@pytest.mark.parametrize("target_agent_heading_up", [False, True])
+def test_top_down_agent_name_position(target_agent_heading_up, monkeypatch):
+    """
+    With several agents, each name is drawn on its own agent, and nothing is drawn anywhere else.
+    """
+    # Without a 3D window a multi-agent environment tracks no agent, so the test chooses one.
+    tracked = []
+    monkeypatch.setattr(TopDownRenderer, "current_track_agent", property(lambda self: tracked[0]))
+    env = MultiAgentRoundaboutEnv(dict(num_agents=6, log_level=50))
+    try:
+        env.reset(seed=0)
+        # Track an agent that does not face along the world y axis. Then the heading-up view is rotated by an angle
+        # whose sine is not zero, and a rotation in the wrong direction puts the names in the wrong place.
+        tracked.append(max(env.agents.values(), key=lambda agent: abs(np.cos(agent.heading_theta))))
+        assert abs(np.cos(tracked[0].heading_theta)) > 0.5
+        kwargs = dict(
+            mode="topdown",
+            window=False,
+            semantic_map=True,
+            num_stack=1,
+            scaling=2,
+            target_agent_heading_up=target_agent_heading_up
+        )
+        # Render the same simulation state twice: without the names, then with the names.
+        without_names = np.array(env.render(**kwargs))
+        renderer = env.top_down_renderer
+        pygame.font.init()
+        renderer.show_agent_name = True
+        with_names = np.array(env.render(**kwargs))
+        rows, columns = np.nonzero((without_names != with_names).any(axis=-1))
+        assert len(rows) > 0
+
+        # Where each agent should be on the screen. The tracked agent is at the center of the screen.
+        height, width = without_names.shape[:2]
+        track = renderer.current_track_agent
+        heading = track.heading_theta
+        expected = []
+        for agent in env.agents.values():
+            x, y = np.array(agent.position) - np.array(track.position)
+            if target_agent_heading_up:
+                # The tracked agent faces up. An agent ahead of it is above the center, an agent on its left is left.
+                forward = x * np.cos(heading) + y * np.sin(heading)
+                left = -x * np.sin(heading) + y * np.cos(heading)
+                expected.append((width / 2 - left * renderer.scaling, height / 2 - forward * renderer.scaling))
+            else:
+                # World x points right on the screen and world y points up.
+                expected.append((width / 2 + x * renderer.scaling, height / 2 - y * renderer.scaling))
+
+        in_view = [(c, r) for c, r in expected if 0 <= c < width and 0 <= r < height]
+        off_center = [(c, r) for c, r in in_view if abs(c - width / 2) > 60 or abs(r - height / 2) > 60]
+        assert len(off_center) >= 2, "The test needs agents away from the tracked agent"
+
+        # Every changed pixel is close to an agent, and every agent in view has changed pixels close to it.
+        explained = np.zeros(len(rows), dtype=bool)
+        for c, r in expected:
+            near = (np.abs(columns - c) <= 50) & (np.abs(rows - r) <= 16)
+            explained |= near
+            if (c, r) in in_view and 50 <= c < width - 50 and 16 <= r < height - 16:
+                assert near.sum() > 0
+        assert explained.all()
+    finally:
+        env.close()
 
 
 if __name__ == '__main__':
