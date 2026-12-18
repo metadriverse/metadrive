@@ -65,6 +65,7 @@ Questions and suggestions are welcome in the `issue tracker <https://github.com/
    panda_render.ipynb
    map.ipynb
    vehicle.ipynb
+   coordinates.ipynb
    navigation.ipynb
    scenario_description.ipynb
    record_replay.ipynb
