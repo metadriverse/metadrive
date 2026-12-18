@@ -39,6 +39,40 @@ def test_top_down_rendering():
             env.close()
 
 
+def test_top_down_past_pos_side():
+    """A past position on the left of the ego car is drawn left of the image center, one behind it below."""
+    import pygame
+    from metadrive.constants import DEFAULT_AGENT
+
+    env = TopDownMetaDrive(dict(num_scenarios=1, map="S", traffic_density=0.0))
+    try:
+        env.reset()
+        checked = False
+        for _ in range(100):
+            _, _, tm, tc, _ = env.step([0.4, 1.0])
+            obs = env.observations[DEFAULT_AGENT]
+            oldest = min(obs._get_stack_indices(len(obs.stack_past_pos)))
+            diff = obs.stack_past_pos[oldest] - env.agent.position
+            heading = env.agent.heading_theta
+            forward = (diff[0] * np.cos(heading) + diff[1] * np.sin(heading)) * obs.scaling
+            left = (-diff[0] * np.sin(heading) + diff[1] * np.cos(heading)) * obs.scaling
+            center = obs.resolution[0] / 2
+            in_view = max(abs(forward), abs(left)) < center - 2
+            if min(abs(forward), abs(left)) >= 3 and in_view:
+                xs, ys = np.nonzero(pygame.surfarray.array3d(obs.canvas_past_pos)[..., 0])
+                # The oldest drawn position is the lit pixel that is farthest from the center.
+                far = np.argmax((xs - center)**2 + (ys - center)**2)
+                assert (xs[far] < center) == (left > 0)
+                assert (ys[far] > center) == (forward < 0)
+                checked = True
+                break
+            if tm or tc:
+                break
+        assert checked, "The car never had a past position that is clearly off its heading axis."
+    finally:
+        env.close()
+
+
 def _vis_top_down_with_panda_render():
     env = TopDownMetaDrive(dict(use_render=True))
     try:
