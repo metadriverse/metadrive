@@ -13,8 +13,6 @@ class EdgeNetworkNavigation(BaseNavigation):
     """
     This class defines a helper for localizing vehicles and retrieving navigation information on an EdgeRoadNetwork.
 
-    update_localization() calls _update_current_lane(), which assigns to self.current_lane. BaseNavigation defines
-    current_lane as a property without a setter, so this assignment raises AttributeError.
     self.navi_arrow_dir is only updated when there is an on-screen window and debug_physics_world is off.
     """
     def __init__(

@@ -184,8 +184,8 @@ def sort_points_anticlockwise(points):
     """
     Sort the points by their angle around their centroid, largest angle first. In a frame with x to the right and
     y up, the result goes clockwise. This is an order for which is_anticlockwise() returns True.
-    The polygon is the same as the input only if the input is convex. For a non-convex polygon the sorted points
-    describe a different shape.
+    For a convex polygon the sorted points describe the same polygon as the input. For a non-convex polygon they
+    can describe a different shape.
     Args:
         points: list of 2D point
 

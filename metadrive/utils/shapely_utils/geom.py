@@ -145,11 +145,11 @@ def find_longest_parallel_edges(polygon: Union[shapely.geometry.Polygon, list]):
 
 def find_longest_edge(polygon: Union[shapely.geometry.Polygon, list]):
     """
-    Return the longest edge of a polygon
+    Find the longest edge of a polygon
     Args:
         polygon: shapely.Polygon or list of 2D points representing a polygon
 
-    Returns: the longest edge
+    Returns: a list with one item, the longest edge. An edge is a tuple of two points.
 
     """
     coords = list(polygon.exterior.coords) if isinstance(polygon, shapely.geometry.Polygon) else polygon

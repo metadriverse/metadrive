@@ -469,8 +469,9 @@ class BaseEngine(EngineCore, Randomizable):
 
     def after_step(self, *args, **kwargs) -> Dict:
         """
-        Call after_step() of every manager, then update the interface.
-        :return: a dict that merges the step info returned by after_step() of every manager
+        Call after_step() of every manager in self.managers, then update the interface. During a replay with
+        only_reset_when_replay=False, self.managers holds only the replay manager.
+        :return: a dict that merges the step info returned by these after_step() calls
         """
 
         step_infos = {}

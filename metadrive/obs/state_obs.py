@@ -49,15 +49,15 @@ class StateObservation(BaseObservation):
                      if the lane_line detector is off (num_lasers is 0), else:
                      [lane_line_detector cloud points]
                     ], dim = 9 with the default config
-        Navi info: [
+        Navi info, when the navigation module is NodeNetworkNavigation or EdgeNetworkNavigation: [
                     Projection of distance between ego vehicle and checkpoint on ego vehicle's heading direction,
                     Projection of distance between ego vehicle and checkpoint on ego vehicle's side direction,
                     Radius of the lane whose end node is the checkpoint (0 if this lane is straight),
                     Clockwise (1) or anticlockwise (0) (0.5 if lane is straight),
                     Angle of the lane (0.5 if lane is straight)
                    ] * 2, dim = 10
-        Since agent observes current lane info and next lane info, and two checkpoints exist, the dimension of navi info
-        is 10.
+        Since agent observes current lane info and next lane info, and two checkpoints exist, the dimension of navi
+        info is 10. TrajectoryNavigation, the module of ScenarioEnv, returns 22 values of its own instead.
         :param vehicle: BaseVehicle
         :return: Vehicle State + Navigation information
         """
@@ -211,7 +211,7 @@ class LidarStateObservation(BaseObservation):
         and going counterclockwise when seen from above, so the first rays after the head point to the left
 
         :param vehicle: BaseVehicle
-        :return: observation. With the default config it has 9 + 10 + 0 + 240 = 259 entries.
+        :return: observation. With the default config of MetaDriveEnv it has 9 + 10 + 0 + 240 = 259 entries.
         """
         state = self.state_observe(vehicle)
         other_v_info = self.lidar_observe(vehicle)

@@ -37,8 +37,8 @@ METADRIVE_DEFAULT_CONFIG = dict(
 
     # ===== Traffic =====
     traffic_density=0.1,
-    # If True, traffic vehicles are also spawned on the lanes of the opposite direction in Straight, Curve,
-    # InRampOnStraight and OutRampOnStraight blocks
+    # Only read when traffic_mode is "trigger" or "hybrid". If True, traffic vehicles are also spawned on the lanes
+    # of the opposite direction in Straight, Curve, InRampOnStraight and OutRampOnStraight blocks
     need_inverse_traffic=False,
     # One of TrafficMode.Basic, Respawn, Trigger, Hybrid, which are the strings "basic", "respawn", "trigger",
     # "hybrid". The strings are matched exactly, so they must be lower case.
@@ -275,6 +275,8 @@ class MetaDriveEnv(BaseEnv):
         that the vehicle moved since the last step, measured along its lane, or along the first lane of the current
         route section when the vehicle is not on a lane of that section.
         The speed term is speed_reward times the ratio of the current speed to the maximum speed.
+        With use_lateral_reward=True the driving term is also multiplied by a factor that is 1 at the center of
+        that lane and falls linearly to 0 at half a lane width away from it.
         Both terms are multiplied by -1 when the vehicle is not on a lane of
         its current route section and that section is a negative road, which is a road of the opposite direction.
 

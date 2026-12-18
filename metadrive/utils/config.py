@@ -74,17 +74,19 @@ class Config:
     construction is stored as a Config object.
 
     update(..., allow_add_new_key=False) rejects unknown keys and checks the type of each new value against the type
-    of the existing value. A failed type check raises AssertionError. Replacing a nested dict with a value that is
-    not a dict raises TypeError. The check is skipped when the existing value or the new value is None. int and float
-    are accepted for each other.
+    of the existing value. A failed type check raises AssertionError. If the existing value is a nested dict and the
+    key is not listed in stop_recursive_update, a new value that is not a dict raises TypeError, also when it is
+    None. In the other cases the type check is skipped when the existing value or the new value is None. int and
+    float are accepted for each other.
 
     For a key that accepts several types, call register_type(key, *types). MetaDriveEnv.default_config does this for
     "map" and for "config" in "map_config".
 
     A config created with unchangeable=True, or locked with set_unchangeable(True), raises ValueError when one of
-    its own items is set with config[key] = value, config.key = value or a non-empty update(). The lock does not
-    cover nested Config objects: config["a"]["b"] = value still works on a locked config. pop() is not blocked
-    either.
+    its own items is set with config[key] = value or config.key = value, or when update(), called with its default
+    arguments, sets an item to a value that is not a dict. The lock does not cover nested Config objects:
+    config["a"]["b"] = value and config.update({"a": {"b": value}}) still work on a locked config. pop() is not
+    blocked either.
     """
     def __init__(self, config: Union["Config", dict], unchangeable=False):
         self._unchangeable = False
@@ -121,9 +123,9 @@ class Config:
 
     def register_type(self, key, *types):
         """
-        Register the extra types that the value of an existing key may have. The type check in update() accepts a
-        new value whose type is one of them. If None is one of the registered types, the type of this key is not
-        checked at all.
+        Register the extra types that the value of an existing key may have. The type check in _set_item() accepts
+        a new value whose type is one of them. If None is one of the registered types, this type check accepts
+        every value for the key.
         """
         assert key in self._config
         self._types[key] = set(types)
@@ -143,7 +145,7 @@ class Config:
             applies to the keys and values of nested dicts. In both cases, giving a dict for an existing key whose
             value is not a dict raises AssertionError.
         :param stop_recursive_update: a list of keys. The value of such a key is replaced as a whole instead of being
-            merged key by key.
+            merged key by key. The keys and values inside the new value are not checked.
         :return: this config
         """
         new_dict = new_dict or dict()

@@ -332,6 +332,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         counter-clockwise from the world +x axis.
         If position is not None, the vehicle is reset to position and heading.
         Otherwise, if config["spawn_position_heading"] is not None, its two items are used as position and heading.
+        Otherwise, if there is no current map, the vehicle is placed at (0, 0) with heading 0.
         Otherwise the vehicle is placed on the lane config["spawn_lane_index"], at config["spawn_longitude"] and
         config["spawn_lateral"], with the heading of that lane.
         """

@@ -66,9 +66,9 @@ class Lidar(DistanceDetector):
             distance: the length of each ray in meters.
             height: the z coordinate of the rays in world coordinates, in meters. It is not relative to the vehicle.
                 DEFAULT_HEIGHT is used when it is None.
-            detector_mask: leave it None. The mask of rays to cast is then computed from the nearby objects. The
-                expression "detector_mask or ..." below takes the truth value of this argument, which raises
-                ValueError for a numpy array with more than one element.
+            detector_mask: None, or a numpy array with one entry per ray. Rays whose entry is zero are not cast.
+                When it is None, empty, or a single False entry, the mask is computed from the nearby objects.
+                When self.enable_mask is False, this argument is ignored and all rays are cast.
             show: whether to draw the rays.
 
         Returns:

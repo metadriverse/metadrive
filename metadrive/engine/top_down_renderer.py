@@ -219,8 +219,10 @@ class TopDownRenderer:
 
             show_agent_name: Draw the name of each agent on the agent.
 
-            camera_position: Set the (x,y) position of the top_down camera. If it is not specified, the camera will move
-            with the ego car.
+            camera_position: Set the (x,y) position of the top_down camera. If it is not specified, the camera moves
+            with engine.current_track_agent. This is the agent tracked by the main camera of the 3D renderer, or the
+            agent "default_agent" when there is no main camera. If there is no such agent, the screen shows the
+            top-left corner of the film. This argument is ignored when target_agent_heading_up is True.
 
             target_agent_heading_up: Whether to rotate the camera according to the ego agent's heading. When enabled,
             The ego car always faces upwards.
@@ -245,7 +247,9 @@ class TopDownRenderer:
             discards the renderer together with the recorded frames.
 
             center_on_map: Whether to center the camera on the map. If set to True, the camera will not move with the
-            ego car, and the camera position will be fixed at the center of the map.
+            ego car, and the camera position will be fixed at the center of the map. This argument is ignored when
+            target_agent_heading_up is True. It is also ignored when camera_position is not specified and
+            engine.current_track_agent is None.
         """
         # doc-end
         # LQY: do not delete the above line !!!!!

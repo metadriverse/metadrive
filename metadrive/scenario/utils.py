@@ -114,8 +114,8 @@ def convert_recorded_scenario_exported(record_episode, scenario_log_interval=0.1
     This function converts the internal run data of MetaDrive to the ScenarioNet's scenario description.
 
     The output data structure follows MetaDrive data format, but with some changes compared to the original data.
-    For example, MetaDrive InterpolateLane will reformat the Lane data and making all waypoints equally distancing.
-    We call this lane sampling rate, which is 0.2m in MetaDrive but might different in other datasets.
+    For example, the center line of a lane of a procedurally generated map is exported as one point every 2 meters
+    along the lane, plus the end point of the lane. Other datasets may use another distance.
 
     Args:
         record_episode: the internal data structure from MetaDrive run.

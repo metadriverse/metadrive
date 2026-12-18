@@ -110,14 +110,14 @@ Example:
         },
 
         # ===== Map features =====
-        # A dict mapping from map feature ID to a line segment
+        # A dict mapping from map feature ID to the feature
         "map_features": {
             "219": {
                 "type": "LANE_SURFACE_STREET",
-                "polyline": np.array in [21, 2],  # A set of 2D points describing a line segment
-                # A polygon is optional for a lane. ScenarioEnv reads only the polygon of a sidewalk or a crosswalk,
-                # so the polygon is required for these two types.
-                "polygon": np.array in [N, 2] # A set of 2D points representing convexhull
+                "polyline": np.array in [21, 2],  # A set of 2D points describing the center line of the lane
+                # A polygon is optional for a lane. ScenarioEnv reads the polygon of a lane when it has more than
+                # three points. It requires the polygon of a sidewalk and of a crosswalk.
+                "polygon": np.array in [N, 2] # A set of 2D points describing the outline of the lane
             },
             "182": ...
             ...
@@ -671,9 +671,12 @@ class ScenarioDescription(dict):
     @staticmethod
     def offset_scenario_with_new_origin(scenario, new_origin):
         """
-        Set a new origin for the whole scenario. The scenario is modified in place. The position of the old origin in
-        the new coordinate system is stored in metadata["old_origin_in_current_coordinate"]. This value is
-        overwritten, not accumulated, when the function is called again on the same scenario.
+        Set a new origin for the scenario. The scenario is modified in place. The positions of the tracks, the
+        polylines and polygons of the map features and the top-level "stop_point" of each traffic light are shifted.
+        A "stop_point" stored inside the state dict of a traffic light (the old data format) is not shifted.
+        The position of the old origin in the new coordinate system is stored in
+        metadata["old_origin_in_current_coordinate"]. This value is overwritten, not accumulated, when the function
+        is called again on the same scenario.
         Args:
             scenario: The scenario description
             new_origin: The new origin's coordinate in old coordinate system

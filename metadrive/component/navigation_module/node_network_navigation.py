@@ -305,10 +305,11 @@ class NodeNetworkNavigation(BaseNavigation):
     def _get_info_for_checkpoint(self, lanes_id, ref_lane, ego_vehicle):
         """
         Return the five navigation values of one checkpoint for the state observation.
-        The checkpoint is the point at the end of ref_lane, shifted sideways to the middle of the current road.
+        The checkpoint is the point at the end of ref_lane, shifted sideways by
+        (number of lanes of the current road / 2 - 0.5) times the width of the current lane.
 
         Args:
-            lanes_id: 0 when ref_lane belongs to the current road, 1 when it belongs to the next road. It only selects
+            lanes_id: 0 for the first checkpoint and 1 for the second checkpoint. It only selects
                 where the returned lane heading is taken: at the position of the vehicle for 0, and at
                 min(PRE_NOTIFY_DIST, lane length) from the start of the lane for 1.
             ref_lane: the reference lane, which is the first lane of the road.

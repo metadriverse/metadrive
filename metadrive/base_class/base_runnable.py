@@ -8,8 +8,9 @@ from metadrive.component.pg_space import ParameterSpace
 
 class BaseRunnable(Configurable, Nameable, Randomizable):
     """
-    Abstract class for everything that takes part in the program running loop. A subclass must implement
-    get_state(), set_state() and set_action(). The other methods have default implementations.
+    Abstract class for everything that takes part in the program running loop. get_state(), set_state() and
+    set_action() raise NotImplementedError unless a subclass overrides them. The other methods have default
+    implementations.
     The BaseRunnable instance can be everything which don't interact with game engine.
     If you need an element have visualization property or physics property, using BaseObject() instead
     """

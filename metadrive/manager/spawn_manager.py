@@ -117,7 +117,8 @@ class SpawnManager(BaseManager):
     def _auto_fill_spawn_roads_randomly(self, spawn_roads):
         """
         List every spawn slot: for each spawn road, each lane and each longitudinal slot on the lane. The order is
-        fixed, nothing is shuffled here. reset() later picks slots at random.
+        fixed, nothing is shuffled here. reset() later picks num_agents of these slots at random. It takes all slots
+        in the order of the list if num_agents is -1, and the first slot of the list if only one slot is picked.
         Return two lists: the configs of all slots, and the configs of the first slot of every lane. Only the
         second list is used when a vehicle is respawned.
         """

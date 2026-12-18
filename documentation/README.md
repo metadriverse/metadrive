@@ -65,12 +65,12 @@ The second way can not refer to subtitle.
 `source/conf.py` sets `nb_execution_mode = 'off'`. With this setting, the build does not run a notebook. The page
 shows the outputs that are stored in the `.ipynb` file.
 
-A notebook can override this setting in its own file metadata. Some notebooks in `source/` do. To list them, run
+A notebook can override this setting in its own file metadata. To list the notebooks that do, run
 `grep -l execution_mode source/*.ipynb` in this folder. The build runs a notebook whose mode is `force` every time.
 It runs a notebook whose mode is `auto` when at least one of its code cells has no stored output. This is why the
-build needs MetaDrive and the assets. Some of these notebooks, for example `sensors.ipynb`, create camera sensors.
-A camera needs an OpenGL context. On a machine without a display, see the section "Servers and other machines
-without a display" in `source/install.rst`.
+build needs MetaDrive and the assets. A notebook that creates a camera sensor needs an OpenGL context when it is
+executed. On a machine without a display, see the section "Servers and other machines without a display" in
+`source/install.rst`.
 
 ### Execute a whole notebook on every build
 
@@ -113,7 +113,8 @@ in `source/` with `pytest --nbmake`, whatever the execution mode of the notebook
 `source/conf.py` runs a small function every time Sphinx starts, for example with `make html`. The function opens
 every `.ipynb` file in `source/` and its subfolders. The first cell of each notebook must be a Markdown cell,
 otherwise the build stops with an assertion error. If the first cell does not contain the word `colab`, the function
-inserts an "Open In Colab" badge after the first line of that cell and saves the notebook. The badge links to the
+inserts an "Open In Colab" badge after the first line of that cell and saves the notebook. The first line must end
+with a line break. Without one, the badge is inserted before the last character of the line. The badge links to the
 notebook with the same file name in `documentation/source/` on the `main` branch of `metadriverse/metadrive`.
 
 So after a build, git shows every notebook that had no badge as modified. This happens for a notebook that you added.
