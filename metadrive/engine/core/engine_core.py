@@ -211,6 +211,7 @@ class EngineCore(ShowBase.ShowBase):
 
         super(EngineCore, self).__init__(windowType=self.mode)
         logger.info("Known Pipes: {}".format(*GraphicsPipeSelection.getGlobalPtr().getPipeTypes()))
+        self._check_graphics_driver()
         if self.main_window_disabled and self.mode != RENDER_MODE_NONE:
             self.win.setActive(False)
 
@@ -367,6 +368,29 @@ class EngineCore(ShowBase.ShowBase):
         # toggle in debug physics world
         if self.global_config["debug_physics_world"]:
             self.toggleDebug()
+
+    def _check_graphics_driver(self):
+        """
+        Report the graphics driver in use, and warn when it can not render correctly or can only render slowly.
+        """
+        gsg = self.win.getGsg() if self.mode != RENDER_MODE_NONE and self.win is not None else None
+        if gsg is None:
+            return
+        renderer = gsg.getDriverRenderer()
+        major, minor = gsg.getDriverVersionMajor(), gsg.getDriverVersionMinor()
+        logger.info("Graphics driver: {}, OpenGL version: {}.{}".format(renderer, major, minor))
+        if (major, minor) < (3, 3):
+            logger.warning(
+                "MetaDrive needs OpenGL 3.3 or newer, but only OpenGL {}.{} is available. The shaders will not work and "
+                "images will have wrong colors. This usually means the program is not using the GPU driver, "
+                "for example in a VNC or X-forwarding session or in WSL.".format(major, minor)
+            )
+        if any(name in renderer.lower() for name in ["llvmpipe", "softpipe", "swrast", "software"]):
+            logger.warning(
+                "MetaDrive is rendering on the CPU ({}) instead of the GPU. Rendering will be very slow, "
+                "usually a few frames per second. Check the graphics driver and the headless rendering "
+                "section of the installation guide.".format(renderer)
+            )
 
     def render_frame(self, text: Optional[Union[dict, str]] = None):
         """
