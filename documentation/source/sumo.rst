@@ -4,7 +4,7 @@
 SUMO road networks
 ####################
 
-`SUMO <https://eclipse.dev/sumo/>`_ is an open-source traffic simulator. It stores a road network in a file that ends with ``.net.xml``.
+`SUMO <https://eclipse.dev/sumo/>`__ is an open-source traffic simulator. It stores a road network in a file that ends with ``.net.xml``.
 MetaDrive can load such a file as a map. This page shows how.
 
 This feature is experimental. It is not covered by the automated tests of MetaDrive, and it loads the road network only.
