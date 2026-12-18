@@ -103,11 +103,13 @@ def not_zero(x: float, eps: float = 1e-2) -> float:
 
 def rotated_rectangles_intersect(rect1: Tuple, rect2: Tuple) -> bool:
     """
-    Do two rotated rectangles intersect?
+    Approximate test of whether two rotated rectangles intersect. It returns True if one of nine sample points of
+    one rectangle (see has_corner_inside) is reported inside the other rectangle. Rectangles that cross each other
+    away from these points are reported as not intersecting.
 
     :param rect1: (center, length, width, angle)
     :param rect2: (center, length, width, angle)
-    :return: do they?
+    :return: True if a sample point of one rectangle is inside the other
     """
     return has_corner_inside(rect1, rect2) or has_corner_inside(rect2, rect1)
 
@@ -132,7 +134,8 @@ def point_in_rotated_rectangle(point: np.ndarray, center: np.ndarray, length: fl
     :param center: rectangle center
     :param length: rectangle length
     :param width: rectangle width
-    :param angle: rectangle angle [rad]
+    :param angle: rectangle angle [rad]. The vector from the center to the point is rotated counter-clockwise by
+        this angle before the test, so a positive angle means a rectangle that is turned clockwise.
     :return: is the point inside the rectangle
     """
     c, s = math.cos(angle), math.sin(angle)
@@ -143,7 +146,9 @@ def point_in_rotated_rectangle(point: np.ndarray, center: np.ndarray, length: fl
 
 def has_corner_inside(rect1: Tuple, rect2: Tuple) -> bool:
     """
-    Check if rect1 has a corner inside rect2
+    Check if one of nine points of rect1 is inside rect2. The nine points are the center, the four edge midpoints
+    and the four corners. They are rotated counter-clockwise by the angle of rect1. The inside test is
+    point_in_rotated_rectangle, which treats a positive angle of rect2 as a clockwise turn.
 
     :param rect1: (center, length, width, angle)
     :param rect2: (center, length, width, angle)
@@ -164,7 +169,7 @@ def get_points_bounding_box(line_points):
     """
     Get bounding box from several points
     :param line_points: Key points on lines
-    :return: bounding box
+    :return: bounding box as (x_max, x_min, y_max, y_min)
     """
     new_line_points = np.array(line_points)
     new_x_max = new_line_points[:, 0].max()
@@ -176,9 +181,9 @@ def get_points_bounding_box(line_points):
 
 def get_boxes_bounding_box(boxes):
     """
-    Get a max bounding box from sveral small bound boxes
-    :param boxes: List of other bounding box
-    :return: Max bounding box
+    Get the bounding box that contains several bounding boxes
+    :param boxes: List of bounding boxes, each one as (x_max, x_min, y_max, y_min)
+    :return: bounding box as (x_max, x_min, y_max, y_min)
     """
     res_x_max = -np.inf
     res_x_min = np.inf
@@ -194,7 +199,8 @@ def get_boxes_bounding_box(boxes):
 
 class Vector(tuple):
     """
-    Avoid using this data structure!
+    A 2D vector stored as a tuple. Addition and multiplication with another vector work element by element.
+    metadrive_vector() in metadrive/utils/coordinates_shift.py returns this type.
     """
     def __sub__(self, other):
         return Vector((self[0] - other[0], self[1] - other[1]))
@@ -249,7 +255,7 @@ def compute_angular_velocity(initial_heading, final_heading, dt):
     # Calculate the difference in headings
     delta_heading = final_heading - initial_heading
 
-    # Adjust the delta_heading to be in the range (-π, π]
+    # Adjust the delta_heading to be in the range [-π, π)
     delta_heading = (delta_heading + math.pi) % (2 * math.pi) - math.pi
 
     # Compute the angular velocity

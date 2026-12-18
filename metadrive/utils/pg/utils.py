@@ -44,6 +44,13 @@ def check_lane_on_road(
     Calculate if the new lane intersects with other lanes in current road network
     The return Value is True when cross
     Note: the decoration road will be ignored in default
+    :param road_network: the road network to check against
+    :param lane: the new lane. It is sampled at every whole meter from 1 to int(lane.length) - 1
+    :param positive: lateral position of the sample points, in units of half a lane width. 0 is the center line of
+        the new lane
+    :param ignored: a (start node, end node) pair. The lanes of this road are not checked
+    :param ignore_intersection_checking: must not be None. If True, no check is done and the function returns True
+    :return: True if a sample point is on a lane of the road network, or if ignore_intersection_checking is True
     """
     assert ignore_intersection_checking is not None
     if ignore_intersection_checking:
@@ -156,13 +163,17 @@ def ray_localization(
     return_on_lane=False,
 ) -> Union[List[Tuple], Tuple]:
     """
-    Get the index of the lane closest to a physx_world position.
-    Only used when smoething is on lane ! Otherwise fall back to use get_closest_lane()
-    :param heading: heading to help filter lanes
-    :param position: a physx_world position [m].
+    Cast a vertical ray through the position and collect every lane that the ray hits.
+    The result is empty when the position is not on any lane.
+    :param heading: a 2D direction vector (x, y), used by the heading filter
+    :param position: a 2D or 3D position [m]. Only x and y are used.
     :param engine: BaseEngine class
-    :param return_all_result: return a list instead of the lane with min L1 distance
-    :return: list(closest lane) or closest lane.
+    :param use_heading_filter: if True, keep only the lanes whose direction at this position is less than 90 degrees
+        away from the heading vector
+    :param return_on_lane: if True, also return whether the ray hit any lane. Lanes removed by the heading filter
+        still count here.
+    :return: a list of (lane, lane index, distance from the position to the lane), sorted by distance, nearest
+        first. If return_on_lane is True, return (that list, on_lane).
     """
     on_lane = False
 
@@ -199,7 +210,7 @@ def ray_localization(
     if len(lane_index_dist) > 0:
         ret = sorted(lane_index_dist, key=lambda k: k[2])
 
-    # sorted(ret, key=lambda k: k[2]) what a stupid bug. sorted is not an inplace operation
+    # sorted() returns a new list. It does not sort in place.
     return (ret, on_lane) if return_on_lane else ret
     # else:
     #     if len(lane_index_dist) > 0:
@@ -230,7 +241,9 @@ def rect_region_detection(
      ------ longitude length
      | lateral width
 
-     **CAUTION**: position is the middle point of longitude edge
+     position is the center of the rectangle.
+     A box with this rectangle as its base and a height of 2 m is swept downwards. The center of the box moves from
+     z = height to z = -1. The closest hit is returned.
 
     :param engine: BaseEngine class
     :param position: position in MetaDrive
@@ -238,7 +251,7 @@ def rect_region_detection(
     :param heading_direction_length: rect length in heading direction
     :param side_direction_width: rect width in side direction
     :param detection_group: which group to detect
-    :param height: the detect will be executed from this height to 0
+    :param height: the z value at which the sweep starts
     :param in_static_world: execute detection in static world
     :return: detection result
     """
@@ -260,11 +273,14 @@ def circle_region_detection(
     engine, position: Tuple, radius: float, detection_group: int, height=10, in_static_world=False
 ):
     """
+    Sweep an upright cylinder downwards and return the closest hit. The cylinder has the given radius and a height
+    of 5 m. Its center moves from z = height to z = -1 above the position.
+
     :param engine: BaseEngine class
     :param position: position in MetaDrive
     :param radius: radius of the region to be detected
     :param detection_group: which group to detect
-    :param height: the detect will be executed from this height to 0
+    :param height: the z value at which the sweep starts
     :param in_static_world: execute detection in static world
     :return: detection result
     """
@@ -292,25 +308,24 @@ def generate_static_box_physics_body(
     collision_group=CollisionGroup.InvisibleWall
 ):
     """
-    Add an invisible physics wall to physics world
-    You can add some building models to the same location, add make it be detected by lidar
+    Create a static physics body with a box shape and return it. The body is not attached to any physics world
+    and has no position yet. The caller does both.
     ----------------------------------
     |               *                |  --->>>
     ----------------------------------
-    * position
+    * center of the box
     --->>> heading direction
     ------ longitude length
     | lateral width
 
-    **CAUTION**: position is the middle point of longitude edge
     :param heading_length: rect length in heading direction
     :param side_width: rect width in side direction
-    :param height: the detect will be executed from this height to 0
+    :param height: half of the box size along z. The box is 2 * height tall
     :param object_id: name of this invisible wall
-    :param ghost_node: need physics reaction or not
+    :param ghost_node: if True, create a ghost body (BaseGhostBodyNode) instead of a rigid body (BaseRigidBodyNode)
     :param type_name: default invisible wall
     :param collision_group: control the collision of this static wall and other elements
-    :return node_path
+    :return: the body node
     """
     shape = BulletBoxShape(Vec3(heading_length / 2, side_width / 2, height))
     body_node = BaseRigidBodyNode(object_id, type_name) if not ghost_node else BaseGhostBodyNode(object_id, type_name)

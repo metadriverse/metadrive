@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 """
-This script demonstrates how to setup the Safe RL environments.
+This script lets you drive in ComplexEnv and shows the total cost of the episode on the screen.
+
+ComplexEnv is a subclass of SafeMetaDriveEnv. It is defined in
+metadrive/tests/test_functionality/test_object_collision_detection.py. It always builds the same scene: the map
+"CSRCR" with traffic cones, warning signs and stopped vehicles placed at fixed positions.
 
 Please feel free to run this script to enjoy a journey by keyboard! Remember to press H to see help message!
 

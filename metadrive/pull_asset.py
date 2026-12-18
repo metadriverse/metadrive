@@ -40,6 +40,10 @@ def _is_asset_version_file_ready():
 
 
 def wait_asset_lock():
+    """
+    Wait until the file assets/version.txt exists. The file is checked every 10 seconds. This function does not
+    download anything.
+    """
     logger = get_logger()
     logger.info(
         "Another instance of this program is already running. "
@@ -54,6 +58,14 @@ def wait_asset_lock():
 
 
 def pull_asset(update):
+    """
+    Download assets.zip for this MetaDrive version and unpack it into the assets folder of the package.
+    If another process holds the lock file assets.lock, this process does not download. It waits until
+    assets/version.txt exists.
+
+    :param update: if False and assets/version.txt exists, nothing is downloaded. If True, the assets are downloaded
+        and the existing assets folder is replaced.
+    """
     logger = get_logger()
 
     assets_folder = ROOT_DIR / "assets"

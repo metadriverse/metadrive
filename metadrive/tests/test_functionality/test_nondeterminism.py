@@ -34,7 +34,8 @@ def assert_dict_almost_equal(dict1, dict2, tol=1e-3):
             elif np.isscalar(val1) and np.isnan(val1):
                 assert np.isnan(val2).all(), f"Values for key '{key}' are not equal: {val1} != {val2}"
             else:
-                # atol is needed for values near zero, where a relative tolerance alone rejects float noise.
+                # np.allclose accepts a difference of up to atol + rtol * abs(val2). atol=1e-5 is larger than the
+                # NumPy default of 1e-8, so two values near zero pass when they differ by up to about 1e-5.
                 assert np.allclose(
                     val1, val2, rtol=tol, atol=1e-5
                 ), f"Values for key '{key}' are not almost equal: {val1} != {val2}"

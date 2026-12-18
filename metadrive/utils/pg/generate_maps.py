@@ -6,7 +6,9 @@ from metadrive import MetaDriveEnv
 root = osp.dirname(osp.dirname(osp.abspath(__file__)))
 asset_path = osp.join(root, "assets", "maps")
 
-# The test script of this file is in metadrive/tests/test_functionality/test_loading_map_from_json.py
+# generate_maps() raises DeprecationWarning at its first line, so the rest of it does not run.
+# Its caller, _test_loaded_map_alignment in metadrive/tests/test_functionality/test_loading_map_from_json.py, is not
+# collected by pytest.
 
 
 def generate_maps(env_class, env_config, json_file_path):

@@ -5,7 +5,7 @@ from lxml import etree
 
 def get_lane_width(lane):
     if not len(lane.widths) <= 1:
-        print("too many lane width value! move to logging warning")
+        print("The lane has more than one width record. The width of its road mark is used, or 4.0 if it has none.")
     if len(lane.widths) == 1:
         width = lane.widths[0].polynomial_coefficients[0]
         # assert sum(lane.widths[0].polynomial_coefficients) == self.width, "Only support fixed lane width"
@@ -23,7 +23,7 @@ def get_lane_id(lane):
 
 
 def load_opendrive_map(path):
-    # Load road network and print some statistics
+    # Parse the OpenDRIVE file. If parsing fails, print the error and return None.
     try:
         fh = open(path, "r")
         openDriveXml = parse_opendrive(etree.parse(fh).getroot())
@@ -33,7 +33,7 @@ def load_opendrive_map(path):
         print("XML Syntax Error: {}".format(e))
         return None
     except (TypeError, AttributeError, ValueError) as e:
-        print("Value Error: {}".format(e))
+        print("Failed to parse the OpenDRIVE file: {}".format(e))
         return None
 
 

@@ -19,8 +19,8 @@ def get_names(o_vdata):
 
 def get_geom_with_class(geom, class_):
     """
-    I don't know why. The debug of Pycharm cannot work for this func due to some cpp wrapping.
-    But it works quite good.
+    If the vertex data of the geom has no column named "cls", add this column (one int8 per vertex) and write
+    class_ into it for every vertex. Return the vertex data.
     """
     # original property
     o_vdata = geom.modifyVertexData()
@@ -54,11 +54,13 @@ def add_class_label(model, class_):
 
 def is_anticlockwise(points):
     """
-    check if the polygon is anticlockwise
+    Return True if the sum of (x2 - x1) * (y2 + y1) over all edges of the polygon is positive. In a frame with x to
+    the right and y up, the sum is positive when the points go clockwise. For the square
+    [(0, 0), (1, 0), (1, 1), (0, 1)] the function returns False. For the same points in reverse order it returns True.
     Args:
         points: a list of 2D points representing the polygon!
-    
-    Returns: is anticlockwise or not 
+
+    Returns: True if the sum is positive
     """
     sum = 0
     n = len(points)
@@ -84,10 +86,12 @@ def make_polygon_model(points, height, auto_anticlockwise=True, force_anticlockw
     """
     Given a polygon represented by a set of 2D points in x-y plane, return a 3D model by extruding along z-axis.
     Args:
-        points: a list of 2D points in anticlockwise order!
+        points: a list of 2D points. The model is built from points in an order for which is_anticlockwise()
+            returns True.
         height: height to extrude. If set to 0, it will generate a card
-        force_anticlockwise: force making the points anticlockwise. It is helpful if your points has no order
-        auto_anticlockwise: if the points are in clockwise order, we automatically reverse it.
+        force_anticlockwise: reorder the points with sort_points_anticlockwise(). It is helpful if your points have
+            no order. If it is True, auto_anticlockwise is not used.
+        auto_anticlockwise: if is_anticlockwise(points) returns False, reverse the points.
         texture_scale: change the uv coordinate to set the texture scale
 
     Returns: panda3d.NodePath
@@ -177,11 +181,12 @@ def make_polygon_model(points, height, auto_anticlockwise=True, force_anticlockw
 
 def sort_points_anticlockwise(points):
     """
-    Make points anticlockwise! For now, it only works for clockwise polygon!
+    Sort the points by their angle around their centroid, largest angle first. In a frame with x to the right and
+    y up, the result goes clockwise. This is an order for which is_anticlockwise() returns True.
     Args:
         points: list of 2D point
 
-    Returns: points ordered in anticlockwise
+    Returns: the sorted points as a numpy array
 
     """
     points = np.array(points)

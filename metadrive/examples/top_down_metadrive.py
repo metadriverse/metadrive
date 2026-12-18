@@ -2,7 +2,7 @@
 """
 This file illustrate how to use top-down renderer to provide observation in form of multiple channels of semantic maps.
 
-We let the target vehicle moving forward directly. You can also try to control the vehicle by yourself. See the config
+The ego vehicle is driven by the PPO expert. You can also try to control the vehicle by yourself. See the config
 below for more information.
 
 This script will popup a Pygame window, but that is not the form of the observation. We will also popup a matplotlib
@@ -34,11 +34,11 @@ def draw_multi_channels_top_down_observation(obs, show_time=4):
     count = 0
 
     def close_event():
-        plt.close()  # timer calls this function after 3 seconds and closes the window
+        plt.close()  # the timer calls this function after show_time seconds and closes the window
 
     timer = fig.canvas.new_timer(
         interval=show_time * 1000
-    )  # creating a timer object and setting an interval of 3000 milliseconds
+    )  # creating a timer object and setting an interval of show_time * 1000 milliseconds
     timer.add_callback(close_event)
 
     for i, name in enumerate(channel_names):
@@ -79,7 +79,7 @@ if __name__ == "__main__":
             if tm or tc:
                 env.reset()
             if i % 50 == 0:
-                draw_multi_channels_top_down_observation(o, show_time=5)  # show time 4s
+                draw_multi_channels_top_down_observation(o, show_time=5)  # show the figure for 5 seconds
                 # ret = input("Do you wish to quit? Type any ESC to quite, or press enter to continue")
                 # if len(ret) == 0:
                 #     continue

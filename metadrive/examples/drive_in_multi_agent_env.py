@@ -61,7 +61,9 @@ if __name__ == "__main__":
         # if env.current_track_agent:
         #     env.current_track_agent.expert_takeover = True
         print(HELP_MESSAGE)
-        env.switch_to_third_person_view()  # Default is in Top-down view, we switch to Third-person view.
+        # After reset() the main camera already follows one agent. This call makes it follow another agent, picked
+        # at random. With --top_down there is no main camera and the call does nothing.
+        env.switch_to_third_person_view()
         for i in range(1, 10000000000):
             o, r, tm, tc, info = env.step({agent_id: [0, 0] for agent_id in env.agents.keys()})
             env.render(

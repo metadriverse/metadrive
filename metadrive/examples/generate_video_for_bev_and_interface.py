@@ -2,8 +2,8 @@
 """
 This file will run environment for one episode and generate two videos:
 
-example_video_RANDOM-STRING/0_bev.mp4
-example_video_RANDOM-STRING/0_interface.mp4
+example_video_<date and time>/1_bev.mp4
+example_video_<date and time>/1_interface.mp4
 
 This file demonstrates how to use API to generate high-resolution & temporal aligned videos for visualization.
 
@@ -67,6 +67,7 @@ if __name__ == '__main__':
             )
 
             if generate_video:
+                # Swap the row axis and the column axis of the top-down image.
                 img_bev = img_bev.swapaxes(0, 1)
                 video_bev.append(img_bev)
                 video_interface.append(img_interface)

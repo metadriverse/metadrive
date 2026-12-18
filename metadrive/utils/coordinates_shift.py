@@ -27,15 +27,17 @@ from metadrive.utils.math import wrap_to_pi
 #                  | /    |
 #                camera origin
 
-# Note: the models loaded in Panda3d are facing to y axis, and thus -90' is required to make it face to x axis
-# These APIs are still available for compatibility, but doesn't apply any operation to the input vector/heading
+# Note: a model file can face the y axis. The class that loads such a model turns it by -90 degrees itself, for
+# example with model.setH(-90) in metadrive/component/static_object/traffic_object.py. The functions below do not.
+# MetaDrive and Panda3d use the same coordinates, so the functions below change no value. They are kept for
+# compatibility.
 
 
 def panda_vector(position, z=0.0) -> Vec3:
     """
-    Give a 2d or 3d position in MetaDrive, transform it to Panda3d world.
-    If the position is a 2d array, height will be determined by the value of z.
-    if the position is a 3d array, the value of z will be invalid.
+    Pack a 2d or 3d position into a Vec3. The x and y values are not changed.
+    If the position has two components, the height is the value of z.
+    If the position has three components, its third component is the height and the argument z is ignored.
     :param position: 2d or 3d position
     :param z: the height of the position, when position is a 2d array
     :return: position represented in Vec3
@@ -47,7 +49,7 @@ def panda_vector(position, z=0.0) -> Vec3:
 
 def metadrive_vector(position):
     """
-    Transform the position in Panda3d to MetaDrive world
+    Return the first two components of the position as a Vector. The values are not changed.
     :param position: Vec3, position in Panda3d
     :return: 2d position
     """
@@ -58,9 +60,9 @@ def metadrive_vector(position):
 
 def panda_heading(heading: float) -> float:
     """
-    Transform the heading in MetaDrive to Panda3d
-    :param heading: float, heading in MetaDrive (degree)
-    :return: heading (degree)
+    Return the heading unchanged. Kept for compatibility.
+    :param heading: float, heading in any unit
+    :return: the same value
     """
     # return -heading
     return heading
@@ -68,9 +70,9 @@ def panda_heading(heading: float) -> float:
 
 def metadrive_heading(heading: float) -> float:
     """
-    Transform the heading in Panda3d to MetaDrive
-    :param heading: float, heading in panda3d (degree)
-    :return: heading (degree)
+    Return the heading unchanged. Kept for compatibility.
+    :param heading: float, heading in any unit
+    :return: the same value
     """
     # return -heading
     return heading
