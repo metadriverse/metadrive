@@ -14,7 +14,7 @@ class SafeMetaDriveEnv(MetaDriveEnv):
                 "traffic_density": 0.05,
                 "crash_vehicle_done": False,
                 "crash_object_done": False,
-                "cost_to_reward": False,
+                "cost_to_reward": False,  # This key is not read by any code
                 "horizon": 1000,
             },
             allow_add_new_key=True

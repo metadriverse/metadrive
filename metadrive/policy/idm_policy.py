@@ -135,8 +135,9 @@ class FrontBackObjects:
     @classmethod
     def get_find_front_back_objs_single_lane(cls, objs, lane, position, max_distance):
         """
-        Find objects in front of/behind the lane and its left lanes/right lanes, return objs, dist.
-        If ref_lanes is None, return filter results of this lane
+        Find the closest object in front of the given position on the given lane, within max_distance. Only this
+        one lane is searched. The left lane, the right lane and the objects behind are not searched, so those
+        entries of the result stay empty.
         """
         lanes = [None, lane, None]
 
@@ -182,6 +183,7 @@ class IDMPolicy(BasePolicy):
 
     DEBUG_MARK_COLOR = (219, 3, 252, 255)
 
+    # The constants from TAU_ACC to DELTA_SPEED, and DELTA_RANGE below, are not read by the policies in this file.
     TAU_ACC = 0.6  # [s]
     TAU_HEADING = 0.3  # [s]
     TAU_LATERAL = 0.8  # [s]
@@ -193,7 +195,7 @@ class IDMPolicy(BasePolicy):
     MAX_STEERING_ANGLE = np.pi / 3  # [rad]
     DELTA_SPEED = 5  # [m/s]
 
-    DISTANCE_WANTED = 10.0
+    DISTANCE_WANTED = 10.0  # [m]
     """Desired jam distance to the front vehicle."""
 
     TIME_WANTED = 1.5  # [s]
@@ -203,20 +205,20 @@ class IDMPolicy(BasePolicy):
     """Exponent of the velocity term."""
 
     DELTA_RANGE = [3.5, 4.5]
-    """Range of delta when chosen randomly."""
+    """Not used. DELTA is a fixed value."""
 
     # Lateral policy parameters
     LANE_CHANGE_FREQ = 50  # [step]
     LANE_CHANGE_SPEED_INCREASE = 10
-    SAFE_LANE_CHANGE_DISTANCE = 15
-    MAX_LONG_DIST = 30
+    SAFE_LANE_CHANGE_DISTANCE = 15  # [m]
+    MAX_LONG_DIST = 30  # [m]
     MAX_SPEED = 100  # km/h
 
     # Normal speed
     NORMAL_SPEED = 30  # km/h
 
     # Creep Speed
-    CREEP_SPEED = 5
+    CREEP_SPEED = 5  # km/h
 
     # acc factor
     ACC_FACTOR = 1.0
@@ -242,7 +244,8 @@ class IDMPolicy(BasePolicy):
                 # perform lane change due to routing
                 acc_front_obj, acc_front_dist, steering_target_lane = self.lane_change_policy(all_objects)
             else:
-                # can not find routing target lane
+                # No routing target lane on the current road was found, or lane change is turned off. Keep the
+                # routing target lane and only look for the front object on it.
                 surrounding_objects = FrontBackObjects.get_find_front_back_objs(
                     all_objects,
                     self.routing_target_lane,
@@ -253,7 +256,8 @@ class IDMPolicy(BasePolicy):
                 acc_front_dist = surrounding_objects.front_min_distance()
                 steering_target_lane = self.routing_target_lane
         except:
-            # error fallback
+            # Any exception raised above is caught here and no message is logged. The policy then assumes that there
+            # is no front object, uses a front distance of 5 m, and steers along the routing target lane.
             acc_front_obj = None
             acc_front_dist = 5
             steering_target_lane = self.routing_target_lane
@@ -421,7 +425,12 @@ class IDMPolicy(BasePolicy):
 
 
 class ManualControllableIDMPolicy(IDMPolicy):
-    """If human is not taking over, then use IDM policy."""
+    """
+    The vehicle that the main camera tracks is controlled by a ManualControlPolicy: the control device drives it,
+    except while the main camera is in the top-down view, where the action given to env.step() is used. All
+    other vehicles use the IDM policy. At every step, only whether the main camera tracks the vehicle decides
+    which of the two policies is used.
+    """
     def __init__(self, *args, **kwargs):
         super(ManualControllableIDMPolicy, self).__init__(*args, **kwargs)
         self.engine.global_config["manual_control"] = True  # hack
@@ -442,9 +451,13 @@ class ManualControllableIDMPolicy(IDMPolicy):
 
 
 class TrajectoryIDMPolicy(IDMPolicy):
-    """This policy is customized for the traffic car in Waymo environment. (Ego car is not included!)"""
-    NORMAL_SPEED = 40
-    IDM_MAX_DIST = 20
+    """
+    An IDM policy that follows a given trajectory, which is a PointLane, and does not change lanes. ScenarioEnv uses
+    it for traffic vehicles when reactive_traffic=True. It can also be set as agent_policy for the ego car. The
+    agent manager then passes the route of the ego car as the trajectory.
+    """
+    NORMAL_SPEED = 40  # km/h
+    IDM_MAX_DIST = 20  # [m]
     DEST_REGION_RADIUS = 2  # m
 
     def __init__(self, control_object, random_seed, traj_to_follow, policy_index=None):
@@ -485,7 +498,7 @@ class TrajectoryIDMPolicy(IDMPolicy):
         try:
             if do_speed_control:
                 all_objects = self.control_object.lidar.get_surrounding_objects(self.control_object)
-                # can not find routing target lane
+                # find the closest front object on the trajectory
                 surrounding_objects = FrontBackObjects.get_find_front_back_objs_single_lane(
                     all_objects, self.routing_target_lane, self.control_object.position, max_distance=self.IDM_MAX_DIST
                 )

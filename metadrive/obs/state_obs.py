@@ -7,10 +7,11 @@ from metadrive.utils.math import clip, norm
 
 
 class StateObservation(BaseObservation):
+    """
+    Use vehicle state info and navigation info as input. The lidar point cloud is added by LidarStateObservation.
+    """
     ego_state_obs_dim = 6
-    """
-    Use vehicle state info, navigation info and lidar point clouds info as input
-    """
+
     def __init__(self, config):
         if config["vehicle_config"]["navigation_module"]:
             navi_dim = config["vehicle_config"]["navigation_module"].get_navigation_info_dim()
@@ -29,21 +30,25 @@ class StateObservation(BaseObservation):
 
     def observe(self, vehicle):
         """
+        Every entry is in [0, 1].
         Ego states: [
-                    [Distance to left yellow Continuous line,
-                    Distance to right Side Walk], if NOT use lane_line detector else:
+                    [Vehicle length, vehicle width], only if random_agent_model is True,
+
+                    [Distance to the left edge of the lanes of the current route section,
+                    Distance to their right edge], if the side detector is off (num_lasers is 0), else:
                     [Side_detector cloud_points]
 
-                    Difference of heading between ego vehicle and current lane,
+                    Difference of heading between ego vehicle and current lane (0.5 if they are parallel),
                     Current speed,
                     Current steering,
-                    Throttle/brake of last frame,
-                    Steering of last frame,
+                    Steering of the latest action,
+                    Throttle/brake of the latest action,
                     Yaw Rate,
 
-                     [Lateral Position on current lane.], if use lane_line detector, else:
+                     [Lateral Position on current lane (0.5 at the lane center, smaller on the left side)],
+                     if the lane_line detector is off (num_lasers is 0), else:
                      [lane_line_detector cloud points]
-                    ], dim >= 9
+                    ], dim = 9 with the default config
         Navi info: [
                     Projection of distance between ego vehicle and checkpoint on ego vehicle's heading direction,
                     Projection of distance between ego vehicle and checkpoint on ego vehicle's side direction,
@@ -107,7 +112,8 @@ class StateObservation(BaseObservation):
             current_reference_lane = vehicle.navigation.current_ref_lanes[-1]
             info += [
 
-                # The angular difference between vehicle's heading and the lane heading at this location.
+                # The cosine of the angle between the vehicle heading and the lateral direction of the lane, mapped
+                # from [-1, 1] to [0, 1]. It is 0.5 when the vehicle heading is parallel to the lane.
                 vehicle.heading_diff(current_reference_lane),
 
                 # The velocity of target vehicle
@@ -116,12 +122,15 @@ class StateObservation(BaseObservation):
                 # Current steering
                 clip((vehicle.steering / vehicle.MAX_STEERING + 1) / 2, 0.0, 1.0),
 
-                # The normalized actions at last steps
+                # The latest action given to the vehicle: steering, then throttle/brake, each mapped from [-1, 1]
+                # to [0, 1]
                 clip((vehicle.last_current_action[1][0] + 1) / 2, 0.0, 1.0),
                 clip((vehicle.last_current_action[1][1] + 1) / 2, 0.0, 1.0)
             ]
 
-        # Current angular acceleration (yaw rate)
+        # Yaw rate: the angle in radians between the heading now and the heading one step before, divided by 0.1.
+        # The result is clipped to [0, 1]. The turning direction is not encoded. The divisor is fixed and does not
+        # follow physics_world_step_size or decision_repeat.
         heading_dir_last = vehicle.last_heading_dir
         heading_dir_now = vehicle.heading
         cos_beta = heading_dir_now.dot(heading_dir_last) / (norm(*heading_dir_now) * norm(*heading_dir_last))
@@ -145,8 +154,8 @@ class StateObservation(BaseObservation):
         else:
 
             # If the lane line detector is turn off, then add the offset of current position
-            # against the central of current lane to the state. If vehicle is centered in the lane, then the offset
-            # is 0 and vice versa.
+            # against the central of current lane to the state. The value is 0.5 when the vehicle is centered in the
+            # lane. It is below 0.5 on the left side of the lane center and above 0.5 on the right side.
             _, lateral = vehicle.lane.local_coordinates(vehicle.position)
             max_lane_width = vehicle.navigation.map.MAX_LANE_WIDTH if vehicle.navigation.map else 10
             info.append(clip((lateral * 2 / max_lane_width + 1.0) / 2.0, 0.0, 1.0))
@@ -187,19 +196,22 @@ class LidarStateObservation(BaseObservation):
 
     def observe(self, vehicle):
         """
-        State observation + Navi info + 4 * closest vehicle info + Lidar points ,
+        State observation + Navi info + closest vehicles' info + Lidar points ,
         Definition of State Observation and Navi information can be found in **class StateObservation**
         Other vehicles' info: [
                               Projection of distance between ego and another vehicle on ego vehicle's heading direction,
                               Projection of distance between ego and another vehicle on ego vehicle's side direction,
                               Projection of speed between ego and another vehicle on ego vehicle's heading direction,
                               Projection of speed between ego and another vehicle on ego vehicle's side direction,
-                              ] * 4, dim = 16
+                              ] * num_others, dim = 4 * num_others. num_others is a key of the lidar config and is
+                              0 by default, so this part is empty by default. With add_others_navi=True each vehicle
+                              takes 8 entries instead of 4.
 
-        Lidar points: 240 lidar points surrounding vehicle, starting from the vehicle head in clockwise direction
+        Lidar points: num_lasers lidar points surrounding vehicle (240 by default), starting from the vehicle head
+        and going counterclockwise when seen from above, so the first rays after the head point to the left
 
         :param vehicle: BaseVehicle
-        :return: observation in 9 + 10 + 16 + 240 dim
+        :return: observation. With the default config it has 9 + 10 + 0 + 240 = 259 entries.
         """
         state = self.state_observe(vehicle)
         other_v_info = self.lidar_observe(vehicle)
@@ -235,6 +247,7 @@ class LidarStateObservation(BaseObservation):
         return other_v_info
 
     def _add_noise_to_cloud_points(self, points, gaussian_noise, dropout_prob):
+        # The noise is drawn from the global numpy random state, not from the generator seeded by the env.
         if gaussian_noise > 0.0:
             points = np.asarray(points)
             points = np.clip(points + np.random.normal(loc=0.0, scale=gaussian_noise, size=points.shape), 0.0, 1.0)

@@ -1,5 +1,5 @@
 """
-This script demonstrates how to use the environment where traffic and road map are loaded from Waymo dataset.
+This script demonstrates how to use the environment where traffic and road map are loaded from the nuScenes dataset.
 """
 import random
 

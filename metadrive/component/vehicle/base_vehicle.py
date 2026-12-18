@@ -63,20 +63,26 @@ class BaseVehicleState:
 
 class BaseVehicle(BaseObject, BaseVehicleState):
     """
-    Vehicle chassis and its wheels index
-                    0       1
+    Vehicle chassis and its wheels index, seen from above with the front of the vehicle at the top
+                    1       0
                     II-----II
                         |
                         |  <---chassis/wheelbase
                         |
                     II-----II
-                    2       3
+                    3       2
+    Wheels 0 and 1 are the front wheels. Wheels 0 and 2 are on the right side of the vehicle.
+
+    The scene node of the vehicle, self.origin, has +y pointing to the front of the vehicle and +x pointing to its
+    right. Positions of wheels, lights and mounted cameras are given in that frame.
+    convert_to_world_coordinates() and convert_to_local_coordinates() use another frame, where +x points to the front
+    and +y points to the left.
     """
     COLLISION_MASK = CollisionGroup.Vehicle
     PARAMETER_SPACE = ParameterSpace(VehicleParameterSpace.BASE_VEHICLE)
     MAX_LENGTH = 10
     MAX_WIDTH = 2.5
-    MAX_STEERING = 60
+    MAX_STEERING = 60  # only used by observations to normalize self.steering. It is not the wheel angle limit.
     SEMANTIC_LABEL = Semantics.CAR.label
 
     # LENGTH = None
@@ -102,7 +108,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
     MATERIAL_COLOR_COEFF = 1.6  # to resist other factors, since other setting may make color dark
     MATERIAL_METAL_COEFF = 0.1  # 0-1
     MATERIAL_ROUGHNESS = 0.8  # smaller to make it more smooth, and reflect more light
-    MATERIAL_SHININESS = 128  # 0-128 smaller to make it more smooth, and reflect more light
+    MATERIAL_SHININESS = 128  # shininess of the Panda3D material, 0-128
     MATERIAL_SPECULAR_COLOR = (3, 3, 3, 3)
 
     # control
@@ -197,7 +203,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
     def _init_step_info(self):
         # done info will be initialized every frame
         self.init_state_info()
-        self.out_of_route = False  # re-route is required if is false
+        self.out_of_route = False  # True when the vehicle is outside the lateral range of the route
         self.on_lane = True  # on lane surface or not
 
     @staticmethod
@@ -231,6 +237,21 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         return step_info
 
     def after_step(self):
+        """
+        Update the localization and the contact flags, and return the step info of this vehicle.
+
+        Keys of the returned dict:
+            velocity: the scalar speed in m/s.
+            steering: self.steering. After a normal step it is the steering action in [-1, 1].
+            acceleration: self.throttle_brake, the throttle or brake action in [-1, 1]. It is not an acceleration.
+            step_energy, episode_energy: the fuel used in this step and since the last reset, in mL.
+            navigation_command, navigation_forward, navigation_left, navigation_right: derived from
+                navigation.navi_arrow_dir, which holds two lane headings in radians. The command is "forward" when
+                the two headings differ by less than 10 degrees. A navigation module that leaves navi_arrow_dir at
+                its initial value [0, 0] always gives "forward". TrajectoryNavigation never updates it, and
+                EdgeNetworkNavigation only updates it when there is an on-screen window and debug_physics_world
+                is off.
+        """
         if self.navigation and self.config["navigation_module"]:
             self.navigation.update_localization(self)
         self._state_check()
@@ -286,13 +307,14 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         The calculation method is from
         https://www.researchgate.net/publication/262182035_Reduction_of_Fuel_Consumption_and_Exhaust_Pollutant_Using_Intelligent_Transport_System
         default: 3rd gear, try to use ae^bx to fit it, dp: (90, 8), (130, 12)
-        :return: None
+        The fitted rate 3.25 * e^(0.01 * speed in km/h) is in L/100 km.
+        :return: (fuel used in this step [mL], fuel used since the last reset [mL])
         """
         distance = norm(self.last_position[0] - self.position[0], self.last_position[1] - self.position[1]) / 1000  # km
         step_energy = 3.25 * math.pow(np.e, 0.01 * self.speed_km_h) * distance / 100
         # step_energy is in Liter, we return mL
         step_energy = step_energy * 1000
-        self.energy_consumption += step_energy  # L/100 km
+        self.energy_consumption += step_energy  # mL
         return step_energy, self.energy_consumption
 
     def reset(
@@ -306,9 +328,12 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         **kwargs
     ):
         """
-        pos is a 2-d array, and heading is a float (unit degree)
-        if pos is not None, vehicle will be reset to the position
-        else, vehicle will be reset to spawn place
+        position is a 2-d or 3-d array in world coordinates [m]. heading is a float in radians, measured
+        counter-clockwise from the world +x axis.
+        If position is not None, the vehicle is reset to position and heading.
+        Otherwise, if config["spawn_position_heading"] is not None, its two items are used as position and heading.
+        Otherwise the vehicle is placed on the lane config["spawn_lane_index"], at config["spawn_longitude"] and
+        config["spawn_lateral"], with the heading of that lane.
         """
         if name is not None:
             self.rename(name)
@@ -459,6 +484,11 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         return task.cont
 
     def set_steering(self, steering):
+        """
+        Set the angle of the two front wheels to steering, in degrees. A positive value turns the vehicle to the left.
+        self.steering then holds this angle in degrees. This differs from _set_action(), which stores the steering
+        action in [-1, 1] in self.steering and turns the wheels by action * self.max_steering degrees.
+        """
         steering = float(steering)
         self.system.setSteeringValue(steering, 0)
         self.system.setSteeringValue(steering, 1)
@@ -563,6 +593,11 @@ class BaseVehicle(BaseObject, BaseVehicleState):
     """---------------------------------------- some math tool ----------------------------------------------"""
 
     def heading_diff(self, target_lane):
+        """
+        Return cos(a) / 2 + 0.5, where a is the angle between the heading of the vehicle and the lateral direction of
+        target_lane, which points to the right of the lane. The value is 0.5 when the vehicle is parallel to the lane,
+        1 when it points 90 degrees to the right of the lane direction and 0 when it points 90 degrees to the left.
+        """
         lateral = None
         if isinstance(target_lane, StraightLane):
             lateral = np.asarray(get_vertical_vector(target_lane.end - target_lane.start)[1])
@@ -626,7 +661,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         ts = TransformState.makePos(Vec3(0, 0, self.HEIGHT / 2))
         chassis.addShape(chassis_shape, ts)
         chassis.setDeactivationEnabled(False)
-        chassis.notifyCollisions(True)  # advance collision check, do callback in pg_collision_callback
+        chassis.notifyCollisions(True)  # advance collision check, do callback in collision_callback
 
         physics_world = get_engine().physics_world
         vehicle_chassis = BulletVehicle(physics_world.dynamic_world, chassis)
@@ -651,7 +686,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
                     scale = (self.config['scale'][0], self.config['scale'][1], self.config['scale'][2])
 
                     # A quick workaround here.
-                    # The model position is set to height/2 in ScenarioMapManager.
+                    # The model position is set to height/2 in ScenarioTrafficManager.
                     # Now we set this offset to -height/2, so that the model will be placed on the ground.
                     extra_offset_z = -self.config["height"] / 2
 
@@ -687,6 +722,8 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         axis_height = self.TIRE_RADIUS - self.CHASSIS_TO_WHEEL_AXIS
         radius = self.TIRE_RADIUS
         wheels = []
+        # +lateral is the right side of the vehicle. The last argument of _add_wheel is called "left",
+        # but it is True for wheels 0 and 2, which are the two wheels on the right side.
         for k, pos in enumerate([Vec3(lateral, f_l, axis_height), Vec3(-lateral, f_l, axis_height),
                                  Vec3(lateral, r_l, axis_height), Vec3(-lateral, r_l, axis_height)]):
             wheel = self._add_wheel(pos, radius, True if k < 2 else False, True if k == 0 or k == 2 else False)
@@ -741,8 +778,10 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         This function will query the map about the spawn position and destination of current vehicle,
         and update the navigation module by feeding the information of spawn point and destination.
 
-        For the spawn position, if it is not specify in the config["spawn_lane_index"], we will automatically
-        select one lane based on the localization results.
+        NodeNetworkNavigation and EdgeNetworkNavigation localize the vehicle by themselves. They take
+        config["spawn_lane_index"] as the current lane only if that lane is among the lanes found under the spawn
+        position. Otherwise they take the first lane found there. TrajectoryNavigation uses the reference
+        trajectory as the current lane.
         """
         if self.navigation is not None and self.config["navigation_module"]:
             self.navigation.reset(self)
@@ -772,6 +811,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
                 light = get_object_from_node(node)
                 if light.status == MetaDriveType.LIGHT_GREEN:
                     raise ValueError("Green light should not be in the contact test!")
+                    # The assignment below is not reached.
                     self.green_light = True
                 elif light.status == MetaDriveType.LIGHT_RED:
                     self.red_light = True
@@ -858,6 +898,10 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         self.last_speed = self.speed
 
     def set_state(self, state):
+        """
+        Restore the state returned by get_state(). state["steering"] is passed to set_steering(), which reads it as
+        a wheel angle in degrees.
+        """
         super(BaseVehicle, self).set_state(state)
         self.set_throttle_brake(float(state["throttle_brake"]))
         self.set_steering(float(state["steering"]))
@@ -961,6 +1005,10 @@ class BaseVehicle(BaseObject, BaseVehicleState):
 
     @property
     def overspeed(self):
+        """
+        True when the speed in km/h is larger than the speed_limit of the current lane. In maps made of PG blocks the
+        speed_limit of a lane is one of 1000, 20, 12 and 3, see AbstractLane.speed_limit.
+        """
         return True if self.lane.speed_limit < self.speed_km_h else False
 
     @property
@@ -1034,9 +1082,18 @@ class BaseVehicle(BaseObject, BaseVehicleState):
     """------------------------------------------- overwrite -------------------------------------------------"""
 
     def convert_to_world_coordinates(self, vector, origin):
+        """
+        Convert a 2D vector given in the vehicle frame, where +x points to the front and +y points to the left, to
+        world coordinates, and add origin to it. Only vector[0] and vector[-1] are read, so vector should have two
+        elements.
+        """
         return super(BaseVehicle, self).convert_to_world_coordinates([-vector[-1], vector[0]], origin)
 
     def convert_to_local_coordinates(self, vector, origin):
+        """
+        Subtract origin from a 2D vector given in world coordinates and return the result as [forward, left] in the
+        vehicle frame. A point one meter to the left of the vehicle gives [0, 1].
+        """
         ret = super(BaseVehicle, self).convert_to_local_coordinates(vector, origin)
         return np.array([ret[1], -ret[0]])
 
@@ -1048,7 +1105,8 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         """
         Set heading theta for this object. Vehicle local frame has a 90 degree offset
         :param heading_theta: float in rad
-        :param in_rad: when set to True, heading theta should be in rad, otherwise, in degree
+        :param in_rad: keep it True. The method always subtracts pi / 2 from heading_theta before passing it on, so
+            with in_rad=False a value of 90 gives a heading of about 178.4 degrees.
         """
         super(BaseVehicle, self).set_heading_theta(heading_theta - np.pi / 2, in_rad)
         self.last_heading_dir = self.heading
@@ -1056,21 +1114,27 @@ class BaseVehicle(BaseObject, BaseVehicleState):
     @property
     def roll(self):
         """
-        Return the roll of this object
+        Return the roll of this object in radians
         """
         return np.deg2rad(self.origin.getR())
 
     def set_roll(self, roll):
+        """
+        Set the roll of this object. The argument is in degrees, while the roll property returns radians.
+        """
         self.origin.setR(roll)
 
     @property
     def pitch(self):
         """
-        Return the pitch of this object
+        Return the pitch of this object in radians
         """
         return np.deg2rad(self.origin.getP())
 
     def set_pitch(self, pitch):
+        """
+        Set the pitch of this object. The argument is in degrees, while the pitch property returns radians.
+        """
         self.origin.setP(pitch)
 
     def show_coordinates(self):

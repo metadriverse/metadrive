@@ -4,6 +4,8 @@ from metadrive import MetaDriveEnv
 from metadrive.utils import setup_logger
 
 
+# pytest does not collect this function, because its name does not start with `test`.
+# It asserts a speed of more than 200 steps per second, which depends on the machine.
 def _test_fps():
     # print("Start to profile the efficiency of MetaDrive with 1000 maps and ~8 vehicles!")
     try:

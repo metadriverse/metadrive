@@ -16,7 +16,7 @@ MetaDrive is a driving simulator for research on reinforcement learning (RL) and
 You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
 * **Compositional**: MetaDrive builds an unlimited number of driving scenarios from road blocks. A scenario is one road map plus the traffic on it. It can also replay real driving recordings from the nuScenes and Waymo datasets. Single-agent, safety and multi-agent environments are built in.
-* **Lightweight**: three commands install it on Linux, Windows or macOS. With graphics turned off, it runs about 800 to 1,500 simulation steps per second on a desktop CPU.
+* **Lightweight**: three commands install it on Linux, Windows or macOS. With graphics turned off, it runs about 800 to 1,500 simulation steps per second on a desktop CPU. This number counts only the time spent in ``env.step``. It leaves out the time that ``env.reset`` needs to load a new scenario.
 * **Realistic**: a physics engine moves every vehicle and detects collisions. Sensors include Lidar and color, depth and semantic cameras. MetaDrive can also draw a 2D top-down view, a simple picture of the road from above.
 
 Where to start

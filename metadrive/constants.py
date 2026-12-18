@@ -130,7 +130,7 @@ class CollisionGroup(Mask):
     Terrain = BitMask32.bit(2)
     BrokenLaneLine = BitMask32.bit(3)
     TrafficObject = BitMask32.bit(4)
-    LaneSurface = BitMask32.bit(5)  # useless now, since it is in another bullet world
+    LaneSurface = BitMask32.bit(5)  # used to query the lane surfaces, which are in the static physics world
     Sidewalk = BitMask32.bit(6)
     ContinuousLaneLine = BitMask32.bit(7)
     InvisibleWall = BitMask32.bit(8)
@@ -141,7 +141,8 @@ class CollisionGroup(Mask):
     @classmethod
     def collision_rules(cls):
         """
-        This should be a diagonal matrix
+        Return a list of (group_a, group_b, collide). The table of collisions between groups is symmetric, and each
+        unordered pair of groups is listed once. The pair (Crosswalk, Crosswalk) is not listed.
         """
         return [
             # terrain collision
@@ -212,8 +213,8 @@ class CollisionGroup(Mask):
             (cls.Sidewalk, cls.Sidewalk, False),
             (cls.Sidewalk, cls.LidarBroadDetector, False),
             (cls.Sidewalk, cls.TrafficObject, True),
-            (cls.Sidewalk, cls.TrafficParticipants, True),  # don't allow sidewalk contact
-            (cls.Sidewalk, cls.Crosswalk, False),  # don't allow sidewalk contact
+            (cls.Sidewalk, cls.TrafficParticipants, True),
+            (cls.Sidewalk, cls.Crosswalk, False),
 
             # LidarBroadDetector
             (cls.LidarBroadDetector, cls.LidarBroadDetector, False),
@@ -352,11 +353,11 @@ class ObjectState:
     PITCH = "pitch"
     ROLL = "roll"
     STATIC = "static"
-    CLASS = "type"
+    CLASS = "type"  # the same string as TYPE. CLASS is used in the spawn info of the record manager.
     INIT_KWARGS = "config"
     NAME = "name"
     SIZE = "size"
-    TYPE = "type"
+    TYPE = "type"  # used in the state dict returned by BaseObject.get_state()
 
 
 class PolicyState:
@@ -397,13 +398,13 @@ class Semantics:
     # LANE_LINE = label_color("LANE_LINE", (128, 64, 128))
     # CROSSWALK = label_color("CROSSWALK", (128, 64, 128))
 
-    BUS = label_color("BUS", (0, 60, 100))  # PZH: I just randomly choose a color.
+    BUS = label_color("BUS", (0, 60, 100))
 
 
 class MapTerrainSemanticColor:
     """
-    Do not modify this as it is for terrain generation. If you want your own palette, just add a new one or modify
-    class lMapSemanticColor
+    The codes written into the semantic texture of the terrain. The texture has one channel with one byte per pixel.
+    The shader terrain.frag.glsl reads these codes, so the two must be changed together.
     """
     YELLOW = 30
     WHITE = 10
@@ -411,11 +412,12 @@ class MapTerrainSemanticColor:
     @staticmethod
     def get_color(type):
         """
-        Each channel represents a type. This should be aligned with shader terrain.frag.glsl
+        Return the code of a type: 0 for ground, 10 for a white line or a road boundary line, 20 for a lane, 30 for
+        a yellow line and 40 for a crosswalk. This should be aligned with shader terrain.frag.glsl
         Args:
             type: MetaDriveType
 
-        Returns:
+        Returns: int
 
         """
         # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -434,10 +436,10 @@ class MapTerrainSemanticColor:
             # return (0, 0, 0, 1)
             return MapTerrainSemanticColor.WHITE
         elif type == MetaDriveType.CROSSWALK:
-            # The range of crosswalk value is 0.4 <= value < 0.76,
-            # so people can save the angle (degree) of the crosswalk in attribute map
-            # the value * 10 = angle of crosswalk. It is a trick for saving memory.
-            return 40  # this value can be overwritten latter
+            # 40 is the base value. The map adds int(angle / 2) to it, where angle is the direction of the crosswalk
+            # in degrees, from 0 to 360. So a crosswalk pixel holds a value from 40 to 220, and the shader gets the
+            # angle back as (value - 40) * 2.
+            return 40
         else:
             raise ValueError("Unsupported type: {}".format(type))
         # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -446,8 +448,7 @@ class MapTerrainSemanticColor:
 
 class TopDownSemanticColor:
     """
-    Do not modify this as it is for terrain generation. If you want your own palette, just add a new one or modify
-    class lMapSemanticColor
+    The RGB colors that the top-down renderer uses when semantic_map is True.
     """
     @staticmethod
     def get_color(type):
@@ -502,9 +503,9 @@ class TerrainProperty:
     @classmethod
     def point_in_map(cls, point):
         """
-        Return if the point is in the map region
+        Return if the point is in the map region. The region is a square with side length map_region_size whose
+        center is (0, 0).
         Args:
-            map_center: center point of the map
             point: 2D point
 
         Returns: Boolean
@@ -517,9 +518,9 @@ class TerrainProperty:
     @classmethod
     def clip_polygon(cls, polygon):
         """
-        Clip the Polygon. Make it fit into the map region and throw away the part outside the map region
+        Clip the Polygon. Make it fit into the map region and throw away the part outside the map region.
+        The region is a square with side length map_region_size whose center is (0, 0).
         Args:
-            map_center: center point of the map
             polygon: a list of 2D points
 
         Returns: A list of polygon or None

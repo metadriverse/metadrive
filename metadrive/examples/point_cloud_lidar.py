@@ -1,6 +1,8 @@
 #!/usr/bin/env python
 """
-This script demonstrates how to use the environment where traffic and road map are loaded from Waymo dataset.
+This script demonstrates the PointCloudLidar sensor in the nuScenes scenarios. The sensor gives an image that is
+200 pixels wide and 64 pixels high. Each pixel holds the (x, y, z) position of one point. The points are used as the
+observation and are drawn in the 3D scene.
 """
 import numpy as np
 from metadrive.component.sensors.point_cloud_lidar import PointCloudLidar
@@ -28,6 +30,7 @@ if __name__ == "__main__":
                 "use_render": True,
                 "image_observation": True,
                 "vehicle_config": dict(image_source="point_cloud"),
+                # width 200, height 64, ego_centric=True
                 "sensors": dict(point_cloud=(PointCloudLidar, 200, 64, True)),  # 64 channel lidar
                 "data_directory": AssetLoader.file_path(asset_path, "nuscenes", unix_style=False),
                 "num_scenarios": 10

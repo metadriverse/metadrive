@@ -27,8 +27,8 @@ class NodeNetworkNavigation(BaseNavigation):
         vehicle_config=None
     ):
         """
-        This class define a helper for localizing vehicles and retrieving navigation information.
-        It now only support from first block start to the end node, but can be extended easily.
+        This class defines a helper for localizing vehicles and retrieving navigation information on a
+        NodeRoadNetwork. The route starts at the road of the spawn lane and ends at a destination road node.
         """
         super(NodeNetworkNavigation, self).__init__(
             show_navi_mark=show_navi_mark,
@@ -96,11 +96,17 @@ class NodeNetworkNavigation(BaseNavigation):
 
     def set_route(self, current_lane_index: str, destination: str):
         """
-        Find the shortest path from start road to the end road.
+        Find the route from the current road to the destination node and store it in self.checkpoints, a list of
+        road node names. The route is the one with the fewest road nodes, found by breadth-first search.
+
+        If the search returns fewer than three nodes, which includes the case that no route exists, the route is
+        replaced by the current road only, so the destination becomes the end of the current road. The assertion
+        "Can not find a route" below therefore does not fire.
 
         Args:
-            current_lane_index: start road node
-            destination: end road node or end lane index
+            current_lane_index: the lane index (start_node, end_node, lane_id) of the lane the vehicle is on,
+                despite the type hint. Only start_node is used for the search.
+            destination: the name of the end road node, a string. A lane index is not accepted.
 
         Returns:
             None
@@ -203,7 +209,8 @@ class NodeNetworkNavigation(BaseNavigation):
             lanes_id=0, ref_lane=self.current_ref_lanes[0], ego_vehicle=ego_vehicle
         )
 
-        # Put the next of the next checkpoint's information into the first half of the navi_info
+        # Put the information of the checkpoint after the next one into the second half of the navi_info.
+        # On the last road of the route it repeats the reference lane of the current road.
         self._navi_info[half:], lanes_heading2, next_next_checkpoint = self._get_info_for_checkpoint(
             lanes_id=1,
             ref_lane=self.next_ref_lanes[0] if self.next_ref_lanes is not None else self.current_ref_lanes[0],
@@ -297,15 +304,20 @@ class NodeNetworkNavigation(BaseNavigation):
 
     def _get_info_for_checkpoint(self, lanes_id, ref_lane, ego_vehicle):
         """
-        Return the information of checkpoints for state observation.
+        Return the five navigation values of one checkpoint for the state observation.
+        The checkpoint is the point at the end of ref_lane, shifted sideways to the middle of the current road.
 
         Args:
-            lanes_id: the lane index of current lane. (lanes is a list so each lane has an index in this list)
-            ref_lane: the reference lane.
+            lanes_id: 0 when ref_lane belongs to the current road, 1 when it belongs to the next road. It only selects
+                where the returned lane heading is taken: at the position of the vehicle for 0, and at
+                min(PRE_NOTIFY_DIST, lane length) from the start of the lane for 1.
+            ref_lane: the reference lane, which is the first lane of the road.
             ego_vehicle: the vehicle object.
 
         Returns:
-            navi_information, lanes_heading, check_point
+            navi_information: a list of five floats in [0, 1].
+            lanes_heading: the heading of ref_lane in radians, used for the navigation arrow.
+            check_point: the 2D world position of the checkpoint.
         """
         navi_information = []
         # Project the checkpoint position into the target vehicle's coordination, where
@@ -321,9 +333,12 @@ class NodeNetworkNavigation(BaseNavigation):
         )  # project to ego vehicle's coordination
 
         # Dim 1: the relative position of the checkpoint in the target vehicle's heading direction.
+        # It is 0.5 when the checkpoint is beside the vehicle and 1 when it is NAVI_POINT_DIST ahead.
         navi_information.append(clip((ckpt_in_heading / self.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         # Dim 2: the relative position of the checkpoint in the target vehicle's left hand side direction.
+        # It is larger than 0.5 when the checkpoint is on the left. The variable is named ckpt_in_rhs, but its
+        # value is positive to the left.
         navi_information.append(clip((ckpt_in_rhs / self.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         if lanes_id == 0:
@@ -343,14 +358,17 @@ class NodeNetworkNavigation(BaseNavigation):
             dir = -ref_lane.direction
             angle = ref_lane.angle
 
-        # Dim 3: The bending radius of current lane
+        # Dim 3: The radius of ref_lane divided by (the maximum radius of the Curve block + the width of the current
+        # road), clipped to [0, 1]. It is 0 when ref_lane is not a CircularLane.
         navi_information.append(clip(bendradius, 0.0, 1.0))
 
-        # Dim 4: The bending direction of current lane (+1 for clockwise, -1 for counterclockwise)
+        # Dim 4: The bending direction of ref_lane: 1 for clockwise (a right turn), 0 for counterclockwise (a left
+        # turn), and 0.5 when ref_lane is not a CircularLane.
         navi_information.append(clip((dir + 1) / 2, 0.0, 1.0))
 
-        # Dim 5: The angular difference between the heading in lane ending position and
-        # the heading in lane starting position
+        # Dim 5: The angle swept by ref_lane, which is always positive. The value is
+        # (angle in degrees / the maximum angle of the Curve block + 1) / 2, so it lies in [0.5, 1].
+        # It is 0.5 when ref_lane is not a CircularLane.
         navi_information.append(
             clip((np.rad2deg(angle) / BlockParameterSpace.CURVE[Parameter.angle].max + 1) / 2, 0.0, 1.0)
         )

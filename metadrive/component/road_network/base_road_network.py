@@ -53,11 +53,12 @@ class BaseRoadNetwork:
 
     def shortest_path(self, start: str, goal: str) -> List[str]:
         """
-        Breadth-first search of shortest checkpoints from start to goal.
+        Breadth-first search of a route from start to goal.
 
-        :param start: starting node
-        :param goal: goal node
-        :return: shortest checkpoints from start to goal.
+        :param start: the index of the starting lane
+        :param goal: the goal. NodeRoadNetwork takes the name of a road node. EdgeRoadNetwork takes a lane index.
+        :return: the first route found, as a list of checkpoints, or an empty list if there is none. The
+            checkpoints are road node names in NodeRoadNetwork and lane indices in EdgeRoadNetwork.
         """
         raise NotImplementedError
 
@@ -66,7 +67,7 @@ class BaseRoadNetwork:
 
     def add(self, other, no_intersect=True):
         """
-        Add another network to this one, no intersect means that the same lane should noly exist in self or other
+        Add another network to this one, no intersect means that the same lane should only exist in self or other
         return: self
         """
         raise NotImplementedError

@@ -133,7 +133,8 @@ class CommunicationObservation(LidarStateObservation):
     def get_global_info(self, ego_vehicle):
         perceive_distance = ego_vehicle.config["lidar"]["distance"]
         # perceive_distance = 20  # m
-        speed_scale = 20  # km/h
+        # The relative velocity below comes from vehicle.velocity, which is in m/s, and is divided by this value
+        speed_scale = 20
 
         name_vehicle_mapping = self.refresh_agent_name_index_mapping()
         add_others_navi = ego_vehicle.config["lidar"]["add_others_navi"]
@@ -212,10 +213,9 @@ class TinyInterRuleBasedPolicy(IDMPolicy):
         new_heading = target_lane.heading_theta_at(new_long + 1)
         self.control_object.set_heading_theta(new_heading)
 
-        # Note: the last_position is not correctly set since in vehicle.before_step
-        # we will set last_position to position at that time, which is the latest position.
-        # This leads to wrong reward for IDM agent.
-        # You need to comment out the line in before_step to make it correct!
+        # Note: vehicle.before_step sets last_position to the position at that time, which is already the new
+        # position set below. The driving reward is computed from last_position, so it does not reflect the movement
+        # of a vehicle that is driven by this policy.
         self.control_object.last_position = self.control_object.position
         self.control_object.set_position(new_pos)
 
@@ -311,9 +311,9 @@ class MixedIDMAgentManager(VehicleAgentManager):
 
     @property
     def allow_respawn(self):
-        """In native implementation, we can only respawn new vehicle when the total vehicles in the scene
-        is less then num_agents. But here, since we always have N-K IDM vehicles and K RL vehicles, so
-        allow_respawn is always False. We set to True to allow spawning new vehicle.
+        """Whether a new vehicle may be spawned now. It is False when respawn is turned off. Otherwise it is True
+        when the number of active agents is below num_agents, or when the number of RL agents that are not dying is
+        below num_RL_agents.
         """
         if self._allow_respawn is False:
             return False

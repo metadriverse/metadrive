@@ -1,6 +1,6 @@
 """
-This filed is mostly copied from gym==0.17.2
-We use the gym.spaces as helpers, but it may cause problem if user using some old version of gym.
+This file holds its own copies of the space classes Space, Dict, Discrete and Box, mostly copied from gym==0.17.2.
+It does not import gym.
 """
 
 import logging
@@ -70,7 +70,7 @@ class Space:
 
 class Dict(Space):
     """
-    Copied from gym: gym/spaces/dcit.py
+    Copied from gym: gym/spaces/dict.py
 
     A dictionary of simpler spaces.
 
@@ -158,9 +158,12 @@ class Dict(Space):
 
 class ParameterSpace(Dict):
     """
-    length = PGSpace(name="length",max=50.0,min=10.0)
+    A Dict space built from a dict whose values are BoxSpace, DiscreteSpace or ConstantSpace.
     Usage:
-    PGSpace({"lane_length":length})
+    ParameterSpace({"length": BoxSpace(min=40.0, max=80.0)})
+
+    BoxSpace and DiscreteSpace are namedtuples whose fields are in the order (max, min). Pass min and max by keyword.
+    A positional call such as BoxSpace(750, 850) gives max=750 and min=850.
     """
     def __init__(self, our_config: tp.Dict[str, tp.Union[BoxSpace, DiscreteSpace, ConstantSpace]]):
         super(ParameterSpace, self).__init__(ParameterSpace.wrap2gym_space(our_config))
@@ -234,6 +237,7 @@ class VehicleParameterSpace:
     )
     STATIC_DEFAULT_VEHICLE = STATIC_BASE_VEHICLE
 
+    # The BoxSpace calls in this class are positional, so the first number is stored as max and the second as min.
     BASE_VEHICLE = dict(
         wheel_friction=ConstantSpace(0.9),
         max_engine_force=BoxSpace(750, 850),
@@ -276,7 +280,7 @@ class VehicleParameterSpace:
 class BlockParameterSpace:
     """
     Make sure the range of curve parameters covers the parameter space of other blocks,
-    otherwise, an error may happen in navigation info normalization
+    otherwise the radius and angle entries of the navigation info are clipped to 1.
     """
     STRAIGHT = {Parameter.length: BoxSpace(min=40.0, max=80.0)}
     BIDIRECTION = {Parameter.length: BoxSpace(min=40.0, max=80.0)}
@@ -293,14 +297,18 @@ class BlockParameterSpace:
         Parameter.decrease_increase: DiscreteSpace(min=0, max=1)  # 0, decrease, 1 increase
     }
     ROUNDABOUT = {
-        # The radius of the
+        # radius_exit is the radius [m] of the bends that enter and leave the ring, measured on the rightmost lane.
+        # The ring bend that follows an entry has the radius radius_inner + (2 * lane number - 1) * lane width on
+        # its outermost lane. The ring bend that passes an arm has another radius, computed from radius_exit and
+        # angle. angle is in degrees.
         Parameter.radius_exit: BoxSpace(min=5, max=15),
         Parameter.radius_inner: BoxSpace(min=15, max=45),
         Parameter.angle: ConstantSpace(60)
     }
     T_INTERSECTION = {
         Parameter.radius: ConstantSpace(10),
-        Parameter.t_intersection_type: DiscreteSpace(min=0, max=2),  # 3 different t type for previous socket
+        # The arm that is removed from the intersection, as a Goal value: 0 right, 1 straight, 2 left
+        Parameter.t_intersection_type: DiscreteSpace(min=0, max=2),
         Parameter.change_lane_num: DiscreteSpace(min=0, max=1),  # 0,1
         Parameter.decrease_increase: DiscreteSpace(min=0, max=1)  # 0, decrease, 1 increase
     }
@@ -308,18 +316,20 @@ class BlockParameterSpace:
         Parameter.length: BoxSpace(min=20, max=40),  # accelerate/decelerate part length
         Parameter.extension_length: BoxSpace(min=20, max=40)
     }
+    # InFork and OutFork raise ValueError at the start of _try_plug_into_previous_block(), so they can not be built.
     FORK_PARAMETER = {
         Parameter.length: BoxSpace(min=20, max=40),  # accelerate/decelerate part length
         Parameter.lane_num: DiscreteSpace(min=0, max=1)
     }
     BOTTLENECK_PARAMETER = {
-        Parameter.length: BoxSpace(min=20, max=50),  # the length of straigh part
+        Parameter.length: BoxSpace(min=20, max=50),  # the length of straight part
         Parameter.lane_num: DiscreteSpace(min=1, max=2),  # the lane num increased or decreased now 1-2
         "bottle_len": ConstantSpace(20),
-        "solid_center_line": ConstantSpace(0)  # bool, turn on yellow line or not
+        "solid_center_line": ConstantSpace(0)  # bool, the center line is continuous if True and broken if False
     }
+    # Not used. TollGate samples its parameters from BOTTLENECK_PARAMETER.
     TOLLGATE_PARAMETER = {
-        Parameter.length: ConstantSpace(20),  # the length of straigh part
+        Parameter.length: ConstantSpace(20),  # the length of straight part
     }
     PARKING_LOT_PARAMETER = {
         Parameter.one_side_vehicle_num: DiscreteSpace(min=2, max=10),

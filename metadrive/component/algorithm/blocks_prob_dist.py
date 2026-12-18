@@ -2,7 +2,7 @@ class PGBlockDistConfig:
     MAX_LANE_NUM = 5
     MIN_LANE_NUM = 1
 
-    # Register the block types here! Set their probability to 0.0 if you don't wish it appears in standard MetaDrive.
+    # Not used: _get_dist() only accepts the version "v2".
     BLOCK_TYPE_DISTRIBUTION_V1 = {
         "Curve": 0.5,
         "Straight": 0.1,
@@ -19,6 +19,8 @@ class PGBlockDistConfig:
         "TollGate": 0.00
     }
 
+    # Register the block types here, and also in metadrive/utils/registry.py. Set the probability to 0.0 if the block
+    # should not be sampled when a map is generated from a block number.
     BLOCK_TYPE_DISTRIBUTION_V2 = {
         # 0.3 for curves
         "Curve": 0.3,

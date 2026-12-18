@@ -5,7 +5,8 @@ from metadrive.utils.config import Config
 
 class Configurable:
     """
-    Instances of this class will maintain a config system, which is protected from unexpected modification
+    Instances of this class hold a Config object in self._config. get_config() returns a copy by default. The
+    property config and get_config(copy=False) return the Config object itself, so changes to it take effect.
     """
     def __init__(self, config: Union[Dict, Config] = None):
         # initialize and specify the value in config
@@ -14,8 +15,8 @@ class Configurable:
     def get_config(self, copy=True) -> Union[Config, Dict]:
         """
         Return self._config
-        :param copy:
-        :return: a copy of config dict
+        :param copy: if True, return a copy. If False, return the Config object itself.
+        :return: the config
         """
         if copy:
             return self._config.copy()

@@ -1,5 +1,6 @@
 """
-This file provide a RemoteMetaDrive environment which can be easily ran in single process!
+This file provides RemoteMetaDrive. Each RemoteMetaDrive runs a MetaDriveEnv in its own Ray actor, which is a
+separate worker process. This allows one process to drive several MetaDrive environments.
 """
 
 import gymnasium as gym

@@ -30,7 +30,7 @@ class Ramp(PGBlock):
     RADIUS = 40  # meters
     ANGLE = 10  # degree
     LANE_TYPE = (PGLineType.CONTINUOUS, PGLineType.CONTINUOUS)
-    SPEED_LIMIT = 12  # 12 m/s ~= 40 km/h
+    SPEED_LIMIT = 12  # stored as the speed_limit of the ramp lanes, which BaseVehicle.overspeed reads as km/h
     CONNECT_PART_LEN = 20
     RAMP_LEN = 15
 
@@ -202,7 +202,7 @@ class InRampOnStraight(Ramp):
             )
         ) and no_cross
 
-        # p1, road 4, small circular to decorate
+        # p1, road 4, the merge part, a straight ExtendingLane
         merge_lane = self._get_merge_part(acc_lane, extension_length)
         self.block_network.add_lane(next_node, acc_road.end_node, merge_lane)
 

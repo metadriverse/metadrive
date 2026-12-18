@@ -16,8 +16,10 @@ except ImportError:
 
 class ImageStateObservation(BaseObservation):
     """
-    Use ego state info, navigation info and front cam image/top down image as input
-    The shape needs special handling
+    Use ego state info, navigation info and camera images as input. The images come from the sensor named by
+    vehicle_config["image_source"].
+    The observation is a dict with two keys. "image" has shape (height, width, channels, stack_size) and holds the
+    latest stack_size images. "state" is the vector of StateObservation.
     """
     IMAGE = "image"
     STATE = "state"
@@ -79,8 +81,8 @@ class ImageObservation(BaseObservation):
 
     def observe(self, new_parent_node=None, position=None, hpr=None):
         """
-        Get the image Observation. By setting new_parent_node and the reset parameters, it can capture a new image from
-        a different position and pose
+        Get the image Observation. By setting new_parent_node and the rest of the parameters, it can capture a new
+        image from a different position and pose
         """
         new_obs = self.engine.get_sensor(self.image_source).perceive(self.norm_pixel, new_parent_node, position, hpr)
         self.state = cp.roll(self.state, -1, axis=-1) if self.enable_cuda else np.roll(self.state, -1, axis=-1)

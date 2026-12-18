@@ -11,7 +11,7 @@ logger = logging.getLogger(__file__)
 
 
 class ScenarioLightManager(BaseManager):
-    CLEAR_LIGHTS = False
+    CLEAR_LIGHTS = False  # not read anywhere in MetaDrive
 
     OBJECT_PREFIX = "traffic_light_"
 
@@ -58,10 +58,11 @@ class ScenarioLightManager(BaseManager):
 
     def _get_light_position(self, light_info):
         if SD.TRAFFIC_LIGHT_POSITION in light_info:
-            # New format where the position is a 3-dim vector.
+            # _get_episode_light_data() has already reduced the position to one point, for both data formats.
             return light_info[SD.TRAFFIC_LIGHT_POSITION]
 
         else:
+            # Not reached with the data built by _get_episode_light_data(), which always fills this key.
             index = np.where(light_info[SD.TRAFFIC_LIGHT_LANE] > 0)[0][0]
             return light_info[SD.TRAFFIC_LIGHT_POSITION][index]
 
@@ -92,7 +93,8 @@ class ScenarioLightManager(BaseManager):
             ret[lane_id]["metadata"] = copy.deepcopy(light_info[SD.METADATA])
 
             if SD.TRAFFIC_LIGHT_POSITION in ret[lane_id]:
-                # Old data format where position is a 2D array with shape [T, 2]
+                # Old data format: the state holds one position per step. Take the position of the first step in
+                # which the light has a lane, or of the last step if it never has one.
                 traffic_light_position = ret[lane_id][SD.TRAFFIC_LIGHT_POSITION]
 
                 if not np.any(ret[lane_id][SD.TRAFFIC_LIGHT_LANE].astype(bool)):
@@ -102,7 +104,7 @@ class ScenarioLightManager(BaseManager):
                     first_pos = np.argwhere(ret[lane_id][SD.TRAFFIC_LIGHT_LANE] != 0)[0, 0]
                 traffic_light_position = traffic_light_position[first_pos]
             else:
-                # New data format where position is a [3, ] array.
+                # New data format: the position is one point stored outside the state. Keep x and y.
                 traffic_light_position = light_info[SD.TRAFFIC_LIGHT_POSITION][:2]
 
             ret[lane_id][SD.TRAFFIC_LIGHT_POSITION] = traffic_light_position

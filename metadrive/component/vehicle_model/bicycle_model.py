@@ -16,10 +16,11 @@ class BicycleModel:
 
     def predict(self, dt, control):
         """
-        In this model, we formulate the car's dynamic model as Bicycle model
-        things need to be finetuned
-        mass
-        mu*g: a = f/m + \mu * mg
+        In this model, we formulate the car's dynamic model as Bicycle model.
+        control is (pedal, steering). This is the reverse of the order (steering, throttle_brake) of
+        the vehicle action. The acceleration is 3 * pedal for a non-negative pedal and 9 * pedal for a negative pedal,
+        minus a constant 0.5. The steering angle is 40 * steering degrees.
+        Returns the new state dict, which is also stored in self.state.
         """
         x = self.state["x"]
         y = self.state["y"]

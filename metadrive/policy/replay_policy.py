@@ -9,8 +9,9 @@ logger = logging.getLogger(__name__)
 
 class ReplayTrafficParticipantPolicy(BasePolicy):
     """
-       Replay policy from Real data. For adding new policy, overwrite get_trajectory_info()
-       This policy is designed for Waymo Policy by default
+       Replay a recorded track. At every step it sets the position, heading, velocity and angular velocity of the
+       controlled object from the recorded state of that step, and returns no action. Steps whose recorded state
+       is not valid are skipped. To read the track from another source, overwrite get_trajectory_info().
        """
     DEBUG_MARK_COLOR = (3, 140, 252, 255)
 

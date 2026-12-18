@@ -31,7 +31,7 @@ class RosSocketServer():
 
     def run(self, test=False):
         config = dict(
-            use_render=True if not test else False,  # need this on to get the camera
+            use_render=True if not test else False,  # opens the 3D window; the image is read from its main camera
             num_scenarios=1,
             horizon=1000,
             image_observation=True if not test else False,

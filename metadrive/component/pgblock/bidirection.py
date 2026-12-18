@@ -13,7 +13,7 @@ def create_overlap_road(
     roadnet_to_check_cross: "NodeRoadNetwork",  # mostly, previous global network
     ignore_start: str = None,
     ignore_end: str = None,
-    center_line_type=PGLineType.CONTINUOUS,  # Identical to Block.CENTER_LINE_TYPE
+    center_line_type=PGLineType.CONTINUOUS,
     side_lane_line_type=PGLineType.SIDE,
     inner_lane_line_type=PGLineType.BROKEN,
     center_line_color=PGLineColor.YELLOW,

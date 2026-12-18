@@ -24,7 +24,9 @@ MATollConfig = dict(
     speed_reward=0.0,
     overspeed_penalty=0.5,
     vehicle_config=dict(
-        min_pass_steps=30,  # We ask the agents to stop at tollgate for at least 6s (30 steps).
+        # An agent must spend at least 30 env steps in the tollgate block. This is 3 seconds with the default step
+        # length of 0.1 second. An agent that passes faster is terminated.
+        min_pass_steps=30,
         show_lidar=False,
         # "show_side_detector": True,
         # "show_lane_line_detector": True,
@@ -63,10 +65,10 @@ class StayTimeManager:
 
 
 class TollGateStateObservation(StateObservation):
-    # no intersection exclude navi info now
+    # This observation holds the ego states only. It has no navigation info.
     @property
     def observation_space(self):
-        # Navi info + Other states
+        # Ego states only, without navigation info
         shape = self.ego_state_obs_dim + self.get_line_detector_dim()
         return gym.spaces.Box(-0.0, 1.0, shape=(shape, ), dtype=np.float32)
 
@@ -150,7 +152,7 @@ class MATollGateMap(PGMap):
 
         self.blocks.append(toll)
 
-        # Build Toll
+        # Build Merge
         merge = Merge(3, toll.get_socket(index=0), self.road_network, random_seed=1, ignore_intersection_checking=False)
         merge.construct_from_config(
             dict(
@@ -191,9 +193,21 @@ class MultiAgentTollgateEnv(MultiAgentMetaDrive):
 
     def reward_function(self, vehicle_id: str):
         """
-        Override this func to get a new reward function
+        Compute the reward of one agent for the current step.
+
+        The driving term is driving_reward times the distance in meters that the vehicle moved since the last step,
+        measured along its lane, or along the first lane of the current route section when the vehicle is not on a
+        lane of that section. With use_lateral_reward=True it is scaled by a factor that is 1 at the lane center and
+        falls linearly to 0 at half a lane width away from it. Outside the tollgate block, speed_reward times the
+        ratio of the current speed to the maximum speed is added. Inside the tollgate block, if the vehicle is faster
+        than the speed limit of its lane, the reward is replaced by minus overspeed_penalty times that speed ratio.
+
+        If the vehicle arrives at the destination, the reward of this step is replaced by success_reward. Otherwise,
+        if it is out of road, crashes into a vehicle or crashes into an object, the reward is replaced by the negative
+        of the matching penalty. Only the first matching case in this order applies.
+
         :param vehicle_id: id of BaseVehicle
-        :return: reward
+        :return: (reward, step_info). step_info["step_reward"] is the reward before the replacement.
         """
         vehicle = self.agents[vehicle_id]
         step_info = dict()
@@ -207,7 +221,8 @@ class MultiAgentTollgateEnv(MultiAgentMetaDrive):
         long_last, _ = current_lane.local_coordinates(vehicle.last_position)
         long_now, lateral_now = current_lane.local_coordinates(vehicle.position)
 
-        # reward for lane keeping, without it vehicle can learn to overtake but fail to keep in lane
+        # With use_lateral_reward, the driving term is scaled by a factor that is 1 at the lane center and falls
+        # linearly to 0 at half a lane width away from it. Without it the factor is 1.
         if self.config["use_lateral_reward"]:
             lateral_factor = clip(1 - 2 * abs(lateral_now) / vehicle.navigation.get_current_lane_width(), 0.0, 1.0)
         else:
@@ -263,6 +278,8 @@ class MultiAgentTollgateEnv(MultiAgentMetaDrive):
             if not done_info[TerminationState.SUCCESS]:
                 done = False
 
+        # An agent that leaves the tollgate block fewer than min_pass_steps env steps after it entered is terminated.
+        # It is reported with done_info["out_of_road"] = True.
         if vehicle_id in self.stay_time_manager.entry_time and vehicle_id in self.stay_time_manager.exit_time:
             entry = self.stay_time_manager.entry_time[vehicle_id]
             exit = self.stay_time_manager.exit_time[vehicle_id]

@@ -67,7 +67,10 @@ class BIG:
 
     def generate(self, generate_method: str, parameter: Union[str, int]):
         """
-        In order to embed it to the show_base loop, we implement BIG in a more complex way
+        Generate the blocks by calling big_helper_func() in a loop until it returns True, and return the global road
+        network. When generate_method is BigGenerateMethod.BLOCK_NUM, parameter is the number of blocks after the
+        first block. When generate_method is BigGenerateMethod.BLOCK_SEQUENCE, parameter is the block sequence, a str
+        of block IDs or a list of block classes.
         """
         if generate_method == BigGenerateMethod.BLOCK_NUM:
             assert isinstance(parameter, int), "When generating map by assigning block num, the parameter should be int"
@@ -104,7 +107,8 @@ class BIG:
 
     def sample_block(self) -> PGBlock:
         """
-        Sample a random block type
+        Create the next block. Its type is drawn from block_dist_config when there is no block sequence, and taken
+        from the block sequence otherwise. The block is connected to a randomly chosen socket of the last block.
         """
         if self._block_sequence is None:
             block_types = self.block_dist_config.all_blocks()
@@ -185,7 +189,6 @@ class BIG:
         self._block_sequence = None
         self.random_seed = None
         self.np_random = None
-        # Don't change this right now, since we need to make maps identical to old one
         self._lane_num = None
         self._lane_width = None
         self.block_num = None

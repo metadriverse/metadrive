@@ -40,9 +40,9 @@ COLOR_SPACE = generate_distinct_rgb_values()
 
 class BaseEngine(EngineCore, Randomizable):
     """
-    Due to the feature of Panda3D, BaseEngine should only be created once(Singleton Pattern)
-    It is a pure game engine, which is not task-specific, while BaseEngine connects the
-    driving task and the game engine modified from Panda3D Engine.
+    EngineCore is the Panda3D layer: window, physics worlds, lights, terrain and sensors. It knows nothing about
+    driving. BaseEngine adds what a driving task needs: managers, spawning and recycling of objects, seeding, and
+    record and replay. Only one BaseEngine may exist in a process. It is kept in BaseEngine.singleton.
     """
     singleton = None
     global_random_seed = None
@@ -105,9 +105,9 @@ class BaseEngine(EngineCore, Randomizable):
 
     def get_policy(self, object_id):
         """
-        Return policy of specific object with id
-        :param object_id: a filter function, only return objects satisfying this condition
-        :return: policy
+        Return the policy of one object.
+        :param object_id: the id (name) of the object
+        :return: the policy, or None if the object has no policy
         """
         if object_id in self._object_policies:
             return self._object_policies[object_id]
@@ -128,7 +128,8 @@ class BaseEngine(EngineCore, Randomizable):
         Call this func to spawn one object
         :param object_class: object class
         :param force_spawn: spawn a new object instead of fetching from _dying_objects list
-        :param auto_fill_random_seed: whether to set random seed using purely random integer
+        :param auto_fill_random_seed: if True and no random_seed is given in kwargs, the object gets a seed drawn from
+            the random generator of the engine. engine.seed() reseeds this generator with the scenario seed.
         :param record: record the spawn information
         :param kwargs: class init parameters
         :return: object spawned
@@ -165,11 +166,12 @@ class BaseEngine(EngineCore, Randomizable):
 
     def _pick_color(self, id):
         """
-        Return a color multiplier representing a unique color for an object if some colors are available.
-        Return -1,-1,-1 if no color available
+        Take one color out of the set BaseEngine.COLORS_FREE and give it to the object with this id.
+        The color is a tuple (r, g, b) with values in [0, 1]. No two objects have the same color at the same time.
+        Return (-1, -1, -1) if all BaseEngine.MAX_COLOR colors are in use.
 
-        SideEffect: COLOR_PTR will no longer point to the available color
-        SideEffect: COLORS_OCCUPIED[COLOR_PTR] will not be avilable
+        Side effects: the color moves from COLORS_FREE to COLORS_OCCUPIED, and the pair is stored in self.id_c
+        (id to color) and self.c_id (color to id).
         """
         if len(BaseEngine.COLORS_OCCUPIED) == BaseEngine.MAX_COLOR:
             return (-1, -1, -1)
@@ -183,13 +185,10 @@ class BaseEngine(EngineCore, Randomizable):
 
     def _clean_color(self, id):
         """
-        Relinquish a color once the object is focibly destroyed
-        SideEffect:
-        BaseEngins.COLORS_OCCUPIED += 1
-        BaseEngine.COLOR_PTR now points to the idx just released
-        BaseEngine.COLORS_RECORED
-        Mapping Destroyed
+        Give back the color of the object with this id. Do nothing if the object has no color.
 
+        Side effects: the color moves from COLORS_OCCUPIED to COLORS_FREE, and the pair is removed from self.id_c and
+        self.c_id.
         """
         if id in self.id_c.keys():
             my_color = self.id_c.pop(id)
@@ -244,15 +243,24 @@ class BaseEngine(EngineCore, Randomizable):
         return self._object_policies
 
     def get_object(self, object_id):
+        """
+        Return a dict with one item, {object_id: object}. It is not the object itself.
+        Raise KeyError if no spawned object has this id.
+        """
         return self.get_objects([object_id])
 
     def clear_objects(self, filter: Optional[Union[Callable, List]], force_destroy=False, record=True):
         """
-        Destroy all self-generated objects or objects satisfying the filter condition
-        Since we don't expect a iterator, and the number of objects is not so large, we don't use built-in filter()
-        If force_destroy=True, we will destroy this element instead of storing them for next time using
+        Remove the selected objects from the scene. The filter is checked against every object in the engine.
+        A removed object is detached and kept in a buffer, so that a later spawn_object() of the same class can reuse
+        it. The object is destroyed instead if force_destroy is True, if the config "force_destroy" is True, or if
+        the buffer of its class already holds "num_buffering_objects" objects.
 
-        filter: A list of object ids or a function returning a list of object id
+        :param filter: a list of object ids, or a function f(obj) -> bool that is called once for each object.
+            The objects for which it returns True are removed. There is no default: None raises ValueError.
+        :param force_destroy: destroy the objects instead of keeping them for reuse
+        :param record: write the removal to the record manager when an episode is being recorded
+        :return: the ids of the removed objects
         """
         """
         In addition, we need to remove a color mapping whenever an object is destructed.
@@ -461,32 +469,21 @@ class BaseEngine(EngineCore, Randomizable):
 
     def after_step(self, *args, **kwargs) -> Dict:
         """
-        Update states after finishing movement
-        :return: if this episode is done
+        Call after_step() of every manager, then update the interface.
+        :return: a dict that merges the step info returned by after_step() of every manager
         """
 
         step_infos = {}
         if self.record_episode:
-            assert list(self.managers.keys())[-1] == "record_manager", "Record Manager should have lowest priority"
+            assert list(self.managers.keys())[-1] == "record_manager", \
+                "The record manager should be the last manager. Its PRIORITY should be the largest."
         for manager in self.managers.values():
             new_step_info = manager.after_step(*args, **kwargs)
             step_infos = concat_step_infos([step_infos, new_step_info])
         self.interface.after_step()
 
-        # === Option 1: Set episode_step to "num of calls to env.step"
-        # We want to make sure that the episode_step is always aligned to the "number of calls to env.step"
-        # So if this function is called in env.reset, we will not increment episode_step.
-        # if call_from_reset:
-        #     pass
-        # else:
-        #     self.episode_step += 1
-
-        # === Option 2: Following old code.
-        # Note that this function will be called in _get_reset_return.
-        # Therefore, after reset the episode_step is immediately goes to 1
-        # even if no env.step is called.
-
-        # Episode_step should be increased before env.step(). I moved it to engine.before_step() now.
+        # This function is also called once by env.reset(). episode_step is not changed here. It is increased in
+        # before_step(), so it is 0 after env.reset() and equals the number of calls to env.step() afterwards.
 
         # cull distant blocks
         # poses = [v.position for v in self.agent_manager.active_agents.values()]
@@ -628,7 +625,7 @@ class BaseEngine(EngineCore, Randomizable):
 
     def setup_main_camera(self):
         from metadrive.engine.core.main_camera import MainCamera
-        # Not we should always enable main camera RGBCamera will return incorrect result, as we are using PSSM!
+        # The main camera is created in every mode that renders, onscreen and offscreen.
         if self.mode != RENDER_MODE_NONE:
             return MainCamera(self, self.global_config["camera_height"], self.global_config["camera_dist"])
         else:
@@ -654,7 +651,7 @@ class BaseEngine(EngineCore, Randomizable):
         )
         assert len(
             objs_need_to_release) == 0, "You should clear all generated objects by using engine.clear_objects " \
-                                        "in each manager.before_step()"
+                                        "in each manager.before_reset()"
 
         # rigid body check
         bodies = []
@@ -783,10 +780,10 @@ class BaseEngine(EngineCore, Randomizable):
                 AssetLoader.logger.info("Assets version: {}".format(VERSION))
 
     def change_object_name(self, obj, new_name):
+        """
+        Deprecated. This function always raises DeprecationWarning.
+        """
         raise DeprecationWarning("This function is too dangerous to be used")
-        """
-        Change the name of one object, Note: it may bring some bugs if abusing
-        """
         obj = self._spawned_objects.pop(obj.name)
         self._spawned_objects[new_name] = obj
 
@@ -800,9 +797,8 @@ class BaseEngine(EngineCore, Randomizable):
 
     def get_task(self, object_id):
         """
-        Return task of specific object with id
-        :param object_id: a filter function, only return objects satisfying this condition
-        :return: task
+        Deprecated. This function always raises DeprecationWarning.
+        :param object_id: the id (name) of the object
         """
         raise DeprecationWarning
         assert object_id in self._object_tasks, "Can not find the task for object(id: {})".format(object_id)

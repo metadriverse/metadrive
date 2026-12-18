@@ -1,3 +1,7 @@
+"""
+Unused legacy code. The body of the class ControlledVehicle starts with "raise DeprecationWarning()", so importing
+this module raises DeprecationWarning.
+"""
 from typing import List
 
 import numpy as np

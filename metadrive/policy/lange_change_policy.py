@@ -19,9 +19,12 @@ class LaneChangePolicy(EnvInputPolicy):
         self.throttle_unit = 2.0 / (
             self.engine.global_config["discrete_throttle_dim"] - 1
         )  # for discrete actions space
-        self.discrete_steering_dim = 3  # only left or right
+        self.discrete_steering_dim = 3  # three choices: one lane to the right, keep the lane, one lane to the left
         self.discrete_throttle_dim = self.engine.global_config["discrete_throttle_dim"]
-        logger.info("The discrete_steering_dim for {} is set to 3 [left, keep, right]".format(self.name))
+        logger.info(
+            "The discrete_steering_dim for {} is set to 3. Steering index 0 moves one lane to the right, "
+            "1 keeps the lane, 2 moves one lane to the left".format(self.name)
+        )
 
         self.heading_pid = PIDController(1.7, 0.01, 3.5)
         self.lateral_pid = PIDController(0.3, .002, 0.05)
@@ -48,7 +51,7 @@ class LaneChangePolicy(EnvInputPolicy):
     @classmethod
     def get_input_space(cls):
         """
-       The Input space is a class attribute
+       Build the input space from the global config. It is built again on every call.
        """
         engine_global_config = get_global_config()
         assert engine_global_config["discrete_action"]

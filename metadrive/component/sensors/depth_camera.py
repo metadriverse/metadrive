@@ -12,13 +12,25 @@ from metadrive.engine.asset_loader import AssetLoader
 
 
 class DepthCamera(BaseCamera):
+    """
+    A camera that returns the depth buffer. perceive() returns different numbers with and without CUDA.
+
+    Without CUDA: an array in the shape (BUFFER_H, BUFFER_W, 1) holding the raw depth-buffer value d of each pixel.
+    d is in [0, 1] and is not a distance in meters. With to_float=True the array is float32 and holds d. With
+    to_float=False it is uint8 and holds d * 255.
+    PointCloudLidar.get_rgb_array_cpu() shows how to turn d into a distance along the camera axis in meters, with the
+    near distance n and the far distance f of the lens: 2 * n * f / ((f + n) - (2 * d - 1) * (f - n)).
+
+    With CUDA: the compute shader depth_cuda.glsl writes d * 2 - 1 into an 8-bit RGBA texture. perceive() returns the
+    first channel of this texture as uint8 when to_float=False, and divided by 255 when to_float=True.
+    """
     CAM_MASK = CamMask.DepthCam
 
     num_channels = 1
 
     def __init__(self, width, height, engine, *, cuda=False):
         """
-        The depth camera needs OpenGL > 4.3 if you want to use CUDA
+        The depth camera needs OpenGL >= 4.3 if you want to use CUDA
         """
         self.BUFFER_W, self.BUFFER_H = width, height
         # create
@@ -130,8 +142,9 @@ class DepthCamera(BaseCamera):
 
     def get_rgb_array_cpu(self):
         """
-        Moving the texture to RAM and turn it into numpy array
-        Returns:
+        Move the depth texture to RAM and turn it into a numpy array.
+        Returns: a float32 array in the shape (BUFFER_H, BUFFER_W, 1) holding the raw depth-buffer values in [0, 1].
+            Despite the name of this method, it is not a color image.
 
         """
         origin_img = self.depth_tex
@@ -182,6 +195,10 @@ class DepthCamera(BaseCamera):
         super(DepthCamera, self).remove_display_region()
 
     def _format(self, ret, to_float):
+        """
+        With CUDA, use BaseCamera._format(). Without CUDA, return ret unchanged when to_float is True, and
+        (ret * 255) cast to uint8 otherwise.
+        """
         if self.enable_cuda:
             return super()._format(ret, to_float)
 

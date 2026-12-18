@@ -323,6 +323,50 @@ def test_detector_mask_in_lidar():
         env.close()
 
 
+def test_lidar_perceive_with_numpy_detector_mask():
+    """
+    Lidar.perceive accepts a numpy array as detector_mask. A laser whose entry is False is not cast, so it reports 1.0.
+    """
+    env = MetaDriveEnv({"traffic_density": 0.3, "map": "SSS", "use_render": False, "start_seed": 0, "log_level": 50})
+    try:
+        env.reset()
+        vehicle = env.agent
+        lidar = env.engine.get_sensor("lidar")
+        num_lasers = vehicle.config["lidar"]["num_lasers"]
+        kwargs = dict(
+            physics_world=env.engine.physics_world.dynamic_world,
+            num_lasers=num_lasers,
+            distance=vehicle.config["lidar"]["distance"]
+        )
+        default_points = np.array(lidar.perceive(vehicle, detector_mask=None, **kwargs)[0])
+        assert (default_points < 1.0).any(), "The test needs at least one laser that hits a vehicle"
+
+        all_on = np.ones(num_lasers, dtype=bool)
+        np.testing.assert_allclose(np.array(lidar.perceive(vehicle, detector_mask=all_on, **kwargs)[0]), default_points)
+
+        all_off = np.zeros(num_lasers, dtype=bool)
+        assert (np.array(lidar.perceive(vehicle, detector_mask=all_off, **kwargs)[0]) == 1.0).all()
+
+        # An empty list or tuple is not used as a mask: the result is the same as with no mask.
+        for empty_mask in [[], ()]:
+            np.testing.assert_allclose(
+                np.array(lidar.perceive(vehicle, detector_mask=empty_mask, **kwargs)[0]), default_points
+            )
+
+        # With one laser, a mask that holds a single False is not used: the result is the same as with no mask.
+        hit_laser = int(np.argmin(default_points))
+        vehicle.set_heading_theta(vehicle.heading_theta + hit_laser * 2 * np.pi / num_lasers)
+        kwargs["num_lasers"] = 1
+        one_laser_points = np.array(lidar.perceive(vehicle, detector_mask=None, **kwargs)[0])
+        assert one_laser_points[0] < 1.0, "The single laser should hit a vehicle"
+        one_off = np.zeros(1, dtype=bool)
+        np.testing.assert_allclose(
+            np.array(lidar.perceive(vehicle, detector_mask=one_off, **kwargs)[0]), one_laser_points
+        )
+    finally:
+        env.close()
+
+
 if __name__ == '__main__':
     # test_detector_mask()
     test_detector_mask_in_lidar()

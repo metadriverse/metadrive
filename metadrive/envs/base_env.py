@@ -34,9 +34,10 @@ from metadrive.version import VERSION
 BASE_DEFAULT_CONFIG = dict(
 
     # ===== agent =====
-    # Whether randomize the car model for the agent, randomly choosing from 4 types of cars
+    # If True, the vehicle class of each agent is sampled uniformly from 5 models: "s", "m", "l", "xl", "default"
     random_agent_model=False,
-    # The ego config is: env_config["vehicle_config"].update(env_config"[agent_configs"]["default_agent"])
+    # Per-agent vehicle config, keyed by agent id. MetaDriveEnv builds the ego vehicle config as a copy of
+    # config["vehicle_config"] updated with config["agent_configs"]["default_agent"].
     agent_configs={DEFAULT_AGENT: dict(use_special_color=True, spawn_lane_index=None)},
 
     # ===== multi-agent =====
@@ -44,18 +45,23 @@ BASE_DEFAULT_CONFIG = dict(
     num_agents=1,
     # Turn on this to notify the simulator that it is MARL env
     is_multi_agent=False,
-    # The number of agent will be fixed adn determined at the start of the episode, if set to False
+    # If False, the number of agents is fixed at the start of the episode and no new agent is spawned later
     allow_respawn=False,
-    # How many substeps for the agent to stay static at the death place after done. (Default for MARL: 25)
+    # Only used by the multi-agent envs. Number of env.step() calls that a finished agent stays frozen in place
+    # before it is removed. An agent that arrives at its destination is removed at once. This counts env steps,
+    # not physics substeps. The multi-agent envs set it to 25.
     delay_done=0,
 
     # ===== Action/Control =====
     # Please see Documentation: Action and Policy for more details
     # What policy to use for controlling agents
     agent_policy=EnvInputPolicy,
-    # If set to True, agent_policy will be overriden and change to ManualControlPolicy
+    # If True, the agent uses ManualControlPolicy instead of agent_policy. Two exceptions: when agent_policy is
+    # TakeoverPolicy or TakeoverPolicyWithoutBrake it is kept, and when the config has use_AI_protector=True the
+    # agent uses AIProtectPolicy.
     manual_control=False,
-    # What interfaces to use for manual control, options: "steering_wheel" or "keyboard" or "xbos"
+    # Device for manual control: "keyboard", "steering_wheel" (alias "wheel") or "xbox" (aliases "gamepad",
+    # "joystick")
     controller="keyboard",
     # Used with EnvInputPolicy. If set to True, the env.action_space will be discrete
     discrete_action=False,
@@ -65,7 +71,9 @@ BASE_DEFAULT_CONFIG = dict(
     discrete_steering_dim=5,
     # How many discrete actions are used for throttle/brake dim
     discrete_throttle_dim=5,
-    # Check if the action is contained in gym.space. Usually turned off to speed up simulation
+    # Check if the action is contained in gym.space. Usually turned off to speed up simulation. In multi-agent envs
+    # it also asserts that the keys of the action dict are exactly the ids of the active agents. When it is off in
+    # multi-agent envs, actions for unknown agent ids are dropped and a missing agent id raises KeyError.
     action_check=False,
 
     # ===== Observation =====
@@ -109,9 +117,10 @@ BASE_DEFAULT_CONFIG = dict(
 
     # ===== Vehicle =====
     vehicle_config=dict(
-        # Vehicle model. Candidates: "s", "m", "l", "xl", "default". random_agent_model makes this config invalid
+        # Vehicle model. Candidates: "s", "m", "l", "xl", "default", "static_default", "varying_dynamics",
+        # "varying_dynamics_bounding_box", "traffic_default". Ignored when random_agent_model=True.
         vehicle_model="default",
-        # If set to True, the vehicle can go backwards with throttle/brake < -1
+        # If True, a negative throttle/brake value (< 0) drives the vehicle backwards instead of braking
         enable_reverse=False,
         # Whether to show the box as navigation points
         show_navi_mark=True,
@@ -133,11 +142,12 @@ BASE_DEFAULT_CONFIG = dict(
         image_source="rgb_camera",
 
         # ===== vehicle spawn and navigation =====
-        # A BaseNavigation instance. It should match the road network type.
+        # A BaseNavigation subclass (the class itself, not an instance). It should match the road network type.
         navigation_module=None,
         # A lane id specifies which lane to spawn this vehicle
         spawn_lane_index=None,
-        # destination lane id. Required only when navigation module is not None.
+        # Destination of the route: a road network node name for NodeNetworkNavigation, a lane index for
+        # EdgeNetworkNavigation. With NodeNetworkNavigation, None lets the navigation module choose a destination.
         destination=None,
         # the longitudinal and lateral position on the spawn lane
         spawn_longitude=5.0,
@@ -184,7 +194,7 @@ BASE_DEFAULT_CONFIG = dict(
     # ===== Engine Core config =====
     # If true pop a window to render
     use_render=False,
-    # (width, height), if set to None, it will be automatically determined
+    # (width, height) in pixels of the main window and of the main camera buffer. It must be a pair of numbers.
     window_size=(1200, 900),
     # Physics world step is 0.02s and will be repeated for decision_repeat times per env.step()
     physics_world_step_size=2e-2,
@@ -211,7 +221,7 @@ BASE_DEFAULT_CONFIG = dict(
     multi_thread_render_mode="Cull",  # or "Cull/Draw"
     # Model loading optimization. Preload pedestrian for avoiding lagging when creating it for the first time
     preload_models=True,
-    # model compression increasing the launch time
+    # Texture compression makes the launch slower, so it is disabled by default
     disable_model_compression=True,
     # Whether to disable the collision detection (useful for debugging / replay logged scenarios)
     disable_collision=False,
@@ -221,7 +231,7 @@ BASE_DEFAULT_CONFIG = dict(
     map_region_size=2048,
     # Whether to remove lanes outside the map region. If True, lane localization only applies to map region
     cull_lanes_outside_map=False,
-    # Road will have a flat marin whose width is determined by this value, unit: [m]
+    # Road will have a flat margin whose width is determined by this value, unit: [m]
     drivable_area_extension=7,
     # Height scale for mountains, unit: [m]. 0 height makes the terrain flat
     height_scale=50,
@@ -338,7 +348,7 @@ class BaseEnv(gym.Env):
 
         # Adjust terrain
         n = config["map_region_size"]
-        assert (n & (n - 1)) == 0 and 512 <= n <= 4096, "map_region_size should be pow of 2 and < 2048."
+        assert (n & (n - 1)) == 0 and 512 <= n <= 4096, "map_region_size should be a power of 2 in [512, 4096]."
         TerrainProperty.map_region_size = config["map_region_size"]
 
         # Multi-Thread
@@ -413,7 +423,7 @@ class BaseEnv(gym.Env):
 
     def lazy_init(self):
         """
-        Only init once in runtime, variable here exists till the close_env is called
+        Only init once in runtime, variable here exists till close() is called
         :return: None
         """
         # It is the true init() func to create the main vehicle and its module, to avoid incompatible with ray
@@ -498,10 +508,19 @@ class BaseEnv(gym.Env):
 
     def render(self, text: Optional[Union[dict, str]] = None, mode=None, *args, **kwargs) -> Optional[np.ndarray]:
         """
-        This is a pseudo-render function, only used to update onscreen message when using panda3d backend
+        Render one frame.
+
+        If mode is one of "top_down", "topdown", "bev", "birdview", the 2D top-down renderer draws the scene and the
+        frame it returns is returned. The extra positional and keyword arguments are passed to that renderer.
+
+        For any other mode, including None and "rgb_array", no frame is drawn here. The 3D frame is drawn when the
+        simulation steps. This method only updates the text shown on the 3D window and returns None. It needs
+        use_render=True or a camera sensor in config["sensors"]. Without them it only logs a warning.
+
         :param text: text to show
-        :param mode: start_top_down rendering candidate parameter is ["top_down", "topdown", "bev", "birdview"]
-        :return: None or top_down image
+        :param mode: one of "top_down", "topdown", "bev", "birdview" for the top-down renderer. Any other value
+            only updates the text on the 3D window.
+        :return: the top-down frame in a top-down mode, otherwise None
         """
 
         if mode in ["top_down", "topdown", "bev", "birdview"]:
@@ -511,17 +530,21 @@ class BaseEnv(gym.Env):
             self.engine.render_frame(text)
         else:
             self.logger.warning(
-                "Panda Rendering is off now, can not render. Please set config['use_render'] = True!",
+                "Panda Rendering is off now, can not render. Please set config['use_render'] = True, "
+                "or call render(mode='topdown') which needs no 3D rendering.",
                 exc_info={"log_once": True}
             )
         return None
 
     def reset(self, seed: Union[None, int] = None):
         """
-        Reset the env, scene can be restored and replayed by giving episode_data
-        Reset the environment or load an episode from episode data to recover is
-        :param seed: The seed to set the env. It is actually the scenario index you intend to choose
-        :return: None
+        Reset the environment and start a new episode. To replay a recorded episode, set the config key
+        "replay_episode" instead of passing data here.
+        :param seed: The index of the scenario to load. It must be in [start, start + num_scenarios), where start is
+            the config key start_seed in MetaDriveEnv and start_scenario_index in ScenarioEnv.
+            If None, an index is drawn at random from that range. In ScenarioEnv with the config
+            sequential_seed=True, the next index in order is taken instead.
+        :return: (observation, info)
         """
         if self.logger is None:
             self.logger = get_logger()
@@ -631,7 +654,8 @@ class BaseEnv(gym.Env):
         truncateds = {k: step_infos[k].get(TerminationState.MAX_STEP, False) for k in self.agents.keys()}
         terminateds = {k: self.dones[k] for k in self.agents.keys()}
 
-        # For extreme scenario only. Force to terminate all agents if the environmental step exceeds 5 times horizon.
+        # For extreme scenario only. Truncate all agents if the environmental step exceeds 5 times horizon. They are
+        # also marked terminated when truncate_as_terminate is True.
         if self.config["horizon"] and self.episode_step > 5 * self.config["horizon"]:
             for k in truncateds:
                 truncateds[k] = True
@@ -828,7 +852,9 @@ class BaseEnv(gym.Env):
         to_dict=True
     ):
         """
-        We export scenarios into a unified format with 10hz sample rate
+        Run the given scenarios with the given policies, record them and return them in the unified scenario
+        description format. One frame is recorded per env.step(), which is 10 Hz with the default
+        physics_world_step_size and decision_repeat.
         """
         def _act(observation):
             if isinstance(policies, dict):

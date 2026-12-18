@@ -7,7 +7,13 @@ from metadrive.utils.math import norm, get_vertical_vector
 
 class InterpolatingLine:
     """
-    This class provides point set with interpolating function
+    A polyline built from a list of points, with functions that interpolate along it.
+
+    The line does not keep every input point. A segment starts at one input point and ends at the first later point
+    that is more than 1 meter away from it, or at the last input point. The input points in between are dropped.
+    If no segment can be built, for example from a single point or from points that are all at the same place, the
+    line is one segment of length 0.1 meter that starts at the first point and runs in the +x direction with
+    heading 0.
     """
     def __init__(self, points):
         points = np.asarray(points)[..., :2]
@@ -20,33 +26,16 @@ class InterpolatingLine:
 
     def local_coordinates(self, position, only_in_lane_point=False):
         """
-        Finding the local coordinate of a given point when projected to this interpolating line.
-        We will iterate over all segments, from start to end, and compute the relative position of the point
-        w.r.t. the start point of the segment.
-        Since each line segment is straight, the relative position of the position to the start point is exactly
-        the local coordination.
-        If the point is not fall into this line segment, then we will increment the "longitudinal position" by the
-        length of this line segment, and then computing next line segment.
-
-        Here we provide two implementations.
-
-        Option 1: Iterate over all segments, and when finding the longitudinal position of the point w.r.t. the
-        start point of the segment is negative, stop iteration and return current "accumulated longitudinal position"
-        and lateral position.
-        This option assumes the longitudinal position is accumulating increasingly when iterating over segments.
-        Option 1 might be problematic in the case of extremely curved road.
-        (PZH: But I can't image such case and why it fails option 1.)
-
-        Option 2: Iterate over all segments and never stop the iteration until all segments are visited. Compute the
-        "accumulated longitudinal position" and lateral position of the point in each segment when assuming the point
-        is exactly falling into the segment. Then, search all reported coordinates in all segments, find the one
-        with minimal lateral position, and report the value.
-        This option is problematic as raised by PZH that the return value might be wrong.
-        Let's say there is a correct segment A where the position is falling into, and there exists another segment
-        B where the lateral position of the point in segment B is 0, but segment B is far away from A in longitudinal.
-        In this case, the option 2 algorithm will return segment B because it has minimal lateral, but it is wrong.
-
-        We will use Option 1.
+        Find the local coordinates of a point relative to this line.
+        The segment with the smallest distance to the point is selected. The longitudinal value is the total length
+        of the segments before it, plus the projection of the point on the direction of the selected segment,
+        measured from the start of that segment. The lateral value is the signed offset of the point from the
+        selected segment. In a frame with x to the right and y up, a point on the right-hand side of the line
+        direction has a positive lateral value. The 0.1 meter segment of a line without real segments is the
+        exception: there the left-hand side is positive.
+        The argument only_in_lane_point is not used.
+        :param position: 2D point
+        :return: (longitudinal, lateral)
         """
         min_dists = self.min_lineseg_dist(position, self._start_points, self._end_points, self._distance_b_a)
         target_segment_idx = np.argmin(min_dists)
@@ -217,7 +206,8 @@ class InterpolatingLine:
 
     def get_polyline(self, interval=2, lateral=0):
         """
-        This method will return the center line of this Lane in a discrete vector representation
+        Sample the line every `interval` meters at the lateral offset `lateral`, starting from longitudinal position
+        0. The point at the end of the line is always appended. Return the points as an array of shape (N, 2).
         """
         ret = []
         for i in np.arange(0, self.length, interval):

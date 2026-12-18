@@ -11,13 +11,13 @@ from metadrive.utils.utils import is_mac
 
 class RGBCamera(BaseCamera):
     """
-    Create a new RGBCamera
+    A camera that renders the color image of the scene. The image size is set by the width and height arguments.
     """
-    # shape(dim_1, dim_2)
-    BUFFER_W = 84  # dim 1
-    BUFFER_H = 84  # dim 2
+    # The returned image has the shape (BUFFER_H, BUFFER_W, num_channels)
+    BUFFER_W = 84  # image width in pixels
+    BUFFER_H = 84  # image height in pixels
     CAM_MASK = CamMask.RgbCam
-    PBR_ADAPT = False
+    PBR_ADAPT = False  # not used
 
     def __init__(self, width, height, engine, *, cuda=False):
         self.BUFFER_W, self.BUFFER_H = width, height
@@ -25,7 +25,7 @@ class RGBCamera(BaseCamera):
 
     def _setup_effect(self):
         """
-        Setup simple PBR effect
+        Set the render state used for the terrain, and add a tone-mapping pass that is applied to the rendered image.
         Returns: None
 
         """

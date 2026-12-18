@@ -10,8 +10,10 @@ logger = get_logger()
 
 
 class ScenarioMapManager(BaseManager):
-    PRIORITY = 0  # Map update has the most high priority
-    DEFAULT_DATA_BUFFER_SIZE = 200
+    # Called after the data manager and the curriculum manager, which have a negative PRIORITY, and before the
+    # managers that put objects on the map.
+    PRIORITY = 0
+    DEFAULT_DATA_BUFFER_SIZE = 200  # not read anywhere in MetaDrive
 
     def __init__(self):
         super(ScenarioMapManager, self).__init__()
@@ -75,7 +77,7 @@ class ScenarioMapManager(BaseManager):
         last_state = parse_object_state(sdc_track, -1, check_last_state=True)
         init_position = init_state["position"]
 
-        # Add a fake Z axis so that the object will not fall from the sky.
+        # The recorded z is dropped here: the ego vehicle always gets a spawn position with z = 0.
         init_position[-1] = 0
 
         init_yaw = init_state["heading"]

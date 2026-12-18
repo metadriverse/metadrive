@@ -13,14 +13,17 @@ from pygments.token import Keyword, Name, Comment, String, Error, \
 
 def generate_gif(frames, gif_name="demo.gif", is_pygame_surface=False, duration=30):
     """
+    Save the frames as an animated GIF file.
 
     Args:
         frames: a list of images or pygame surfaces
         gif_name: name of the file
-        is_pygame_surface: convert pygame surface to PIL.image
+        is_pygame_surface: set it to True if the frames are pygame surfaces. Each surface is read with
+            pygame.surfarray.array3d, which gives an array of shape (width, height, 3). The array is used as it is,
+            so the GIF shows the surface with x and y swapped.
         duration: controlling the duration of each frame, unit: ms
 
-    Returns:
+    Returns: None
 
     """
     assert gif_name.endswith("gif"), "File name should end with .gif"
@@ -151,12 +154,12 @@ FUNC_2 = {
 
 def print_source(x, start_end=None, colorscheme=FUNC, **kwargs):
     """
-    Print the source code of module x
+    Print the source code of x with syntax colors
     Args:
         colorscheme: color scheme of the output
-        x: python module
-        start_end: a tuple consists of start line content and end line content
-    Returns:
+        x: a module, class or function, or anything else that inspect.getsource accepts
+        start_end: see get_source
+    Returns: None
 
     """
     code = get_source(x, start_end)
@@ -166,11 +169,14 @@ def print_source(x, start_end=None, colorscheme=FUNC, **kwargs):
 
 def get_source(x, start_end=None):
     """
-    Print the source code of module x
+    Return the source code of x as a string
     Args:
-        x: python module
-        start_end: a tuple consists of start line content and end line content
-    Returns:
+        x: a module, class or function, or anything else that inspect.getsource accepts
+        start_end: None, or a tuple (start text, end text). Only a part of the source is returned then. The part
+            begins where the start text first occurs and ends with the first character of the first occurrence of the
+            end text. No error is raised if one of the two texts is not found. The result is then empty or cut at
+            a wrong place.
+    Returns: the source code, with common leading whitespace removed
 
     """
     code = getsource(x)

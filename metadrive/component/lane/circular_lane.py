@@ -75,7 +75,7 @@ class CircularLane(PGLane):
             position: floats in 2D
 
         Returns:
-            longtidue in float
+            longitude in float
             lateral in float
         """
         delta_x = position[0] - self.center[0]
@@ -83,7 +83,8 @@ class CircularLane(PGLane):
         abs_phase = math.atan2(delta_y, delta_x)
         abs_phase = wrap_to_pi(abs_phase)
 
-        # Processing the relative phase (angle) is extremely complex.
+        # Both differences below are absolute values of angles wrapped to [-pi, pi], so they are at most pi and the
+        # ValueError in the next if statement is not raised.
         start_phase = wrap_to_pi(self.start_phase)
         end_phase = wrap_to_pi(self.end_phase)
 
