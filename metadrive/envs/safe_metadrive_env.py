@@ -14,6 +14,7 @@ class SafeMetaDriveEnv(MetaDriveEnv):
                 "traffic_density": 0.05,
                 "crash_vehicle_done": False,
                 "crash_object_done": False,
+                "cost_to_reward": False,
                 "horizon": 1000,
             },
             allow_add_new_key=True
@@ -52,6 +53,7 @@ if __name__ == "__main__":
             # "out_of_road_cost": 1,
             # "debug": True,
             # "map": "X",
+            # "cost_to_reward":True,
             "vehicle_config": {
                 "spawn_lane_index": (FirstPGBlock.NODE_2, FirstPGBlock.NODE_3, 2),
                 # "show_lidar": True,
