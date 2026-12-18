@@ -47,28 +47,24 @@ def test_top_down_past_pos_side():
     env = TopDownMetaDrive(dict(num_scenarios=1, map="S", traffic_density=0.0))
     try:
         env.reset()
-        checked = False
-        for _ in range(100):
-            _, _, tm, tc, _ = env.step([0.4, 1.0])
-            obs = env.observations[DEFAULT_AGENT]
-            oldest = min(obs._get_stack_indices(len(obs.stack_past_pos)))
-            diff = obs.stack_past_pos[oldest] - env.agent.position
-            heading = env.agent.heading_theta
-            forward = (diff[0] * np.cos(heading) + diff[1] * np.sin(heading)) * obs.scaling
-            left = (-diff[0] * np.sin(heading) + diff[1] * np.cos(heading)) * obs.scaling
-            center = obs.resolution[0] / 2
-            in_view = max(abs(forward), abs(left)) < center - 2
-            if min(abs(forward), abs(left)) >= 3 and in_view:
-                xs, ys = np.nonzero(pygame.surfarray.array3d(obs.canvas_past_pos)[..., 0])
-                # The oldest drawn position is the lit pixel that is farthest from the center.
-                far = np.argmax((xs - center)**2 + (ys - center)**2)
-                assert (xs[far] < center) == (left > 0)
-                assert (ys[far] > center) == (forward < 0)
-                checked = True
-                break
-            if tm or tc:
-                break
-        assert checked, "The car never had a past position that is clearly off its heading axis."
+        obs = env.observations[DEFAULT_AGENT]
+        position = np.asarray(env.agent.position)
+        heading = env.agent.heading_theta
+        forward_dir = np.array([np.cos(heading), np.sin(heading)])
+        left_dir = np.array([-np.sin(heading), np.cos(heading)])
+
+        # A past position 5 m behind and 3 m to the left of the car, followed by fillers so that it gets drawn.
+        obs.stack_past_pos.clear()
+        obs.stack_past_pos.append(position - 5 * forward_dir + 3 * left_dir)
+        for _ in range(obs.frame_skip - 1):
+            obs.stack_past_pos.append(position)
+        obs.render()
+
+        center = obs.resolution[0] / 2
+        xs, ys = np.nonzero(pygame.surfarray.array3d(obs.canvas_past_pos)[..., 0])
+        expected_x = center - 3 * obs.scaling
+        expected_y = center + 5 * obs.scaling
+        assert np.any((np.abs(xs - expected_x) <= 1.5) & (np.abs(ys - expected_y) <= 1.5)), (xs, ys)
     finally:
         env.close()
 
