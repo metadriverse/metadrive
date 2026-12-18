@@ -7,19 +7,21 @@ DI-drive
 
 Decision Intelligence Platform for Autonomous Driving simulation.
 
-**DI-drive** is an open-sourece application platform under **OpenDILab**.
-**DI-drive** applies Deep Learning method to decision, planning and controlling task in Autonomous Driving simulation,
-with **high ease of use** and **low difficulty to hands-on**.
-**DI-drive** designes **Casezoo** to make simulation environment closer to real driving.
-**DI-drive** develops Deep Learning driving policy with `Pytorch <http://pytorch.org>`_ and `DI-engine <https://github.com/opendilab/DI-engine>`_
-and supports `Carla <http://carla.org>`_ and `MetaDrive <https://metadriverse.github.io/metadrive>`_ simulator.
+**DI-drive** is an open-source application platform under **OpenDILab**.
+**DI-drive** applies Deep Learning methods to decision, planning and control tasks in Autonomous Driving simulation.
+It aims to be **easy to use** and **easy to get started with**.
+**DI-drive** designs **Casezoo** to make the simulation environment closer to real driving.
+**DI-drive** develops Deep Learning driving policies with `Pytorch <http://pytorch.org>`_ and `DI-engine <https://github.com/opendilab/DI-engine>`_
+and supports the `Carla <http://carla.org>`_ and `MetaDrive <https://metadriverse.github.io/metadrive>`_ simulators.
 
 .. image:: https://opendilab.github.io/DI-drive/_images/macro_demo1.gif
     :alt: macro_demo1
     :width: 500px
     :align: center
 
-**DI-Drive** provides tutorials for training agents in **MetaDrive** and shares well-trained models.
+**DI-drive** provides tutorials for training agents in **MetaDrive** and shares well-trained models.
+DI-drive is a separate project under OpenDILab.
+Please check its documentation for the MetaDrive version that it works with.
 For more information, please refer to the following resources:
 
 * Documentation: https://opendilab.github.io/DI-drive/index.html
