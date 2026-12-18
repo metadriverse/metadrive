@@ -28,14 +28,18 @@ This happens with the ``pip install -e .`` installation that this documentation 
 ``pip`` installs an old version of MetaDrive
 ============================================
 
-**What you see.** Examples from this documentation are missing or fail,
-or ``pip install metadrive-simulator`` downloads version 0.2.6.0.
+**What you see.** You installed MetaDrive with ``pip install metadrive-simulator``, and examples from this documentation are missing or fail.
+The command ``pip show metadrive-simulator`` prints a version older than 0.5.0.
 
-**Cause.** The package ``metadrive-simulator`` on PyPI is rarely updated.
-Its releases since 0.3 also declare that they need a Python version below 3.12.
-On Python 3.12 or newer, ``pip`` skips all of them and installs 0.2.6.0 from 2022.
+**Cause.** You installed MetaDrive before release 0.5.0 was published in December 2026.
+Until then, the newest release on PyPI was 0.4.3 from December 2024.
+The releases from 0.3 to 0.4.3 also declare that they need a Python version below 3.12.
+On Python 3.12 or newer, ``pip`` skipped all of them and installed 0.2.6.0 from 2022.
 
-**Fix.** Run ``pip uninstall metadrive-simulator``. Then install from GitHub, as described in :ref:`install`.
+**Fix.** Run ``pip install --upgrade metadrive-simulator``. Then run ``pip show metadrive-simulator`` again.
+It should print 0.5.0 or a newer version.
+Some fixes on GitHub were made after release 0.5.0.
+If an example from this documentation still fails with the release, install from GitHub, as described in :ref:`install`.
 
 
 The assets do not download
@@ -65,6 +69,8 @@ If your machine cannot reach GitHub, copy the assets by hand:
 #. On another machine, open the `release page <https://github.com/metadriverse/metadrive/releases>`_.
    Download ``assets.zip`` from the release with that version number.
 #. Copy the file to your machine. Unzip it in the folder ``metadrive`` inside the cloned folder.
+   If you installed the release from PyPI, use the folder ``metadrive`` inside the folder
+   that the line ``Location:`` of ``pip show metadrive-simulator`` shows.
    This is the folder that contains ``pull_asset.py``.
    Afterwards the file ``assets/version.txt`` must exist in that folder.
    If you get ``assets/assets/version.txt`` instead, move the inner ``assets`` folder up one level.
@@ -150,11 +156,14 @@ See `issue 774 <https://github.com/metadriverse/metadrive/issues/774>`_.
 The sky looks folded or skewed on macOS
 =======================================
 
-**Cause.** The package on PyPI, version 0.4.3 from December 2024, has this bug.
-The code on GitHub has the fix, but it still reports the version number 0.4.3.
-So the version number does not tell you which one you have.
+**Cause.** Release 0.4.3 and the releases before it have this bug.
+Release 0.5.0 has the fix. The code on GitHub also has the fix.
+An installation from GitHub can still report the version number 0.4.3, even when it has the fix.
+So for an installation from GitHub, the version number does not tell you whether you have the fix.
 
-**Fix.** Install from GitHub, as described in :ref:`install`.
+**Fix.** If you used the three commands on the installation page, you installed from GitHub.
+Then run ``git pull`` in the cloned folder.
+If you used ``pip install metadrive-simulator``, run ``pip install --upgrade metadrive-simulator``.
 See `issue 872 <https://github.com/metadriverse/metadrive/issues/872>`_.
 
 
@@ -204,6 +213,7 @@ The message shows the allowed range. In this example, the seeds 0 to 9 are allow
 **Cause.** ``createGymWrapper`` needs the ``gym`` package, which MetaDrive does not install by default.
 
 **Fix.** Run ``pip install -e ".[gym]"`` inside the cloned folder.
+If you installed the release from PyPI, run ``pip install "metadrive-simulator[gym]"`` instead.
 
 
 ``zsh: no matches found: .[gym]``

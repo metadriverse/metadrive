@@ -60,6 +60,7 @@ Gymnasium is a Python standard for RL environments. It defines the names and the
 Most RL libraries can therefore use MetaDrive directly.
 
 Save the script below as ``first_script.py`` inside the cloned folder, then run ``python first_script.py``.
+If you installed the release from PyPI, any folder works.
 It needs no display and no GPU.
 
 .. code-block:: python

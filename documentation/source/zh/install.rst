@@ -1,4 +1,4 @@
-.. 本页是 install.rst 的中文版，对应 pull request #945 合并时的英文版。
+.. 本页是 install.rst 的中文版，对应 pull request #958 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _install_zh:
@@ -17,7 +17,7 @@
 
 * **Python 3.10 到 3.12。**\ 我们的自动测试在 3.10 和 3.12 上运行。其他版本没有测试过。
 * **Linux、Windows 或 macOS。**
-* **git**，用来下载源代码。
+* **git**，从 GitHub 安装时需要。
 * **大约 1 GB 的空闲磁盘空间。**
 * 运行仿真、使用默认的观测、使用 2D 俯视图，**都不需要 GPU，也不需要显示器**。观测（observation）是你的程序收到的数据，描述的是你控制的那辆车的情况。
 
@@ -42,7 +42,14 @@
 
 第一条命令会创建一个名叫 ``metadrive`` 的文件夹。本文档把它叫作\ *克隆文件夹*。
 
-.. note:: 不要用 ``pip install metadrive-simulator``。PyPI 上最新的版本是 2024 年 12 月的 0.4.3，所以你装到的是旧代码。用户报告的很多问题在 GitHub 上已经修好了。
+.. note:: 你也可以用 ``pip install metadrive-simulator`` 从 PyPI 安装最新的发布版。0.5.0 版发布于 2026 年 12 月。
+
+  * 如果你想用一个固定的版本，并且不打算修改 MetaDrive 的代码，就选发布版。要装这个确切的版本，请运行 ``pip install metadrive-simulator==0.5.0``。
+  * 如果你想用最新的代码，就用上面的三条命令。本文档讲的就是这份代码。GitHub 上的一些修复可能还没有进入发布版。
+
+  用发布版时没有克隆文件夹。本页的命令可以在任何文件夹里运行。下面有几步写着“在克隆文件夹里运行”。用发布版时，这几步请改用这些命令：``pip install "metadrive-simulator[gym]"``、``pip install "metadrive-simulator[cuda]"`` 和 ``python -m metadrive.examples.verify_image_observation --cuda``。
+
+  用发布版时，MetaDrive 把素材放在安装好的包里的 ``metadrive/assets`` 文件夹。``pip show metadrive-simulator`` 输出里的 ``Location:`` 一行，就是这个包所在的位置。
 
 
 检查安装
@@ -67,7 +74,7 @@
 素材
 ################################
 
-素材是 MetaDrive 需要的 3D 模型、贴图和示例地图。它们不包含在源代码里。你第一次运行任何 MetaDrive 程序时，MetaDrive 会从 `GitHub 的 release 页面 <https://github.com/metadriverse/metadrive/releases>`_\ 下载素材。下载的文件大约 130 MB。解压后大约 170 MB，放在克隆文件夹里的 ``metadrive/assets`` 文件夹中。
+素材是 MetaDrive 需要的 3D 模型、贴图和示例地图。它们不包含在源代码里。你第一次运行任何 MetaDrive 程序时，MetaDrive 会从 `GitHub 的 release 页面 <https://github.com/metadriverse/metadrive/releases>`_\ 下载素材。下载的文件大约 130 MB。解压后大约 170 MB，放在克隆文件夹里的 ``metadrive/assets`` 文件夹中。用 PyPI 上的发布版时，这个文件夹是安装好的包里的 ``metadrive/assets``。
 
 你也可以自己下载素材： ::
 
@@ -124,7 +131,7 @@
 
     python -m metadrive.examples.verify_headless_installation
 
-脚本会把图片 ``main_camera_from_observation.png`` 存到克隆文件夹里的 ``metadrive/examples`` 文件夹中。你的训练代码收到的就是这张图。如果它看起来像下面这张图，相机传感器就能用。
+脚本会把图片 ``main_camera_from_observation.png`` 存到克隆文件夹里的 ``metadrive/examples`` 文件夹中。脚本会打印出它保存图片的文件夹。你的训练代码收到的就是这张图。如果它看起来像下面这张图，相机传感器就能用。
 
 .. image:: ../figs/main_camera_from_observation.png
   :width: 400

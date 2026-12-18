@@ -51,7 +51,7 @@ You write a program that drives a car, and MetaDrive simulates the road, the tra
 
 ## 🛠 Install
 
-You need Python 3.10 to 3.12 and `git`. We recommend a virtual environment. The installation page shows how to make one.
+You need Python 3.10 to 3.12. To install from GitHub you also need `git`. We recommend a virtual environment. The installation page shows how to make one.
 
 ```bash
 git clone https://github.com/metadriverse/metadrive.git
@@ -67,9 +67,9 @@ python -m metadrive.examples.profile_metadrive
 
 The first run downloads about 130 MB of 3D models and sample maps. The script then prints one line for every 100 simulation steps. The last line shows the average FPS. Here FPS means simulation steps per second, and it counts only the time spent in `env.step`. Several hundred or more is normal. This check opens no window, so it also works on a server.
 
-Two warnings:
+Two notes:
 
-- **Do not use `pip install metadrive-simulator`.** The newest release on PyPI is 0.4.3 from December 2024. It is older than this repository.
+- **You can also install the latest release from PyPI with `pip install metadrive-simulator`.** Choose the release if you want a version that does not change, and you do not plan to change MetaDrive's code. To install exactly this version, run `pip install metadrive-simulator==0.5.0`. Choose the three commands above if you want the newest code. The documentation describes that code, and some fixes on GitHub may not be in the release yet. With the release there is no cloned folder. You can run the commands from any folder.
 - **Run commands and save your scripts inside the cloned folder, or in an unrelated folder.** Do not run commands or save scripts in the folder that contains the cloned folder. Python then mistakes the cloned folder for the package and fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
 
 The [installation page](https://metadrive-simulator.readthedocs.io/en/latest/install.html) covers servers and other machines without a display. If something fails, see [Troubleshooting](https://metadrive-simulator.readthedocs.io/en/latest/troubleshooting.html).

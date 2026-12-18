@@ -1,4 +1,4 @@
-.. 本页是 troubleshooting.rst 的中文版，对应 pull request #945 合并时的英文版。
+.. 本页是 troubleshooting.rst 的中文版，对应 pull request #958 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _troubleshooting_zh:
@@ -30,11 +30,11 @@
 ``pip`` 装到了旧版的 MetaDrive
 ================================================================
 
-**现象。**\ 运行本文档里的例子时，Python 找不到它们，或者它们运行失败。也可能是 ``pip install metadrive-simulator`` 下载的是 0.2.6.0 版。
+**现象。**\ 你是用 ``pip install metadrive-simulator`` 安装的 MetaDrive。运行本文档里的例子时，Python 找不到它们，或者它们运行失败。运行 ``pip show metadrive-simulator``，它打印的版本号低于 0.5.0。
 
-**原因。**\ PyPI 上的 ``metadrive-simulator`` 这个包很少更新。而且从 0.3 版起，它的每个版本都声明自己需要 3.12 以下的 Python。在 Python 3.12 或更新的版本上，``pip`` 会跳过这些版本，装上 2022 年的 0.2.6.0。
+**原因。**\ 你是在 0.5.0 版发布之前安装的。0.5.0 版发布于 2026 年 12 月。在那之前，PyPI 上最新的版本是 2024 年 12 月的 0.4.3。而且从 0.3 版到 0.4.3 版，每个版本都声明自己需要 3.12 以下的 Python。在 Python 3.12 或更新的版本上，``pip`` 就跳过了这些版本，装上了 2022 年的 0.2.6.0。
 
-**解决办法。**\ 运行 ``pip uninstall metadrive-simulator``。然后按\ :ref:`安装页面 <install_zh>`\ 的方法从 GitHub 安装。
+**解决办法。**\ 运行 ``pip install --upgrade metadrive-simulator``。然后再运行一次 ``pip show metadrive-simulator``。它应该打印 0.5.0 或更新的版本号。GitHub 上有一些修复是在 0.5.0 版发布之后做的。如果用发布版运行本文档的例子还是失败，请按\ :ref:`安装页面 <install_zh>`\ 的方法从 GitHub 安装。
 
 
 素材下载不下来
@@ -59,7 +59,7 @@
 
 #. 用 ``pip show metadrive-simulator`` 查出你的 MetaDrive 版本。``Version:`` 那一行就是版本号。
 #. 在另一台机器上打开 `release 页面 <https://github.com/metadriverse/metadrive/releases>`_。找到版本号相同的那个 release，下载其中的 ``assets.zip``。
-#. 把这个文件拷到你的机器上。在克隆文件夹里的 ``metadrive`` 文件夹中解压它。这个文件夹就是 ``pull_asset.py`` 所在的文件夹。解压之后，这个文件夹里必须有 ``assets/version.txt`` 这个文件。如果你得到的是 ``assets/assets/version.txt``，请把里面那层 ``assets`` 文件夹往上移一级。
+#. 把这个文件拷到你的机器上。在克隆文件夹里的 ``metadrive`` 文件夹中解压它。如果你装的是 PyPI 上的发布版，请先看 ``pip show metadrive-simulator`` 输出里的 ``Location:`` 一行。它给出一个文件夹，请在这个文件夹里的 ``metadrive`` 文件夹中解压。这个文件夹就是 ``pull_asset.py`` 所在的文件夹。解压之后，这个文件夹里必须有 ``assets/version.txt`` 这个文件。如果你得到的是 ``assets/assets/version.txt``，请把里面那层 ``assets`` 文件夹往上移一级。
 
 
 3D 窗口、相机和画面渲染
@@ -122,9 +122,9 @@
 在 macOS 上天空看起来折叠或歪斜
 ================================================================
 
-**原因。**\ PyPI 上的包是 2024 年 12 月的 0.4.3 版，它有这个 bug。GitHub 上的代码已经修好了，不过它报出的版本号仍然是 0.4.3。所以只看版本号，分不出你装的是哪一个。
+**原因。**\ 0.4.3 版和它之前的版本有这个 bug。0.5.0 版修好了这个 bug。GitHub 上的代码也修好了。不过，从 GitHub 安装的代码即使已经有这个修复，报出的版本号也可能仍然是 0.4.3。所以从 GitHub 安装时，只看版本号，分不出你的代码有没有这个修复。
 
-**解决办法。**\ 按\ :ref:`安装页面 <install_zh>`\ 的方法从 GitHub 安装。见 `issue 872 <https://github.com/metadriverse/metadrive/issues/872>`_。
+**解决办法。**\ 如果你用的是安装页面上的三条命令，你就是从 GitHub 安装的。这时请在克隆文件夹里运行 ``git pull``。如果你用的是 ``pip install metadrive-simulator``，请运行 ``pip install --upgrade metadrive-simulator``。见 `issue 872 <https://github.com/metadriverse/metadrive/issues/872>`_。
 
 
 运行你的代码
@@ -167,7 +167,7 @@
 
 **原因。**\ ``createGymWrapper`` 需要 ``gym`` 这个包，而 MetaDrive 默认不安装它。
 
-**解决办法。**\ 在克隆文件夹里运行 ``pip install -e ".[gym]"``。
+**解决办法。**\ 在克隆文件夹里运行 ``pip install -e ".[gym]"``。如果你装的是 PyPI 上的发布版，请改为运行 ``pip install "metadrive-simulator[gym]"``。
 
 
 ``zsh: no matches found: .[gym]``

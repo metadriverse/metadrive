@@ -1,4 +1,4 @@
-<!-- 本文件是 README.md 的中文版，对应 pull request #945 合并时的英文版。英文版有改动时，请同步修改本文件，并把这里改成那个 pull request 的编号。 -->
+<!-- 本文件是 README.md 的中文版，对应 pull request #958 合并时的英文版。英文版有改动时，请同步修改本文件，并把这里改成那个 pull request 的编号。 -->
 
 <br>
 
@@ -52,7 +52,7 @@ MetaDrive 是一个驾驶模拟器，用于强化学习（reinforcement learning
 
 ## 🛠 安装
 
-你需要 Python 3.10 到 3.12，还需要 `git`。我们建议使用 Python 虚拟环境。安装页面会教你怎么创建。
+你需要 Python 3.10 到 3.12。从 GitHub 安装时，还需要 `git`。我们建议使用 Python 虚拟环境。安装页面会教你怎么创建。
 
 ```bash
 git clone https://github.com/metadriverse/metadrive.git
@@ -70,7 +70,7 @@ python -m metadrive.examples.profile_metadrive
 
 两点提醒：
 
-- **不要用 `pip install metadrive-simulator`。** PyPI 上最新的版本是 2024 年 12 月的 0.4.3，比本仓库的代码旧。
+- **你也可以用 `pip install metadrive-simulator` 从 PyPI 安装最新的发布版。** 如果你想用一个固定的版本，并且不打算修改 MetaDrive 的代码，就选发布版。要装这个确切的版本，请运行 `pip install metadrive-simulator==0.5.0`。如果你想用最新的代码，就用上面的三条命令。文档讲的就是这份代码，GitHub 上的一些修复可能还没有进入发布版。用发布版时没有克隆文件夹。你可以在任何文件夹里运行命令。
 - **请在克隆文件夹里运行命令和保存脚本。换到一个和 MetaDrive 无关的文件夹也可以。** 不要在克隆文件夹的上一级文件夹里运行命令或保存脚本。在那里，Python 会把克隆文件夹错当成 MetaDrive 这个包，然后报错 `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`。
 
 [安装页面](https://metadrive-simulator.readthedocs.io/en/latest/zh/install.html)讲了怎么在服务器和其他没有显示器的机器上使用。如果遇到问题，请看[常见问题排查](https://metadrive-simulator.readthedocs.io/en/latest/zh/troubleshooting.html)。
