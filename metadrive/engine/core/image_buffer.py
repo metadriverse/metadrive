@@ -39,6 +39,8 @@ class ImageBuffer:
 
         # from metadrive.engine.engine_utils import get_engine
         self.engine = engine
+        # If one of the two assertions below fails, its message is not shown. Only a debug message is logged, no
+        # buffer is created (self.buffer is None) and this object can not produce images.
         try:
             assert self.engine.win is not None, "{} cannot be made without use_render or image_observation".format(
                 self.__class__.__name__
@@ -80,7 +82,7 @@ class ImageBuffer:
             height: Image height
             frame_buffer_property: disabled in Semantic Camera
 
-        Returns: Buffer object
+        Returns: None. The buffer is stored in self.buffer.
 
         """
         if frame_buffer_property is not None:
@@ -100,7 +102,8 @@ class ImageBuffer:
 
     def get_rgb_array_cpu(self):
         """
-        Get the rgb array on CPU, which suffers from the latency of moving data from graphics card to memory
+        Get the image as an array on CPU, which suffers from the latency of moving data from graphics card to memory.
+        The channels are in BGR order, not RGB.
         """
         origin_img = self.buffer.getDisplayRegion(1).getScreenshot()
         img = np.frombuffer(origin_img.getRamImage().getData(), dtype=np.uint8)
@@ -126,7 +129,7 @@ class ImageBuffer:
         """
         Make a display region for this image buffer and show in on main window
         """
-        # only show them when onscreen
+        # only when rendering is on, in onscreen or offscreen mode
         if self.engine.mode != RENDER_MODE_NONE and self.display_region is None:
             if keep_height:
                 ratio = self.BUFFER_H / self.BUFFER_W

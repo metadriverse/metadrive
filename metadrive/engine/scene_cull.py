@@ -8,7 +8,8 @@ logger = logging.getLogger(__name__)
 
 class SceneCull:
     """
-    Used to cull distant rendering object in MetaDrive to improve rendering efficiency
+    Deprecated and not usable. The first statement of the class body raises DeprecationWarning, so importing this
+    module fails. Nothing in MetaDrive imports it.
     """
     raise DeprecationWarning
     # Visualization cull

@@ -46,6 +46,10 @@ def get_engine() -> BaseEngine:
 
 
 def get_object(object_name):
+    """
+    Return a dict with one item, {object_name: object}. It is not the object itself.
+    Raise KeyError if no spawned object has this name.
+    """
     return get_engine().get_objects([object_name])
 
 
@@ -73,9 +77,13 @@ def initialize_global_config(global_config):
 
 def set_global_random_seed(random_seed: Optional[int]):
     """
-    Update the random seed and random engine
-    All subclasses of Randomizable will hold the same random engine, after calling this function
-    :param random_seed: int, random seed
+    Reseed the engine and every registered manager, by calling engine.seed().
+    The engine first maps the value into the range of scenario seeds of the current curriculum level. With the
+    default curriculum_level=1 this range is [start_seed, start_seed + num_scenarios), so the seed in use can differ
+    from the one passed in. The engine and each manager then build their own random generator from this seed.
+    Objects that already exist are not reseeded. A manager can override seed(): the PG traffic manager keeps its
+    generator when the config random_traffic is True.
+    :param random_seed: int, random seed. None is not accepted, because the engine does arithmetic on it.
     """
     engine = get_engine()
     if engine is not None:

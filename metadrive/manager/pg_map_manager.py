@@ -11,7 +11,7 @@ class PGMapManager(BaseManager):
     """
     MapManager contains a list of PGmaps
     """
-    PRIORITY = 0  # Map update has the most high priority
+    PRIORITY = 0  # called before the managers that put objects on the map
 
     def __init__(self):
         super(PGMapManager, self).__init__()
@@ -91,7 +91,8 @@ class PGMapManager(BaseManager):
 
     def dump_all_maps(self, file_name=None):
         """
-        Dump all maps. If some maps are not generated, we will generate it at first
+        Dump all maps. If some maps are not generated, we will generate it at first.
+        The file is written with pickle. The default file name ends with ".json", but its content is a pickle.
         """
         if file_name is None:
             start_seed = self.engine.global_config["start_seed"]

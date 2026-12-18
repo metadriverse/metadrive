@@ -16,7 +16,21 @@ from metadrive.utils import recursive_equal
 
 
 class ReplayManager(BaseManager):
-    PRIORITY = 99  # lowest
+    """
+    Replay an episode recorded by RecordManager. The recording is given in the config "replay_episode".
+
+    With only_reset_when_replay=False the whole episode is replayed. During the episode the engine then
+    steps only this manager, which sets the state of every object from the recording in each simulation step.
+    With only_reset_when_replay=True only the first frame is restored. The other managers then run as usual.
+
+    Limits:
+    - Only a recording with a PG map can be replayed.
+    - While replaying, every agent gets its observation from one LidarStateObservation built from the global
+      config, whatever observation the environment was created with.
+    - With only_reset_when_replay=True the policies are restored for the agent named "default_agent", so this mode
+      needs a single-agent recording.
+    """
+    PRIORITY = 99  # called after every manager except the record manager
 
     def __init__(self):
         super(ReplayManager, self).__init__()
@@ -73,7 +87,6 @@ class ReplayManager(BaseManager):
         self.restore_episode_info = self.engine.global_config["replay_episode"]
         # Work on copies of the frame lists, so the recording stays intact and can be replayed again.
         self._remaining_frames = [list(frames) for frames in reversed(self.restore_episode_info["frame"])]
-        # Since in episode data map data only contains one map, values()[0] is the map_parameters
         map_data = self.restore_episode_info["map_data"]
         assert len(map_data) > 0, "Can not find map info in episode data"
 
@@ -134,8 +147,8 @@ class ReplayManager(BaseManager):
             manager.set_state(states[manager.class_name], old_name_to_current=self.record_name_to_current_name)
 
     def step(self, *args, **kwargs):
-        # Note: Update object state must be written in step, because the simulator will step 5 times for each RL step.
-        # We need to record the intermediate states.
+        # The simulator steps decision_repeat times for each env.step(), and one recorded frame is replayed in each
+        # of these steps.
         if self.engine.replay_episode and not self.engine.only_reset_when_replay:
             if self.replay_done and len(self.current_frames) == 0:
                 self._hold_last_frame()
@@ -186,7 +199,7 @@ class ReplayManager(BaseManager):
             # for generation policies
             self.restore_policy_states(self.current_frame.policy_spawn_info)
         else:
-            # Do not set position, in this mode, or randomness will be introduced!
+            # Full replay: the state of every recorded object is set directly from the recording.
             for name, state in self.current_frame.step_info.items():
                 self.spawned_objects[self.record_name_to_current_name[name]].before_step()
                 self.spawned_objects[self.record_name_to_current_name[name]].set_state(state)
@@ -213,7 +226,8 @@ class ReplayManager(BaseManager):
 
     def get_observation(self):
         """
-        Override me in the future for collecting other modality
+        Build the observation that every agent gets while an episode is replayed.
+        It is always a LidarStateObservation. Override this function to use another observation.
         """
         return LidarStateObservation(self.engine.global_config)
 

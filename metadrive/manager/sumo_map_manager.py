@@ -7,7 +7,7 @@ class SumoMapManager(BaseManager):
     """
     It currently only support load one map into the simulation.
     """
-    PRIORITY = 0  # Map update has the most high priority
+    PRIORITY = 0  # called before the managers that put objects on the map
 
     def __init__(self, sumo_map_path):
         """
