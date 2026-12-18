@@ -23,7 +23,9 @@ class TrafficObjectManager(BaseManager):
     # distance between two cones
     CONE_LONGITUDE = 2
     CONE_LATERAL = 1
-    PROHIBIT_SCENE_PROB = 0.67  # the reset is the probability of break_down_scene
+    # A block that gets an accident gets a break-down scene or a barrier scene with this probability. The two are
+    # equally likely. With the remaining probability (0.33) the block gets a prohibit scene, a lane closed by cones.
+    PROHIBIT_SCENE_PROB = 0.67
 
     def __init__(self):
         super(TrafficObjectManager, self).__init__()
@@ -32,7 +34,7 @@ class TrafficObjectManager(BaseManager):
 
     def before_reset(self):
         """
-        Clear all objects in th scene
+        Clear all objects in the scene
         """
         super(TrafficObjectManager, self).before_reset()
         self.accident_prob = self.engine.global_config["accident_prob"]
@@ -49,7 +51,7 @@ class TrafficObjectManager(BaseManager):
             return
         for block in engine.current_map.blocks:
             if type(block) not in [Straight, Curve, InRampOnStraight, OutRampOnStraight]:
-                # blocks with exists do not generate accident scene
+                # only these four block types can get an accident scene
                 continue
             if self.np_random.rand() > accident_prob:
                 # prob filter

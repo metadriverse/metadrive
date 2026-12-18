@@ -9,7 +9,7 @@ from metadrive.scenario.utils import read_scenario_data, read_dataset_summary
 
 
 class ScenarioDataManager(BaseManager):
-    DEFAULT_DATA_BUFFER_SIZE = 100
+    DEFAULT_DATA_BUFFER_SIZE = 100  # not read anywhere in MetaDrive
     PRIORITY = -10
 
     def __init__(self):
@@ -91,8 +91,6 @@ class ScenarioDataManager(BaseManager):
         self.coverage[i - self.start_scenario_index] = 1
         if should_copy:
             return copy.deepcopy(self._scenarios[i])
-        # Data Manager is the first manager that accesses  data.
-        # It is proper to let it validate the metadata and change the global config if needed.
 
         return ret
 
@@ -113,11 +111,14 @@ class ScenarioDataManager(BaseManager):
     def sort_scenarios(self):
         """
         TODO(LQY): consider exposing this API to config
-        Sort scenarios to support curriculum training. You are encouraged to customize your own sort method
-        :return: sorted scenario list
+        Sort scenarios to support curriculum training. You are encouraged to customize your own sort method.
+        Nothing is done when curriculum_level is 1. Otherwise the scenarios in use are reordered in place, in
+        self.summary_lookup, from the smallest to the largest score. The score of a scenario is the distance the
+        ego vehicle moves times a curvature term of its trajectory. The number of moving vehicles has weight 0.
+        :return: None
         """
         if self.engine.max_level == 0:
-            raise ValueError("Curriculum Level should be greater than 1")
+            raise ValueError("curriculum_level should be at least 1")
         elif self.engine.max_level == 1:
             return
 
@@ -206,7 +207,7 @@ class ScenarioOnlineDataManager(BaseManager):
         return self._scenario
 
     def get_metadata(self):
-        raise ValueError()
+        raise ValueError("ScenarioOnlineDataManager does not provide metadata, so it can not be used for recording.")
         state = super(ScenarioDataManager, self).get_metadata()
         raw_data = self.current_scenario
         state["raw_data"] = raw_data

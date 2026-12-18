@@ -1,4 +1,5 @@
-# Build via: python setup.py build_ext --inplace
+# This file is not built and not used: setup.py has no extension module, and no Python file in MetaDrive imports
+# cutils.
 cimport numpy as cnp
 import cython
 

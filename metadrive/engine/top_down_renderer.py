@@ -36,9 +36,11 @@ def draw_top_down_map_native(
         map: MetaDrive.BaseMap instance
         semantic_map: return semantic map
         draw_center_line: Draw the center line of the lane
-        return_surface: Return the pygame.Surface in fime_size instead of cv2.image
+        return_surface: Return the pygame.Surface in film_size instead of cv2.image
         film_size: The size of the film to draw the map
-        scaling: the scaling factor, how many pixels per meter
+        scaling: the scaling factor, how many pixels per meter. If the map does not fit into the film at this
+            scaling, a smaller scaling is used so that the whole map fits. None selects the largest scaling at
+            which the map fits.
         semantic_broken_line: Draw broken line on semantic map
 
     Returns: cv2.image or pygame.Surface
@@ -195,24 +197,27 @@ class TopDownRenderer:
         center_on_map=False,
     ):
         """
-        Launch a top-down renderer for current episode. Usually, it is launched by env.render(mode="topdown") and will
-        be closed when next env.reset() is called or next episode starts.
+        Launch a top-down renderer for current episode. Usually, it is launched by env.render(mode="topdown") and is
+        discarded when next env.reset() is called.
         Args:
             film_size: The size of the film used to draw the map. The unit is pixel. It should cover the whole map to
             ensure it is complete in the rendered result. It works with the argument scaling to select the region
             to draw. For example, (2000, 2000) film size with scaling=5 can draw any maps whose width and height
             less than 2000/5 = 400 meters.
 
-            scaling: The scaling determines how many pixels are used to draw one meter.
+            scaling: The scaling determines how many pixels are used to draw one meter. If the map does not fit into
+            the film at this scaling, the renderer uses a smaller scaling so that the whole map fits. The scaling in
+            use can thus be smaller than the value given here. None selects the largest scaling at which the map fits.
 
-            screen_size: The size of the window popped up. It shows a region with width and length = screen_size/scaling
+            screen_size: The size of the window popped up. It shows a region with width and length = screen_size
+            divided by the scaling in use.
 
-            num_stack: How many history steps to keep. History trajectory will show in faded color. It should be > 1
+            num_stack: How many history steps to keep. History trajectory will show in faded color. It should be >= 1
 
             history_smooth: Smoothing the trajectory by drawing less history positions. This value determines the sample
             rate. By default, this value is 0, meaning positions in previous num_stack steps will be shown.
 
-            show_agent_name: Draw the name of the agent.
+            show_agent_name: Draw the name of the agent. It does not work: setting it to True raises ValueError.
 
             camera_position: Set the (x,y) position of the top_down camera. If it is not specified, the camera will move
             with the ego car.
@@ -230,12 +235,14 @@ class TopDownRenderer:
 
             semantic_broken_line: Whether to draw broken line for semantic map
 
-            draw_contour: Whether to draw a counter for objects
+            draw_contour: Whether to draw a contour for objects
 
             window: Whether to pop up the window. Setting it to 'False' enables off-screen rendering
 
-            screen_record: Whether to record the episode. The recorded result can be accessed by
-            env.top_down_renderer.screen_frames or env.top_down_renderer.generate_gif(file_name, fps)
+            screen_record: Whether to record the episode. The recorded frames can be read from
+            env.top_down_renderer.screen_frames, or saved by env.top_down_renderer.generate_gif(gif_name, duration),
+            where duration is the time of one frame in milliseconds. Do this before the next env.reset(), which
+            discards the renderer together with the recorded frames.
 
             center_on_map: Whether to center the camera on the map. If set to True, the camera will not move with the
             ego car, and the camera position will be fixed at the center of the map.
@@ -303,7 +310,7 @@ class TopDownRenderer:
         # It is super large as the background.
         self._frame_canvas = self._background_canvas.copy()
 
-        # (3) canvas_rotate is only used when target_vehicle_heading_up=True and is use to center the tracked agent.
+        # (3) canvas_rotate is only used when target_agent_heading_up=True and is used to center the tracked agent.
         if self.target_agent_heading_up:
             max_screen_size = max(self._screen_size[0], self._screen_size[1])
             self.canvas_rotate = pygame.Surface((max_screen_size * 2, max_screen_size * 2))
@@ -409,6 +416,7 @@ class TopDownRenderer:
         self.history_objects.clear()
         self.stack_frames.clear()
         self.history_target_vehicle.clear()
+        # screen_frames returns a copy, so this line does not empty self._screen_frames
         self.screen_frames.clear()
 
     @property
@@ -443,7 +451,8 @@ class TopDownRenderer:
 
     def _draw(self, *args, **kwargs):
         """
-        This is the core function to process the
+        Draw the objects of the history frames on the frame canvas, then copy the region around the camera position
+        from the frame canvas to the screen canvas.
         """
         if len(self.history_objects) == 0:
             return
@@ -588,7 +597,7 @@ class TopDownRenderer:
 
     def _handle_event(self) -> None:
         """
-        Handle pygame events for moving and zooming in the displayed area.
+        Quit the program when the Escape key is pressed. No other event is handled. Without a window nothing is done.
         """
         if self.no_window:
             return
