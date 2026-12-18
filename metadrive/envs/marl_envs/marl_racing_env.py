@@ -401,8 +401,9 @@ class MultiAgentRacingEnv(MultiAgentMetaDrive):
         """
         Compute the reward of one agent for the current step.
 
-        The step reward is driving_reward times the distance in meters that the vehicle moved along its lane since
-        the last step, plus speed_reward times the ratio of the current speed to the maximum speed.
+        The step reward is driving_reward times the distance in meters that the vehicle moved since the last step,
+        measured along its lane, or along the first lane of the current route section when the vehicle is not on a
+        lane of that section, plus speed_reward times the ratio of the current speed to the maximum speed.
 
         If the vehicle arrives at the destination, the reward of this step is replaced by success_reward. Otherwise,
         if it is out of road, crashes into a vehicle, crashes into the sidewalk or guardrail, or is idle, the reward

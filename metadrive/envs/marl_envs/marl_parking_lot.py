@@ -226,9 +226,10 @@ class MultiAgentParkingLotEnv(MultiAgentMetaDrive):
     def _respawn_single_vehicle(self, randomize_position=False):
         """
         Insert a new vehicle at an available spawn place if possible. The spawn place is drawn from all available
-        places. The loop below collects in filter_ret the places that are not the destination of another vehicle, and
-        it switches a spawn lane inside an in-direction parking space to the out direction. The draw does not use
-        filter_ret.
+        places. The loop below builds filter_ret: a place on an entry road is kept when a parking space is still
+        free, and a place inside a parking space is kept when that space is not the destination of another vehicle.
+        The loop also switches a spawn lane inside an in-direction parking space to the out direction. The draw
+        does not use filter_ret.
         """
         safe_places_dict = self.engine.spawn_manager.get_available_respawn_places(
             self.current_map, randomize=randomize_position

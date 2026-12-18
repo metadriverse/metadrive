@@ -101,8 +101,9 @@ METADRIVE_DEFAULT_CONFIG = dict(
     # A vehicle that is not on any lane is always counted as out of road. The three keys out_of_route_done,
     # on_continuous_line_done and on_broken_line_done add more cases to the out-of-road test. A crash with a
     # building always ends the episode and has no key.
-    # If True, a vehicle with vehicle.out_of_route=True also counts as out of road, and on_continuous_line_done is
-    # not read.
+    #
+    # If True, a vehicle that is left or right of all lanes of its current route section also counts as out of
+    # road, and on_continuous_line_done is not read.
     out_of_route_done=False,
     # If True, the episode ends when the vehicle is out of road
     out_of_road_done=True,
@@ -271,8 +272,10 @@ class MetaDriveEnv(BaseEnv):
         Compute the reward of one agent for the current step.
 
         The step reward is the sum of two terms. The driving term is driving_reward times the distance in meters
-        that the vehicle moved along its lane since the last step. The speed term is speed_reward times the ratio of
-        the current speed to the maximum speed. Both terms are multiplied by -1 when the vehicle is not on a lane of
+        that the vehicle moved since the last step, measured along its lane, or along the first lane of the current
+        route section when the vehicle is not on a lane of that section.
+        The speed term is speed_reward times the ratio of the current speed to the maximum speed.
+        Both terms are multiplied by -1 when the vehicle is not on a lane of
         its current route section and that section is a negative road, which is a road of the opposite direction.
 
         If the vehicle arrives at the destination, the reward of this step is replaced by success_reward. Otherwise,

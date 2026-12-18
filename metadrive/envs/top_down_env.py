@@ -98,8 +98,8 @@ if __name__ == '__main__':
     env.reset()
     # The channels of the observation are: road_network with the navigation route drawn into it, then past_pos,
     # then frame_stack frames of traffic. The traffic frames are ordered from the newest to the oldest and are
-    # frame_skip steps apart. With the default frame_stack=3 there are 5 channels. The titles below are taken
-    # from this list by channel index, so they do not name these channels.
+    # frame_skip steps apart. With the default frame_stack=3 there are 5 channels. The loop below labels channel i
+    # with names[i], so the titles from the second channel on are wrong.
     names = [
         "road_network", "navigation", "past_pos", "traffic t", "traffic t-1", "traffic t-2", "traffic t-3",
         "traffic t-4"

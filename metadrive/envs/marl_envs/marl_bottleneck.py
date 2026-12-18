@@ -91,8 +91,10 @@ class MultiAgentBottleneckEnv(MultiAgentMetaDrive):
         Compute the reward of one agent for the current step.
 
         The step reward is the sum of two terms. The driving term is driving_reward times the distance in meters
-        that the vehicle moved along its lane since the last step. The speed term is speed_reward times the ratio of
-        the current speed to the maximum speed. With use_lateral_reward=True the driving term is scaled by a factor
+        that the vehicle moved since the last step, measured along its lane, or along the first lane of the current
+        route section when the vehicle is not on a lane of that section.
+        The speed term is speed_reward times the ratio of the current speed to the maximum speed.
+        With use_lateral_reward=True the driving term is scaled by a factor
         that is 1 at the lane center and falls linearly to 0 at half a lane width away from it.
 
         If the vehicle arrives at the destination, the reward of this step is replaced by success_reward. Otherwise,

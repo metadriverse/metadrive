@@ -427,7 +427,8 @@ class IDMPolicy(BasePolicy):
 class ManualControllableIDMPolicy(IDMPolicy):
     """
     The vehicle that the main camera tracks is driven by the manual controller at every step. All other vehicles
-    use the IDM policy. There is no switch between the two for one vehicle.
+    use the IDM policy. At every step, only whether the main camera tracks the vehicle decides which of the two is
+    used.
     """
     def __init__(self, *args, **kwargs):
         super(ManualControllableIDMPolicy, self).__init__(*args, **kwargs)

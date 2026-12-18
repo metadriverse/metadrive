@@ -47,8 +47,9 @@ BASE_DEFAULT_CONFIG = dict(
     is_multi_agent=False,
     # If False, the number of agents is fixed at the start of the episode and no new agent is spawned later
     allow_respawn=False,
-    # Number of env.step() calls that a terminated agent stays frozen in place before it is removed. This counts
-    # env steps, not physics substeps. The MARL envs set it to 25.
+    # Only used by the multi-agent envs. Number of env.step() calls that a finished agent stays frozen in place
+    # before it is removed. An agent that arrives at its destination is removed at once. This counts env steps,
+    # not physics substeps. The multi-agent envs set it to 25.
     delay_done=0,
 
     # ===== Action/Control =====
@@ -220,7 +221,7 @@ BASE_DEFAULT_CONFIG = dict(
     multi_thread_render_mode="Cull",  # or "Cull/Draw"
     # Model loading optimization. Preload pedestrian for avoiding lagging when creating it for the first time
     preload_models=True,
-    # Model compression makes the launch slower, so it is disabled by default
+    # Texture compression makes the launch slower, so it is disabled by default
     disable_model_compression=True,
     # Whether to disable the collision detection (useful for debugging / replay logged scenarios)
     disable_collision=False,
@@ -512,11 +513,13 @@ class BaseEnv(gym.Env):
         If mode is one of "top_down", "topdown", "bev", "birdview", the 2D top-down renderer draws the scene and the
         frame it returns is returned. The extra positional and keyword arguments are passed to that renderer.
 
-        For any other mode, including None and "rgb_array", the 3D window or offscreen buffer is refreshed, the text
-        is shown on it, and None is returned. This needs use_render=True or a camera sensor.
+        For any other mode, including None and "rgb_array", no frame is drawn here. The 3D frame is drawn when the
+        simulation steps. This method only updates the text shown on the 3D window and returns None. It needs
+        use_render=True or a camera sensor in config["sensors"]. Without them it only logs a warning.
 
         :param text: text to show
-        :param mode: one of "top_down", "topdown", "bev", "birdview" for the top-down renderer, anything else for 3D
+        :param mode: one of "top_down", "topdown", "bev", "birdview" for the top-down renderer. Any other value
+            only updates the text on the 3D window.
         :return: the top-down frame in a top-down mode, otherwise None
         """
 
@@ -537,7 +540,8 @@ class BaseEnv(gym.Env):
         """
         Reset the environment and start a new episode. To replay a recorded episode, set the config key
         "replay_episode" instead of passing data here.
-        :param seed: The index of the scenario to load. It must be in [start_index, start_index + num_scenarios).
+        :param seed: The index of the scenario to load. It must be in [start, start + num_scenarios), where start is
+            the config key start_seed in MetaDriveEnv and start_scenario_index in ScenarioEnv.
             If None, an index is drawn at random from that range.
         :return: (observation, info)
         """

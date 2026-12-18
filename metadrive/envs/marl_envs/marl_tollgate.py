@@ -195,11 +195,12 @@ class MultiAgentTollgateEnv(MultiAgentMetaDrive):
         """
         Compute the reward of one agent for the current step.
 
-        The driving term is driving_reward times the distance in meters that the vehicle moved along its lane since
-        the last step. With use_lateral_reward=True it is scaled by a factor that is 1 at the lane center and falls
-        linearly to 0 at half a lane width away from it. Outside the tollgate block, speed_reward times the ratio of
-        the current speed to the maximum speed is added. Inside the tollgate block, if the vehicle is faster than the
-        speed limit of its lane, the reward is replaced by minus overspeed_penalty times that speed ratio.
+        The driving term is driving_reward times the distance in meters that the vehicle moved since the last step,
+        measured along its lane, or along the first lane of the current route section when the vehicle is not on a
+        lane of that section. With use_lateral_reward=True it is scaled by a factor that is 1 at the lane center and
+        falls linearly to 0 at half a lane width away from it. Outside the tollgate block, speed_reward times the
+        ratio of the current speed to the maximum speed is added. Inside the tollgate block, if the vehicle is faster
+        than the speed limit of its lane, the reward is replaced by minus overspeed_penalty times that speed ratio.
 
         If the vehicle arrives at the destination, the reward of this step is replaced by success_reward. Otherwise,
         if it is out of road, crashes into a vehicle or crashes into an object, the reward is replaced by the negative

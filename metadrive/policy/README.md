@@ -10,7 +10,7 @@ They are:
 
 * ManualControlPolicy(EnvInputPolicy): The vehicle that the main camera tracks is driven with the keyboard, a gamepad or a steering wheel.
 
-* TakeoverPolicy(EnvInputPolicy) and TakeoverPolicyWithoutBrake(TakeoverPolicy): The action comes from `env.step()` until the human uses the control device.
+* TakeoverPolicy(EnvInputPolicy) and TakeoverPolicyWithoutBrake(TakeoverPolicy): The action comes from `env.step()`. In every step where the human uses the control device, the human action is used instead.
 
 * AIProtectPolicy(ManualControlPolicy): Manual control, with a trained expert that can replace the human action.
 

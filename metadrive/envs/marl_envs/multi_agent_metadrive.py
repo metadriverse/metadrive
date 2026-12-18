@@ -22,10 +22,11 @@ MULTI_AGENT_METADRIVE_DEFAULT_CONFIG = dict(
     crash_done=True,
     out_of_road_done=True,
     # A dead vehicle stays in place for 25 env.step() calls before it is removed. This is 2.5 seconds with the
-    # default step length of 0.1 second.
+    # default step length of 0.1 second. An agent that arrives at its destination is removed at once.
     delay_done=25,
     # Whether the vehicle can rejoin the episode
     allow_respawn=True,
+    # The roads on which the agents are spawned
     spawn_roads=[Road(FirstPGBlock.NODE_2, FirstPGBlock.NODE_3)],
     # The maximum length of the episode. If allow respawn, then this is the maximum step that respawn can happen. After
     # that, the episode won't terminate until all existing vehicles reach their horizon or done. The vehicle specified

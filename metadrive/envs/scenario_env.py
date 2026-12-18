@@ -62,13 +62,13 @@ SCENARIO_ENV_CONFIG = dict(
         lane_line_detector=dict(num_lasers=0, distance=50),
         side_detector=dict(num_lasers=12, distance=50),
     ),
-    # This key is read only by ReplayEgoCarPolicy, ReplayTrafficParticipantPolicy and WaypointPolicy. Other
-    # policies ignore it.
     # If set_static=True, then the agent will not "fall from the sky". This will be helpful if you want to
     # capture per-frame data for the agent (for example for collecting static sensor data).
     # However, the physics simulation of the agent will be disable too. So in the visualization, the image will be
     # very chunky as the agent will suddenly move to the next position for each step.
     # Set to False for better visualization.
+    # This key is read only by ReplayEgoCarPolicy, ReplayTrafficParticipantPolicy and WaypointPolicy. Other
+    # policies ignore it.
     set_static=False,
 
     # ===== Reward Scheme =====
@@ -94,8 +94,9 @@ SCENARIO_ENV_CONFIG = dict(
 
     # ===== Termination Scheme =====
     # Being out of road always ends the episode in this env. There is no out_of_road_done key.
-    # Only read when relax_out_of_road_done is False. If True, a lateral distance of more than 10 m to the reference
-    # trajectory also counts as out of road.
+    #
+    # out_of_route_done is only read when relax_out_of_road_done is False. If it is True, a lateral distance of
+    # more than 10 m to the reference trajectory also counts as out of road.
     out_of_route_done=False,
     crash_vehicle_done=False,
     # If True, a crash with an object or with a building ends the episode
