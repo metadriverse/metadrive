@@ -1,4 +1,4 @@
-.. 本页是 troubleshooting.rst 的中文版，对应 pull request #958 合并时的英文版。
+.. 本页是 troubleshooting.rst 的中文版，对应 pull request #962 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _troubleshooting_zh:
@@ -25,6 +25,21 @@
 **原因。**\ 你在克隆文件夹的上一级文件夹里运行了命令，或者你的脚本保存在那里。在那个文件夹里，Python 会找到克隆文件夹，并把它错当成 MetaDrive 这个包。使用本文档的 ``pip install -e .`` 安装方式时会出现这个问题。
 
 **解决办法。**\ 请在克隆文件夹里运行命令和保存脚本。换到一个和 MetaDrive 无关的文件夹也可以。
+
+
+``ImportError: libxcb.so.1: cannot open shared object file``
+============================================================
+
+**现象。**\ ``import metadrive`` 因为 ``ImportError`` 而停止，错误消息里有一个库文件的名字。这个文件是 ``libxcb.so.1``、``libgthread-2.0.so.0`` 或者 ``libGL.so.1``。你看到的是哪一个，取决于系统里已经装了什么。
+
+**原因。**\ MetaDrive 会导入 OpenCV，而 OpenCV 需要操作系统里的图形库。精简的 Linux 系统里没有这些库。Docker 镜像 ``python:3.11-slim`` 和 ``ubuntu:22.04`` 就是这样的系统。
+
+**解决办法。**\ 在 Debian 和 Ubuntu 上，安装两个系统包。这两条命令需要 root 权限： ::
+
+    apt-get update
+    apt-get install -y libgl1 libglib2.0-0
+
+装好之后，``import metadrive`` 可以正常运行，不开 3D 窗口的环境也能运行。这个办法只在上面两个 Docker 镜像里验证过，没有在其他 Linux 系统上验证过。如果要在这样的机器上使用相机传感器，请看\ :ref:`install_headless_zh`。
 
 
 ``pip`` 装到了旧版的 MetaDrive

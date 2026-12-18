@@ -25,6 +25,27 @@ This happens with the ``pip install -e .`` installation that this documentation 
 **Fix.** Run commands and save scripts inside the cloned folder, or in a folder that has nothing to do with MetaDrive.
 
 
+``ImportError: libxcb.so.1: cannot open shared object file``
+============================================================
+
+**What you see.** ``import metadrive`` stops with an ``ImportError`` that names a library file.
+The file is ``libxcb.so.1``, ``libgthread-2.0.so.0`` or ``libGL.so.1``.
+Which one you see depends on what is already installed.
+
+**Cause.** MetaDrive imports OpenCV, and OpenCV needs graphics libraries of the operating system.
+A minimal Linux system does not have them.
+Examples are the Docker images ``python:3.11-slim`` and ``ubuntu:22.04``.
+
+**Fix.** On Debian and Ubuntu, install two system packages. The commands need root rights::
+
+    apt-get update
+    apt-get install -y libgl1 libglib2.0-0
+
+Afterwards ``import metadrive`` works, and an environment without a 3D window runs.
+This fix was checked in the two Docker images above and not on other Linux systems.
+For camera sensors on such a machine, see :ref:`install_headless`.
+
+
 ``pip`` installs an old version of MetaDrive
 ============================================
 

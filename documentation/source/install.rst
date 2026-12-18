@@ -112,6 +112,8 @@ If the assets are damaged or out of date, download them again::
 
 If your machine cannot reach GitHub, see :ref:`troubleshooting` for how to copy the assets by hand.
 
+:ref:`release` explains how the version number and the assets belong together, and what happens after an upgrade.
+
 
 .. _install_headless:
 
