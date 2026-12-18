@@ -98,7 +98,11 @@ class MetaDriveType:
 
     @classmethod
     def has_type(cls, type_string: str):
-        return type_string in cls.__dict__
+        """
+        Return True if type_string is the value of one of the type constants of this class,
+        for example "ROAD_LINE_BROKEN_SINGLE_WHITE". The name of the constant, LINE_BROKEN_SINGLE_WHITE, is not a type.
+        """
+        return type_string in [value for name, value in cls.__dict__.items() if name.isupper()]
 
     @classmethod
     def from_waymo(cls, waymo_type_string: str):
