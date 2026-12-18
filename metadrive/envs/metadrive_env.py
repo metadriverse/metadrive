@@ -46,9 +46,6 @@ METADRIVE_DEFAULT_CONFIG = dict(
         show_lidar=False,
         show_lane_line_detector=False,
         show_side_detector=False,
-        # Traffic vehicles should not take the spawn position and velocity that are set for the agent
-        spawn_position_heading=None,
-        spawn_velocity=None,
     ),
 
     # ===== Object =====

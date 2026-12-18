@@ -118,7 +118,6 @@ class PGTrafficManager(BaseManager):
                 lane_idx = lane.index
                 long = self.np_random.rand() * lane.length / 2
                 traffic_v_config = {"spawn_lane_index": lane_idx, "spawn_longitude": long}
-                traffic_v_config.update(self.engine.global_config["traffic_vehicle_config"])
                 new_v = self.spawn_object(vehicle_type, vehicle_config=traffic_v_config)
                 from metadrive.policy.idm_policy import IDMPolicy
                 self.add_policy(new_v.id, IDMPolicy, new_v, self.generate_seed())
