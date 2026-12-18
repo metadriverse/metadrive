@@ -33,7 +33,7 @@ class TopDownObservation(BaseObservation):
         self.resolution = resolution or self.RESOLUTION
         super(TopDownObservation, self).__init__(vehicle_config)
         self.norm_pixel = clip_rgb
-        self.num_stacks = 3
+        self.num_stacks = 3  # the number of channels of the observation: R, G, B
 
         # self.obs_shape = (64, 64)
         self.obs_shape = self.resolution
@@ -105,7 +105,8 @@ class TopDownObservation(BaseObservation):
 
     def draw_map(self) -> pygame.Surface:
         """
-        :return: a big map surface, clip  and rotate to use a piece of it
+        Draw the whole map on the background canvas. The observation is later cut out of it and rotated.
+        This method returns None.
         """
 
         # Setup the maximize size of the canvas

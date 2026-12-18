@@ -7,7 +7,14 @@ from metadrive.utils import waypoint_utils
 
 class WaypointPolicy(BasePolicy):
     """
-    This policy will have the trajectory data being overwritten on the fly.
+    This policy moves the controlled object along waypoints that are given through env.step().
+
+    An action is None or a dict {"position": array of shape (horizon, 2)}. The positions are in the frame of the
+    object at the moment the action is given. A new action replaces the stored waypoints. At every step the policy
+    sets the position, heading, velocity and angular velocity of the object from the next stored waypoint. An action
+    of None is allowed only while stored waypoints remain.
+
+    The horizon is the config key "waypoint_horizon". If the config does not have this key, 10 is used.
     """
     def __init__(self, obj, seed):
         super(WaypointPolicy, self).__init__(control_object=obj, random_seed=seed)

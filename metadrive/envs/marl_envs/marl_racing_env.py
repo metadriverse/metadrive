@@ -31,7 +31,7 @@ RACING_CONFIG = dict(
         ),
         side_detector=dict(num_lasers=72, distance=50, gaussian_noise=0.0, dropout_prob=0.0),
         enable_reverse=False,
-        random_navi_mark_color=True,
+        random_navi_mark_color=True,  # This key is not read by any code
         # show_navi_mark=True,
         # show_side_detector=True,
         # show_lidar=True,
@@ -43,13 +43,17 @@ RACING_CONFIG = dict(
     map_config=dict(lane_num=2, exit_length=20, bottle_lane_num=4, neck_lane_num=1, neck_length=20),
 
     # Reward setting
-    use_lateral=False,
-    out_of_road_penalty=5,  # Add little penalty to avoid hitting the wall (guardrail).
+    use_lateral=False,  # This key is not read by this env
+    # In this env a vehicle is out of road when it is more than 5 m behind the start of its current lane
+    out_of_road_penalty=5,
     idle_penalty=1,
     success_reward=20,
+    # Hitting the wall (guardrail) counts as a sidewalk crash. Add little penalty to avoid it.
     crash_sidewalk_penalty=1,
 
     # Termination condition
+    # This env has its own out-of-road test, which does not read cross_yellow_line_done, on_continuous_line_done
+    # and out_of_route_done.
     cross_yellow_line_done=False,
     out_of_road_done=True,
     on_continuous_line_done=False,
@@ -395,9 +399,19 @@ class MultiAgentRacingEnv(MultiAgentMetaDrive):
 
     def reward_function(self, vehicle_id):
         """
-        Override this func to get a new reward function
+        Compute the reward of one agent for the current step.
+
+        The step reward is driving_reward times the distance in meters that the vehicle moved since the last step,
+        measured along its lane, or along the first lane of the current route section when the vehicle is not on a
+        lane of that section, plus speed_reward times the ratio of the current speed to the maximum speed.
+
+        If the vehicle arrives at the destination, the reward of this step is replaced by success_reward. Otherwise,
+        if it is out of road, crashes into a vehicle, crashes into the sidewalk or guardrail, or is idle, the reward
+        is replaced by the negative of the matching penalty. Only the first matching case in this order applies.
+        A vehicle is idle when it moved less than 0.1 m in total over the last 100 steps.
+
         :param vehicle_id: id of BaseVehicle
-        :return: reward
+        :return: (reward, step_info). step_info["step_reward"] is the reward before the replacement.
         """
         vehicle = self.agents[vehicle_id]
         step_info = dict()
@@ -470,6 +484,7 @@ def _vis(generate_video=False):
 
             if generate_video:
                 import pygame
+                # BaseEnv.render() returns None for mode="rgb_array"
                 img_interface = env.render(mode="rgb_array")
                 img_bev = env.render(
                     mode="topdown",

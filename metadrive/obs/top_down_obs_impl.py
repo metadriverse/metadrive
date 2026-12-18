@@ -321,11 +321,13 @@ class LaneGraphics:
     @classmethod
     def display_scenario_line(cls, polyline, type, surface, line_sample_interval=2) -> None:
         """
-        Display a lane on a surface.
+        Display a road line or road boundary line of a scenario map on a surface. Other types are not drawn.
 
-        :param lane: the lane to be displayed
+        :param polyline: the points of the line
+        :param type: the MetaDriveType of the line. It decides the color and whether the line is broken.
         :param surface: the pygame surface
-        :param two_side: draw two sides of the lane, or only one side
+        :param line_sample_interval: used for a broken line only, to compute how many points of the polyline are
+            skipped between two stripes
         """
         if MetaDriveType.is_yellow_line(type):
             color = (255, 175, 35)

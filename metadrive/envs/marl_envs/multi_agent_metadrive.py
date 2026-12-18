@@ -12,8 +12,8 @@ from metadrive.utils import setup_logger, get_np_random, Config
 MULTI_AGENT_METADRIVE_DEFAULT_CONFIG = dict(
     # ===== Multi-agent =====
     is_multi_agent=True,
+    # The number of agents. Set it to -1 to create as many agents as the spawn roads can hold. None is not accepted.
     num_agents=15,
-    # If num_agents is set to None, then endless vehicles will be added only the empty spawn points exist
     random_agent_model=False,
     # If True, the spawn position will be deterministic for each episode, usually used for deterministic test
     force_seed_spawn_manager=False,
@@ -21,9 +21,12 @@ MULTI_AGENT_METADRIVE_DEFAULT_CONFIG = dict(
     # frequently done might not be a good idea.
     crash_done=True,
     out_of_road_done=True,
-    delay_done=25,  # Put the dead vehicles in place for 5 seconds before removing them.
+    # A dead vehicle stays in place for 25 env.step() calls before it is removed. This is 2.5 seconds with the
+    # default step length of 0.1 second. An agent that arrives at its destination is removed at once.
+    delay_done=25,
     # Whether the vehicle can rejoin the episode
     allow_respawn=True,
+    # The roads on which the agents are spawned
     spawn_roads=[Road(FirstPGBlock.NODE_2, FirstPGBlock.NODE_3)],
     # The maximum length of the episode. If allow respawn, then this is the maximum step that respawn can happen. After
     # that, the episode won't terminate until all existing vehicles reach their horizon or done. The vehicle specified
@@ -66,10 +69,6 @@ class MultiAgentMetaDrive(MetaDriveEnv):
     """
     This serve as the base class for Multi-agent MetaDrive!
     """
-
-    # A list of road instances denoting which roads afford spawn points. If not set, then search for all
-    # possible roads and spawn new agents in them if possible.
-
     @staticmethod
     def default_config() -> Config:
         config = MetaDriveEnv.default_config()
@@ -134,6 +133,8 @@ class MultiAgentMetaDrive(MetaDriveEnv):
         # Update respawn manager
         if self.config["horizon"] and self.episode_step >= self.config["horizon"]:
             self.agent_manager.set_allow_respawn(False)
+        # The config key random_traffic decides here whether a respawned vehicle gets a random position inside its
+        # spawn slot
         new_obs_dict, new_info_dict = self._respawn_vehicles(randomize_position=self.config["random_traffic"])
         if new_obs_dict:
             for new_id, new_obs in new_obs_dict.items():

@@ -1,9 +1,10 @@
 """
-This file provides a multi-goal environment based on the intersection environment. The environment fully support
-conventional MetaDrive PG maps, where there is a special config['use_pg_map'] to enable the PG maps and all config are
-the same as MetaDriveEnv.
-If config['use_pg_map'] is False, the environment will use an intersection map and the goals information for all
-possible destinations will be provided.
+This file provides a multi-goal environment based on the intersection environment. The config key
+'use_multigoal_intersection' selects the map.
+If config['use_multigoal_intersection'] is True, which is the default, the environment will use an intersection map
+and the goals information for all possible destinations will be provided.
+If config['use_multigoal_intersection'] is False, the environment uses the conventional MetaDrive PG maps, set with
+the same config keys as in MetaDriveEnv.
 """
 from collections import defaultdict
 
@@ -88,7 +89,8 @@ class CustomizedObservation(BaseObservation):
         goal_dependent_info += [clip(lateral_to_left, 0.0, 1.0), clip(lateral_to_right, 0.0, 1.0)]
         current_reference_lane = navigation.current_ref_lanes[-1]
         goal_dependent_info += [
-            # The angular difference between vehicle's heading and the lane heading at this location.
+            # The cosine of the angle between the vehicle heading and the lateral direction of the lane, mapped
+            # from [-1, 1] to [0, 1]. It is 0.5 when the vehicle heading is parallel to the lane.
             vehicle.heading_diff(current_reference_lane),
         ]
         goal_dependent_info = np.asarray(goal_dependent_info)
@@ -114,11 +116,13 @@ class CustomizedObservation(BaseObservation):
         # Current steering
         info[1] = clip((vehicle.steering / vehicle.MAX_STEERING + 1) / 2, 0.0, 1.0)
 
-        # The normalized actions at last steps
+        # The latest action given to the vehicle: steering, then throttle/brake, each mapped from [-1, 1] to [0, 1]
         info[2] = clip((vehicle.last_current_action[1][0] + 1) / 2, 0.0, 1.0)
         info[3] = clip((vehicle.last_current_action[1][1] + 1) / 2, 0.0, 1.0)
 
-        # Current angular acceleration (yaw rate)
+        # Yaw rate: the angle in radians between the heading now and the heading one step before, divided by 0.1.
+        # The result is clipped to [0, 1]. The turning direction is not encoded. The divisor is fixed and does not
+        # follow physics_world_step_size or decision_repeat.
         heading_dir_last = vehicle.last_heading_dir
         heading_dir_now = vehicle.heading
         cos_beta = heading_dir_now.dot(heading_dir_last) / (norm(*heading_dir_now) * norm(*heading_dir_last))
@@ -252,7 +256,9 @@ class MultiGoalIntersectionNavigationManager(BaseManager):
 class MultiGoalIntersectionEnvBase(MetaDriveEnv):
     """
     This environment is an intersection with multiple goals. We provide the reward function, observation, termination
-    conditions for each goal in the info dict returned by env.reset and env.step, with prefix "goals/{goal_name}/".
+    conditions for each goal in the info dict returned by env.reset and env.step. The keys are
+    "obs/goals/{goal_name}", "reward/goals/{goal_name}", "route_completion/goals/{goal_name}" and
+    "arrive_dest/goals/{goal_name}".
     """
     @classmethod
     def default_config(cls):
@@ -268,7 +274,7 @@ class MultiGoalIntersectionEnvBase(MetaDriveEnv):
                 # Even though the map will not change, the traffic flow will change.
                 "num_scenarios": 1000,
 
-                # Remove all traffic vehicles for now.
+                # The traffic density is not set here, so the default of MetaDriveEnv applies.
                 # "traffic_density": 0.2,
 
                 # If the vehicle does not reach the default destination, it will receive a penalty.
@@ -291,13 +297,12 @@ class MultiGoalIntersectionEnvBase(MetaDriveEnv):
                     # Remove navigation arrows in the window as we are in multi-goal environment.
                     "show_navigation_arrow": False,
 
-                    # Turn off vehicle's own navigation module.
+                    # Use 120 lasers for the side detector and for the lidar.
                     "side_detector": dict(num_lasers=120, distance=50),  # laser num, distance
                     "lidar": dict(num_lasers=120, distance=50),
 
-                    # To avoid goal-dependent lane detection, we use Lidar to detect distance to nearby lane lines.
-                    # Otherwise, we will ask the navigation module to provide current lane and extract the lateral
-                    # distance directly on this lane.
+                    # The lane line detector is off (0 lasers). The observation gets the distances to the left and
+                    # right edge of the route and the heading difference from the navigation module of each goal.
                     "lane_line_detector": dict(num_lasers=0, distance=20)
                 }
             }
@@ -594,7 +599,7 @@ if __name__ == "__main__":
 
         print('=======================')
         print("Full observation shape:\n\t", o.shape)
-        print("Goal-agnostic observation shape:\n\t", NAVI_DIM + GOAL_DEPENDENT_STATE_DIM)
+        print("Goal-dependent observation shape:\n\t", NAVI_DIM + GOAL_DEPENDENT_STATE_DIM)
         print("Observation shape for each goals: ")
         for k in sorted(info.keys()):
             if k.startswith("obs/goals/"):

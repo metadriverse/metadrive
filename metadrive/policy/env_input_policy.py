@@ -50,7 +50,7 @@ class EnvInputPolicy(BasePolicy):
     @classmethod
     def get_input_space(cls):
         """
-        The Input space is a class attribute
+        Build the input space from the global config. It is built again on every call.
         """
         engine_global_config = get_global_config()
         discrete_action = engine_global_config["discrete_action"]
@@ -76,7 +76,7 @@ class ExtraEnvInputPolicy(EnvInputPolicy):
 
     def __init__(self, obj, seed):
         """
-        Accept one more argument for creating the input space
+        Create the policy. The arguments are the same as for EnvInputPolicy.
         Args:
             obj: BaseObject
             seed: random seed. It is usually filled automatically.
@@ -86,7 +86,8 @@ class ExtraEnvInputPolicy(EnvInputPolicy):
 
     def act(self, agent_id):
         """
-        It retrieves the action from self.engine.external_actions["action"]
+        It retrieves the action from self.engine.external_actions[agent_id]["action"] and stores
+        self.engine.external_actions[agent_id]["extra"] in self.extra_input.
         Args:
             agent_id: the id of this agent
 
@@ -113,7 +114,8 @@ class ExtraEnvInputPolicy(EnvInputPolicy):
     @classmethod
     def set_extra_input_space(cls, extra_input_space: gym.spaces.space.Space):
         """
-        Set the space for this extra input. Error will be thrown, if this class property is set already.
+        Set the space for this extra input. It is stored on the class ExtraEnvInputPolicy. A space that was set before
+        is replaced without an error.
         Args:
             extra_input_space: gym.spaces.space.Space
 

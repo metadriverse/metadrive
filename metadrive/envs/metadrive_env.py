@@ -31,13 +31,21 @@ METADRIVE_DEFAULT_CONFIG = dict(
         "exit_length": 50,
         "start_position": [0, 0],
     },
+    # If True, the map generated for a seed is kept and reused when the same seed is loaded again. If False, the map
+    # is destroyed when it is unloaded.
     store_map=True,
 
     # ===== Traffic =====
     traffic_density=0.1,
+    # If True, traffic vehicles are also spawned on the lanes of the opposite direction in Straight, Curve,
+    # InRampOnStraight and OutRampOnStraight blocks
     need_inverse_traffic=False,
-    traffic_mode=TrafficMode.Trigger,  # "Respawn", "Trigger"
-    random_traffic=False,  # Traffic is randomized at default.
+    # One of TrafficMode.Basic, Respawn, Trigger, Hybrid, which are the strings "basic", "respawn", "trigger",
+    # "hybrid". The strings are matched exactly, so they must be lower case.
+    traffic_mode=TrafficMode.Trigger,
+    # If False, the traffic is the same every time the same scenario seed is loaded. If True, the traffic manager is
+    # not re-seeded with the scenario seed, so the traffic differs between resets.
+    random_traffic=False,
     # this will update the vehicle_config and set to traffic
     traffic_vehicle_config=dict(
         show_navi_mark=False,
@@ -49,11 +57,17 @@ METADRIVE_DEFAULT_CONFIG = dict(
     ),
 
     # ===== Object =====
-    accident_prob=0.,  # accident may happen on each block with this probability, except multi-exits block
+    # Probability that an accident scene is placed on a block. Only Straight, Curve, InRampOnStraight and
+    # OutRampOnStraight blocks can get one. A value whose absolute value is 0.01 or less turns accidents off.
+    accident_prob=0.,
     static_traffic_object=True,  # object won't react to any collisions
 
     # ===== Others =====
+    # Only used when manual_control=True. If True, the agent uses AIProtectPolicy instead of ManualControlPolicy.
     use_AI_protector=False,
+    # Only read by AIProtectPolicy. It decides how readily the expert replaces the given action. Above 0.9 the
+    # expert action is always used. At 0.001 or below it is never used. In between, a larger value makes the
+    # expert step in at larger distances to the road boundary and to other objects.
     save_level=0.5,
     horizon=1000,
 
@@ -84,9 +98,19 @@ METADRIVE_DEFAULT_CONFIG = dict(
     out_of_road_cost=1.0,
 
     # ===== Termination Scheme =====
+    # A vehicle that is not on any lane is always counted as out of road. The three keys out_of_route_done,
+    # on_continuous_line_done and on_broken_line_done add more cases to the out-of-road test. A crash with a
+    # building always ends the episode and has no key.
+    #
+    # If True, a vehicle that is left or right of all lanes of its current route section also counts as out of
+    # road, and on_continuous_line_done is not read.
     out_of_route_done=False,
+    # If True, the episode ends when the vehicle is out of road
     out_of_road_done=True,
+    # If True, a vehicle on a yellow or white continuous line, or one that touches the sidewalk, also counts as out
+    # of road. Only read when out_of_route_done is False.
     on_continuous_line_done=True,
+    # If True, a vehicle on a broken line also counts as out of road
     on_broken_line_done=False,
     crash_vehicle_done=True,
     crash_object_done=True,
@@ -149,7 +173,7 @@ class MetaDriveEnv(BaseEnv):
         }
 
         # for compatibility
-        # crash almost equals to crashing with vehicles
+        # CRASH is True when the vehicle crashes into a vehicle, an object, a building, a sidewalk or a human
         done_info[TerminationState.CRASH] = (
             done_info[TerminationState.CRASH_VEHICLE] or done_info[TerminationState.CRASH_OBJECT]
             or done_info[TerminationState.CRASH_BUILDING] or done_info[TerminationState.CRASH_SIDEWALK]
@@ -245,9 +269,22 @@ class MetaDriveEnv(BaseEnv):
 
     def reward_function(self, vehicle_id: str):
         """
-        Override this func to get a new reward function
+        Compute the reward of one agent for the current step.
+
+        The step reward is the sum of two terms. The driving term is driving_reward times the distance in meters
+        that the vehicle moved since the last step, measured along its lane, or along the first lane of the current
+        route section when the vehicle is not on a lane of that section.
+        The speed term is speed_reward times the ratio of the current speed to the maximum speed.
+        Both terms are multiplied by -1 when the vehicle is not on a lane of
+        its current route section and that section is a negative road, which is a road of the opposite direction.
+
+        If the vehicle arrives at the destination, the reward of this step is replaced by success_reward. Otherwise,
+        if it is out of road, crashes into a vehicle, crashes into an object or touches the sidewalk, the reward is
+        replaced by the negative of the matching penalty. Only the first matching case in this order applies.
+
         :param vehicle_id: id of BaseVehicle
-        :return: reward
+        :return: (reward, step_info). step_info holds "step_reward", the reward before the replacement, and
+            "route_completion".
         """
         vehicle = self.agents[vehicle_id]
         step_info = dict()
@@ -263,7 +300,8 @@ class MetaDriveEnv(BaseEnv):
         long_last, _ = current_lane.local_coordinates(vehicle.last_position)
         long_now, lateral_now = current_lane.local_coordinates(vehicle.position)
 
-        # reward for lane keeping, without it vehicle can learn to overtake but fail to keep in lane
+        # With use_lateral_reward, the driving term is scaled by a factor that is 1 at the lane center and falls
+        # linearly to 0 at half a lane width away from it. Without it the factor is 1.
         if self.config["use_lateral_reward"]:
             lateral_factor = clip(1 - 2 * abs(lateral_now) / vehicle.navigation.get_current_lane_width(), 0.0, 1.0)
         else:

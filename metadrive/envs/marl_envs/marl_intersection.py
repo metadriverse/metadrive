@@ -59,7 +59,8 @@ class MAIntersectionMap(PGMap):
         )
 
         if self.config["lane_num"] > 1:
-            # We disable U turn in TinyInter environment!
+            # U turn is enabled when the road has more than one lane. It is disabled for a one-lane road, which is
+            # what the TinyInter environment uses.
             last_block.enable_u_turn(True)
         else:
             last_block.enable_u_turn(False)
