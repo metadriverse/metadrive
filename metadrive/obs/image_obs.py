@@ -97,7 +97,7 @@ class ImageObservation(BaseObservation):
         :param vehicle: BaseVehicle
         :return: None
         """
-        self.state = np.zeros(self.observation_space.shape, dtype=np.float32)
+        self.state = np.zeros(self.observation_space.shape, dtype=self.observation_space.dtype)
         if self.enable_cuda:
             self.state = cp.asarray(self.state)
 
