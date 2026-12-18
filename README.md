@@ -32,6 +32,8 @@
 
 <br>
 
+English | [中文](README_zh.md)
+
 MetaDrive is a driving simulator for research on reinforcement learning (RL) and autonomous driving.
 You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
