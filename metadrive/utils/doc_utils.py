@@ -24,7 +24,8 @@ def generate_gif(frames, gif_name="demo.gif", is_pygame_surface=False, duration=
 
     """
     assert gif_name.endswith("gif"), "File name should end with .gif"
-    imgs = [pygame.surfarray.array3d(frame) if is_pygame_surface else frame for frame in frames]
+    # pygame.surfarray.array3d returns (width, height, 3), while PIL expects (height, width, 3).
+    imgs = [pygame.surfarray.array3d(frame).swapaxes(0, 1) if is_pygame_surface else frame for frame in frames]
     imgs = [Image.fromarray(img) for img in imgs]
     imgs[0].save(gif_name, save_all=True, append_images=imgs[1:], duration=duration, loop=0)
 
