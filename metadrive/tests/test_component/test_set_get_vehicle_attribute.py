@@ -306,6 +306,25 @@ def test_set_angular_v_and_set_v_no_friction_pedestrian(render=False):
         env.close()
 
 
+def test_set_state_keeps_roll_and_pitch():
+    """An object that is tilted keeps its roll and pitch when its own state is written back with set_state()."""
+    env = MetaDriveEnv({"num_scenarios": 1, "traffic_density": 0., "map": "S"})
+    try:
+        env.reset()
+        vehicle = env.agent
+        # set_roll() and set_pitch() take degrees. The properties roll and pitch return radians.
+        vehicle.set_roll(10)
+        vehicle.set_pitch(-4)
+        assert np.isclose(vehicle.roll, np.deg2rad(10), atol=1e-5)
+        assert np.isclose(vehicle.pitch, np.deg2rad(-4), atol=1e-5)
+        state = vehicle.get_state()
+        vehicle.set_state(state)
+        assert np.isclose(vehicle.roll, np.deg2rad(10), atol=1e-5)
+        assert np.isclose(vehicle.pitch, np.deg2rad(-4), atol=1e-5)
+    finally:
+        env.close()
+
+
 if __name__ == "__main__":
     # test_set_angular_v_and_set_v_no_friction_pedestrian(True)
     test_set_angular_v_and_set_v_no_friction(False)

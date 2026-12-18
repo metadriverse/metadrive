@@ -448,8 +448,9 @@ class BaseObject(BaseRunnable, MetaDriveType, ABC):
     def set_state(self, state: Dict):
         self.set_position(state[ObjectState.POSITION])
         self.set_heading_theta(state[ObjectState.HEADING_THETA])
-        self.set_pitch(state[ObjectState.PITCH])
-        self.set_roll(state[ObjectState.ROLL])
+        # get_state() stores roll and pitch in radians, while set_roll() and set_pitch() take degrees.
+        self.set_pitch(np.rad2deg(state[ObjectState.PITCH]))
+        self.set_roll(np.rad2deg(state[ObjectState.ROLL]))
         self.set_velocity(state[ObjectState.VELOCITY])
 
     @property
