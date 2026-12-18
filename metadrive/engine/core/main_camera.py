@@ -125,7 +125,8 @@ class MainCamera(BaseSensor):
             self.engine.sensors["main_camera"] = self
         if self.enable_cuda:
             assert _cuda_enable, \
-                "Can not enable image_on_cuda: fail to import cupy, OpenGL.GL or cuda.cudart, which are all needed."
+                "Can not enable image_on_cuda. It needs cupy, OpenGL.GL and cuda.cudart, " \
+                "and at least one of them could not be imported."
 
             # returned tensor property
             self.cuda_dtype = np.uint8

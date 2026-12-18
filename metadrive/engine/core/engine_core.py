@@ -387,7 +387,7 @@ class EngineCore(ShowBase.ShowBase):
         if any(name in renderer.lower() for name in ["llvmpipe", "softpipe", "swrast", "software"]):
             logger.warning(
                 "MetaDrive is rendering on the CPU ({}), not on a GPU, so rendering is slow. "
-                "This is expected when a virtual display is used on a machine without a GPU. "
+                "This is expected when a virtual display is used. "
                 "See the section 'Servers and other machines without a display' of the installation guide: "
                 "https://metadrive-simulator.readthedocs.io/en/latest/install.html"
                 "#servers-and-other-machines-without-a-display".format(renderer)

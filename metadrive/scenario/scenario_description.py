@@ -31,9 +31,9 @@ Example:
             # string. Coordinate system.
             "coordinate": "metadrive",
 
-            # string. The ID of the ego vehicle (SDC). It must be a key of tracks.
+            # string. The ID of the ego vehicle (SDC, the self-driving car). It must be a key of tracks.
             # ScenarioDescription.sanity_check() does not ask for this key, but ScenarioEnv reads it at every reset.
-            "sdc_id": "172",
+            "sdc_id": "vehicle1",
 
             # optional keys
             "source_file": "training_20s.tfrecord-00014-of-01000",
@@ -45,7 +45,7 @@ Example:
         },
 
         # ===== Trajectories of active participants, e.g. vehicles, pedestrians =====
-        # a dict mapping object ID to it's state dict.
+        # a dict mapping object ID to its state dict.
         "tracks": {
             "vehicle1": {
 
@@ -79,7 +79,7 @@ Example:
         },
 
         # ===== States sequence of dynamics objects, e.g. traffic light =====
-        # a dict mapping object ID to it's state dict. For a traffic light, ScenarioEnv uses the object ID as the ID of
+        # a dict mapping object ID to its state dict. For a traffic light, ScenarioEnv uses the object ID as the ID of
         # the lane that the light controls, so it must be the ID of a lane in map_features.
         "dynamic_map_states": {
             "219": {
@@ -87,7 +87,8 @@ Example:
                 # The type string in metadrive.type.MetaDriveType
                 "type": "TRAFFIC_LIGHT",
 
-                # string. The ID of the lane that this light controls.
+                # string. The ID of the lane that this light controls. ScenarioEnv does not read this key: it finds
+                # the lane by the key of this entry.
                 "lane": "219",
 
                 # The position of the light. ScenarioEnv uses the first two elements, x and y.
@@ -106,7 +107,7 @@ Example:
                     "object_id": "219",
                 }
             }
-        }
+        },
 
         # ===== Map features =====
         # A dict mapping from map feature ID to a line segment
@@ -114,8 +115,8 @@ Example:
             "219": {
                 "type": "LANE_SURFACE_STREET",
                 "polyline": np.array in [21, 2],  # A set of 2D points describing a line segment
-                # A polygon is optional for a lane. A sidewalk or a crosswalk has no polyline: it is described by
-                # its polygon, which is required for these two types.
+                # A polygon is optional for a lane. ScenarioEnv reads only the polygon of a sidewalk or a crosswalk,
+                # so the polygon is required for these two types.
                 "polygon": np.array in [N, 2] # A set of 2D points representing convexhull
             },
             "182": ...

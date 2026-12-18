@@ -205,8 +205,8 @@ class SteeringWheelController(Controller):
 class XboxController(Controller):
     """Control class for Xbox wireless controller
     Accept both wired and wireless connection
-    A stick value x is mapped to 2^(|x| * DISCOUNT) - 1. With the discounts below the largest outputs are about
-    0.41 for steering, 0.32 for throttle and 0.41 for brake.
+    A stick value x is mapped to 2^(|x| * DISCOUNT) - 1. The sign of x is kept. A value with |x| < 0.05 becomes 0.
+    With the discounts below the largest outputs are about 0.41 for steering, 0.32 for throttle and 0.41 for brake.
 
     See https://www.pygame.org/docs/ref/joystick.html#xbox-360-controller-pygame-2-x for key mapping.
     """

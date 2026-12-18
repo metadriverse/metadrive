@@ -151,8 +151,9 @@ class PGTrafficManager(BaseManager):
 
     def get_global_states(self) -> Dict:
         """
-        This function can not be used. It reads attributes that the vehicles and the agent manager do not have
-        (vehicle.index, agent_manager._pending_objects), so it raises AttributeError.
+        This function can not be used: it always raises AttributeError. It reads attributes that do not exist
+        (vehicle.index, agent_manager._pending_objects). In Trigger and Hybrid mode it also calls get_state() on the
+        waiting vehicles, which are stored as names (strings).
         :return: nothing
         """
         states = dict()
@@ -186,8 +187,9 @@ class PGTrafficManager(BaseManager):
 
     def get_global_init_states(self) -> Dict:
         """
-        This function can not be used. It reads attributes that the vehicles do not have (vehicle.index,
-        vehicle.enable_respawn), so it raises AttributeError as soon as there is one traffic vehicle.
+        This function can not be used. It raises AttributeError as soon as there is one traffic vehicle, driving or
+        waiting: it reads vehicle.index and vehicle.enable_respawn, which do not exist, and in Trigger and Hybrid mode
+        it calls get_state() on the waiting vehicles, which are stored as names (strings).
         :return: an empty dict when there is no traffic vehicle
         """
         vehicles = dict()

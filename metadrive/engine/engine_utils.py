@@ -79,10 +79,10 @@ def set_global_random_seed(random_seed: Optional[int]):
     """
     Reseed the engine and every registered manager, by calling engine.seed().
     The engine first maps the value into the range of scenario seeds of the current curriculum level. With the
-    default curriculum_level=1 this range is [start_seed, start_seed + num_scenarios), so the seed in use can differ
-    from the one passed in. The engine and each manager then build their own random generator from this seed.
-    Objects that already exist are not reseeded. A manager can override seed(): the PG traffic manager keeps its
-    generator when the config random_traffic is True.
+    default curriculum_level=1 this range is [start, start + num_scenarios), where start is the config start_seed, or
+    start_scenario_index in ScenarioEnv. So the seed in use can differ from the one passed in. The engine and each
+    manager then build their own random generator from this seed. Objects that already exist are not reseeded.
+    A manager can override seed(): the PG traffic manager keeps its generator when the config random_traffic is True.
     :param random_seed: int, random seed. None is not accepted, because the engine does arithmetic on it.
     """
     engine = get_engine()
