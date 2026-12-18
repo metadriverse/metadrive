@@ -177,6 +177,9 @@ def get_source(x, start_end=None):
     if start_end:
         dict_start = code.find(start_end[0])
         dict_end = code.find(start_end[1])
+        if dict_start == -1 or dict_end == -1:
+            missing = start_end[0] if dict_start == -1 else start_end[1]
+            raise ValueError("Can not find {} in the source code of {}".format(repr(missing), x))
         code = code[dict_start:dict_end + 1]
     return dedent(code)
 
