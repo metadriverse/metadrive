@@ -97,18 +97,24 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_functionality
+          pytest -v -n auto --dist loadfile tests/test_functionality
 
   test_environment:
+    name: test_environment (${{ matrix.tests.name }}, ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.12"]
+        # The second entry runs every file the first one does not, so a new test file is picked up automatically.
+        tests:
+          - name: ma_roundabout_tollgate
+            args: tests/test_env/test_ma_roundabout_env.py tests/test_env/test_ma_tollgate.py
+          - name: others
+            args: tests/test_env --ignore=tests/test_env/test_ma_roundabout_env.py --ignore=tests/test_env/test_ma_tollgate.py
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python 3.10 / 3.12
@@ -122,11 +128,10 @@ jobs:
           pip install gym
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_env
+          pytest -v -n auto --dist load ${{ matrix.tests.args }}
 
   test_policy:
     runs-on: ubuntu-latest
@@ -146,11 +151,10 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_policy
+          pytest -v -n auto --dist loadfile tests/test_policy
 
   test_component:
     runs-on: ubuntu-latest
@@ -170,11 +174,10 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_component
+          pytest -v -n auto --dist loadfile tests/test_component
 
   test_export_record_scenario:
     runs-on: ubuntu-latest
@@ -194,11 +197,11 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_export_record_scenario
+          # These tests write to one shared folder, so they stay in a single process.
+          pytest -v tests/test_export_record_scenario
 
   test_sensor_pipeline:
     runs-on: ubuntu-latest
@@ -222,11 +225,10 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_sensors/
+          pytest -v -n auto --dist loadfile tests/test_sensors/
 
   test_examples:
     runs-on: ubuntu-latest
@@ -252,11 +254,10 @@ jobs:
           sudo apt-get update && sudo apt-get -y install ffmpeg
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_examples
+          pytest -v -n auto --dist load tests/test_examples
 
   test_policy_windows:
     runs-on: windows-latest
@@ -276,11 +277,10 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_policy
+          pytest -v -n auto --dist loadfile tests/test_policy
 
   test_ipynb:
     runs-on: ubuntu-latest
@@ -304,8 +304,7 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
           pip install nbmake pytest-xdist
@@ -338,8 +337,7 @@ jobs:
           pip install -e .
           pip install -e .[gym]
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           cd documentation
           pip install nbmake pytest-xdist
           TEST_DOC=1 pytest --nbmake -n=auto ./source
