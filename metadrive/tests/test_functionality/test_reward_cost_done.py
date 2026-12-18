@@ -1,5 +1,10 @@
+import numpy as np
+
 from metadrive.constants import TerminationState
+from metadrive.engine.asset_loader import AssetLoader
 from metadrive.envs import MetaDriveEnv
+from metadrive.envs.scenario_env import ScenarioEnv
+from metadrive.policy.replay_policy import ReplayEgoCarPolicy
 from metadrive.utils import setup_logger
 
 
@@ -94,6 +99,38 @@ def test_reward_cost_done():
     # finally:
     #     if "env" in locals():
     #         env.close()
+
+
+def test_scenario_env_heading_penalty_across_pi():
+    """
+    The heading term of the ScenarioEnv reward is a penalty: it is never positive. In this Waymo scenario the ego
+    car drives where the heading angle jumps between +pi and -pi, so the raw difference between its heading and the
+    heading of the reference trajectory is larger than pi on some steps although the two directions are close.
+    """
+    env = ScenarioEnv(
+        dict(
+            data_directory=AssetLoader.file_path("waymo", unix_style=False),
+            num_scenarios=3,
+            agent_policy=ReplayEgoCarPolicy,
+        )
+    )
+    try:
+        env.reset(seed=2)
+        steps_across_pi = 0
+        for _ in range(200):
+            o, r, tm, tc, info = env.step([0, 0])
+            raw_diff = abs(env.agent.heading_theta - env.agent.navigation.current_heading_theta_at_long)
+            if raw_diff > np.pi:
+                steps_across_pi += 1
+                # The two directions differ by 2 * pi - raw_diff, which is the angle the penalty is based on.
+                expected = -(2 * np.pi - raw_diff) / np.pi * env.config["heading_penalty"]
+                assert np.isclose(info["step_reward_heading"], expected)
+            assert info["step_reward_heading"] <= 0
+            if tm or tc:
+                break
+        assert steps_across_pi > 0, "This scenario should contain steps whose raw heading difference is above pi"
+    finally:
+        env.close()
 
 
 if __name__ == '__main__':
