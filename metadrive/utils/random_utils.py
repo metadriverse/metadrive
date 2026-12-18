@@ -78,8 +78,8 @@ def create_seed(a=None, max_bytes=8):
         a = a.encode('utf8')
         a += hashlib.sha512(a).digest()
         a = _bigint_from_bytes(a[:max_bytes])
-    elif isinstance(a, int):
-        a = a % 2**(8 * max_bytes)
+    elif isinstance(a, (int, np.integer)):
+        a = int(a) % 2**(8 * max_bytes)
     else:
         raise TypeError('Invalid type for seed: {} ({})'.format(type(a), a))
 
