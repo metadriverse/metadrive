@@ -99,11 +99,21 @@ def is_win():
     return sys.platform == "win32"
 
 
+def _copy_nested_dicts(d):
+    """
+    Return a copy of dict d in which every nested dict is copied too. Values that are not dicts are not copied.
+    """
+    return {k: _copy_nested_dicts(v) if isinstance(v, dict) else v for k, v in d.items()}
+
+
 def concat_step_infos(step_info_list):
-    """We only conduct simply shallow update here!"""
+    """
+    Merge the step infos in order into one new dict. Nested dicts are merged key by key, and a later info wins.
+    The dicts in step_info_list are not modified.
+    """
     old_dict = dict()
     for new_dict in step_info_list:
-        old_dict = merge_dicts(old_dict, new_dict, allow_new_keys=True, without_copy=True)
+        old_dict = merge_dicts(old_dict, _copy_nested_dicts(new_dict or dict()), allow_new_keys=True, without_copy=True)
     return old_dict
 
 
