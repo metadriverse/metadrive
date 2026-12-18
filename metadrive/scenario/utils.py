@@ -150,7 +150,10 @@ def convert_recorded_scenario_exported(record_episode, scenario_log_interval=0.1
     result[SD.METADATA]["seed"] = record_episode["global_seed"]
     result[SD.METADATA]["scenario_id"] = record_episode["scenario_index"]
     result[SD.METADATA][SD.COORDINATE] = MetaDriveType.COORDINATE_METADRIVE
-    result[SD.METADATA][SD.SDC_ID] = str(frames[0]._agent_to_object[DEFAULT_AGENT])
+    first_agents = frames[0]._agent_to_object
+    # A multi-agent recording has no default agent. Its first agent is taken as the SDC.
+    sdc_agent = DEFAULT_AGENT if DEFAULT_AGENT in first_agents else sorted(first_agents.keys())[0]
+    result[SD.METADATA][SD.SDC_ID] = str(first_agents[sdc_agent])
     result[SD.METADATA][SD.TIMESTEP] = \
         np.asarray([scenario_log_interval * i for i in range(episode_len)], dtype=np.float32)
 

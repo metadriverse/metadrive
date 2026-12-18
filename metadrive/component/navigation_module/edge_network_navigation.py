@@ -190,7 +190,7 @@ class EdgeNetworkNavigation(BaseNavigation):
 
         navi_information = []
         # Project the checkpoint position into the target vehicle's coordination, where
-        # +x is the heading and +y is the right hand side.
+        # +x is the heading and +y is the left hand side.
         check_point = ref_lane.end
         dir_vec = check_point - ego_vehicle.position  # get the vector from center of vehicle to checkpoint
         dir_norm = norm(dir_vec[0], dir_vec[1])
@@ -203,7 +203,7 @@ class EdgeNetworkNavigation(BaseNavigation):
         # Dim 1: the relative position of the checkpoint in the target vehicle's heading direction.
         navi_information.append(clip((ckpt_in_heading / self.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
-        # Dim 2: the relative position of the checkpoint in the target vehicle's right hand side direction.
+        # Dim 2: the relative position of the checkpoint in the target vehicle's left hand side direction.
         navi_information.append(clip((ckpt_in_rhs / self.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         if lanes_id == 0:

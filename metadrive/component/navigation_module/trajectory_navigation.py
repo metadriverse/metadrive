@@ -169,7 +169,7 @@ class TrajectoryNavigation(BaseNavigation):
     def _get_info_for_checkpoint(cls, checkpoint, ego_vehicle):
         navi_information = []
         # Project the checkpoint position into the target vehicle's coordination, where
-        # +x is the heading and +y is the right hand side.
+        # +x is the heading and +y is the left hand side.
         dir_vec = checkpoint - ego_vehicle.position  # get the vector from center of vehicle to checkpoint
         dir_norm = norm(dir_vec[0], dir_vec[1])
         if dir_norm > cls.NAVI_POINT_DIST:  # if the checkpoint is too far then crop the direction vector
@@ -181,7 +181,7 @@ class TrajectoryNavigation(BaseNavigation):
         # Dim 1: the relative position of the checkpoint in the target vehicle's heading direction.
         navi_information.append(clip((ckpt_in_heading / cls.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
-        # Dim 2: the relative position of the checkpoint in the target vehicle's right hand side direction.
+        # Dim 2: the relative position of the checkpoint in the target vehicle's left hand side direction.
         navi_information.append(clip((ckpt_in_rhs / cls.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         return navi_information

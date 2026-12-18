@@ -8,9 +8,12 @@ from metadrive.component.pgblock.first_block import FirstPGBlock
 from metadrive.component.road_network import Road
 from metadrive.component.road_network.node_road_network import NodeRoadNetwork
 from metadrive.component.navigation_module.base_navigation import BaseNavigation
+from metadrive.engine.logger import get_logger
 from metadrive.utils import clip, norm, get_np_random
 from metadrive.utils.math import panda_vector
 from metadrive.utils.pg.utils import ray_localization
+
+logger = get_logger()
 
 
 class NodeNetworkNavigation(BaseNavigation):
@@ -107,6 +110,13 @@ class NodeNetworkNavigation(BaseNavigation):
         self._target_checkpoints_index = [0, 1]
         # update routing info
         if len(self.checkpoints) <= 2:
+            graph = self.map.road_network.graph
+            nodes = set(graph.keys()).union(*[set(end_nodes.keys()) for end_nodes in graph.values()])
+            if isinstance(destination, str) and destination not in nodes:
+                logger.warning(
+                    "The destination {} is not a node of the road network. "
+                    "The route will end at the end of the current road.".format(destination)
+                )
             self.checkpoints = [current_lane_index[0], current_lane_index[1]]
             self._target_checkpoints_index = [0, 0]
         assert len(self.checkpoints
@@ -299,7 +309,7 @@ class NodeNetworkNavigation(BaseNavigation):
         """
         navi_information = []
         # Project the checkpoint position into the target vehicle's coordination, where
-        # +x is the heading and +y is the right hand side.
+        # +x is the heading and +y is the left hand side.
         later_middle = (float(self.get_current_lane_num()) / 2 - 0.5) * self.get_current_lane_width()
         check_point = ref_lane.position(ref_lane.length, later_middle)
         dir_vec = check_point - ego_vehicle.position  # get the vector from center of vehicle to checkpoint
@@ -313,7 +323,7 @@ class NodeNetworkNavigation(BaseNavigation):
         # Dim 1: the relative position of the checkpoint in the target vehicle's heading direction.
         navi_information.append(clip((ckpt_in_heading / self.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
-        # Dim 2: the relative position of the checkpoint in the target vehicle's right hand side direction.
+        # Dim 2: the relative position of the checkpoint in the target vehicle's left hand side direction.
         navi_information.append(clip((ckpt_in_rhs / self.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         if lanes_id == 0:
