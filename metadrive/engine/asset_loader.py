@@ -10,7 +10,8 @@ from metadrive.version import VERSION
 
 class AssetLoader:
     """
-    Load model for each element when Online/Offline render is needed. It will load all assets in initialization.
+    Keep the Panda3D loader and the path of the assets folder. Nothing is loaded when the loader is initialized.
+    A model or a texture is loaded when some code asks for it. Without rendering there is no loader.
     """
     logger = get_logger()
     loader = None

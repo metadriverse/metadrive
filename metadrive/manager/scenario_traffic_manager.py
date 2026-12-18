@@ -24,7 +24,9 @@ logger = get_logger()
 
 
 class ScenarioTrafficManager(BaseManager):
-    STATIC_THRESHOLD = 3  # m, static if moving distance < 5
+    # In meters. A vehicle is static if the standard deviations of its valid x positions and of its valid y positions
+    # are both at most this value. Otherwise it is moving.
+    STATIC_THRESHOLD = 3
     IDM_ACT_BATCH_SIZE = 5
 
     # project cars to ego vehicle coordinates, only vehicles behind ego car and in a certain region can get IDM policy
@@ -318,7 +320,7 @@ class ScenarioTrafficManager(BaseManager):
         policy.act()
 
     def spawn_static_object(self, cls, scenario_id, track):
-        # some
+        # An object with fewer than MIN_VALID_FRAME_LEN valid frames is treated as noise and is never spawned.
         if scenario_id not in self._noise_object_id and scenario_id not in self._non_noise_object_id:
             valid_length = np.sum(track["state"]["valid"])
             set_to_add = self._noise_object_id if valid_length < self.MIN_VALID_FRAME_LEN else self._non_noise_object_id

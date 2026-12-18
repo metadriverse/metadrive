@@ -18,16 +18,19 @@ BlockVehicles = namedtuple("block_vehicles", "trigger_road vehicles")
 
 
 class TrafficMode:
-    # Traffic vehicles will be spawned once
+    # In every mode a traffic vehicle is removed when it is no longer on a lane.
+
+    # All traffic vehicles are created at reset and drive from the first step. A removed vehicle is not replaced.
     Basic = "basic"
 
-    # Traffic vehicles will be respawned, once they arrive at the destinations
+    # As Basic, and each removed vehicle is replaced by a new vehicle on a random respawn lane.
     Respawn = "respawn"
 
-    # Traffic vehicles will be triggered only once, and will be triggered when agent comes close
+    # The vehicles are created at reset, block by block, and wait without being driven. The vehicles of a block start
+    # to drive when an agent reaches the road that leads into this block. A removed vehicle is not replaced.
     Trigger = "trigger"
 
-    # Hybrid, some vehicles are triggered once on map and disappear when arriving at destination, others exist all time
+    # As Trigger, and each removed vehicle is replaced by a new vehicle on a random respawn lane, as in Respawn.
     Hybrid = "hybrid"
 
 
@@ -54,7 +57,7 @@ class PGTrafficManager(BaseManager):
     def reset(self):
         """
         Generate traffic on map, according to the mode and density
-        :return: List of Traffic vehicles
+        :return: None
         """
         map = self.current_map
         logging.debug("load scene {}".format("Use random traffic" if self.random_traffic else ""))
@@ -137,8 +140,10 @@ class PGTrafficManager(BaseManager):
 
     def get_vehicle_num(self):
         """
-        Get the vehicles on road
-        :return:
+        In Basic and Respawn mode: the number of traffic vehicles that are driving.
+        In Trigger and Hybrid mode: the number of traffic vehicles that are created but not triggered yet. The
+        vehicles that are already driving are not counted.
+        :return: int
         """
         if self.mode in {TrafficMode.Basic, TrafficMode.Respawn}:
             return len(self._traffic_vehicles)
@@ -146,8 +151,10 @@ class PGTrafficManager(BaseManager):
 
     def get_global_states(self) -> Dict:
         """
-        Return all traffic vehicles' states
-        :return: States of all vehicles
+        Return the states of all traffic vehicles, driving or waiting, and of all agent vehicles, active or dying.
+        :return: a dict with four entries: the states of the traffic vehicles keyed by object name, the states of
+        the agent vehicles keyed by object name, the map from object name to agent id, and the map from agent id to
+        object name
         """
         states = dict()
         traffic_states = dict()
@@ -175,8 +182,9 @@ class PGTrafficManager(BaseManager):
 
     def get_global_init_states(self) -> Dict:
         """
-        Special handling for first states of traffic vehicles
-        :return: States of all vehicles
+        Return the state of every traffic vehicle, driving or waiting. Each state also holds the object name under
+        the key "index" and the class name under the key "type".
+        :return: a dict from object name to state. It is empty when there is no traffic vehicle
         """
         vehicles = dict()
         for vehicle in self._traffic_vehicles:
@@ -226,7 +234,8 @@ class PGTrafficManager(BaseManager):
 
     def _create_trigger_vehicles(self, map: BaseMap, traffic_density: float) -> None:
         """
-        Trigger mode, vehicles will be triggered only once, and disappear when arriving destination
+        Create the vehicles of every block except the first one. The names of the vehicles of one block are
+        stored together with the trigger road of this block in self.block_triggered_vehicles.
         :param map: Map
         :param traffic_density: it can be adjusted each episode
         :return: None

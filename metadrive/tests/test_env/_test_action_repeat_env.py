@@ -1,3 +1,5 @@
+# pytest does not collect this file, because its name does not start with `test_`.
+# The import below fails, because the metadrive package has no ActionRepeat.
 from metadrive import ActionRepeat
 from metadrive.constants import TerminationState
 

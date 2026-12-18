@@ -30,9 +30,10 @@ def _clear_if_necessary(obj, depth=0):
 
 class DataBuffer:
     """
-    This class builds a cache for data (mainly for Waymo data).
-    You can store map / traffic tracks in it.
-    The maximum size of the buffer is determined by store_data_buffer_size
+    A cache that maps a key to a stored item, for example a map or the traffic tracks of a scenario.
+    Before a new item is stored, the oldest items are removed while the buffer holds store_data_buffer_size items
+    or more. Only dict items are removed. The removal stops at the first item that is not a dict, so the buffer
+    can then hold more than store_data_buffer_size items.
     """
     def __init__(self, store_data_buffer_size=None):
 

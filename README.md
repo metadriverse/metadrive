@@ -1,6 +1,6 @@
 <br>
 
-![](documentation/source/figs/logo-horizon.png)
+![](https://raw.githubusercontent.com/metadriverse/metadrive/main/documentation/source/figs/logo-horizon.png)
 
 <br>
 
@@ -32,20 +32,20 @@
 
 <br>
 
-English | [中文](README_zh.md)
+English | [中文](https://github.com/metadriverse/metadrive/blob/main/README_zh.md)
 
 MetaDrive is a driving simulator for research on reinforcement learning (RL) and autonomous driving.
 You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
 - **Compositional**: MetaDrive builds an unlimited number of driving scenarios from road blocks. A scenario is one road map plus the traffic on it. It can also replay real driving recordings from the nuScenes and Waymo datasets. Single-agent, safety and multi-agent environments are built in.
-- **Lightweight**: three commands install it on Linux, Windows or macOS. With graphics turned off, it runs about 800 to 1,500 simulation steps per second on a desktop CPU.
+- **Lightweight**: three commands install it on Linux, Windows or macOS. With graphics turned off, it runs about 800 to 1,500 simulation steps per second on a desktop CPU. This number counts only the time spent in `env.step`. It leaves out the time that `env.reset` needs to load a new scenario.
 - **Realistic**: a physics engine moves every vehicle and detects collisions. Sensors include Lidar and color, depth and semantic cameras. MetaDrive can also draw a 2D top-down view, a simple picture of the road from above.
 
-![Road blocks and maps generated from them](documentation/source/figs/blocks_and_big_case_page.jpg)
+![Road blocks and maps generated from them](https://raw.githubusercontent.com/metadriverse/metadrive/main/documentation/source/figs/blocks_and_big_case_page.jpg)
 
 *Top row: the road blocks that MetaDrive joins to make a map. Below: maps generated from 5, 7 and 20 blocks.*
 
-![Safety and multi-agent environments](documentation/source/figs/metadrive-envs.jpg)
+![Safety and multi-agent environments](https://raw.githubusercontent.com/metadriverse/metadrive/main/documentation/source/figs/metadrive-envs.jpg)
 
 *Left: safety environments, with obstacles on the road. Right: multi-agent environments, where each car is driven by its own program.*
 
@@ -65,11 +65,11 @@ Stay in the `metadrive` folder that `git clone` created. We call it the cloned f
 python -m metadrive.examples.profile_metadrive
 ```
 
-The first run downloads about 130 MB of 3D models and sample maps. The script then prints one line for every 100 simulation steps. The last line shows the average FPS, which here means simulation steps per second. Several hundred or more is normal. This check opens no window, so it also works on a server.
+The first run downloads about 130 MB of 3D models and sample maps. The script then prints one line for every 100 simulation steps. The last line shows the average FPS. Here FPS means simulation steps per second, and it counts only the time spent in `env.step`. Several hundred or more is normal. This check opens no window, so it also works on a server.
 
 Two warnings:
 
-- **Do not use `pip install metadrive-simulator`.** That package on PyPI is older than this repository.
+- **Do not use `pip install metadrive-simulator`.** The newest release on PyPI is 0.4.3 from December 2024. It is older than this repository.
 - **Run commands and save your scripts inside the cloned folder, or in an unrelated folder.** Do not run commands or save scripts in the folder that contains the cloned folder. Python then mistakes the cloned folder for the package and fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
 
 The [installation page](https://metadrive-simulator.readthedocs.io/en/latest/install.html) covers servers and other machines without a display. If something fails, see [Troubleshooting](https://metadrive-simulator.readthedocs.io/en/latest/troubleshooting.html).
@@ -84,13 +84,13 @@ The four examples below open a 3D window. They need a machine with a display and
 python -m metadrive.examples.drive_in_single_agent_env
 ```
 
-**Drive in a safety scenario.** The road has obstacles such as traffic cones and stopped cars. Each collision adds to a number called the cost, and so does leaving the road. The window shows the total cost.
+**Drive in a safety scenario.** The road has obstacles such as traffic cones and stopped cars. While the car touches an obstacle, a number called the cost grows by 1 at every step. Leaving the road also adds 1. The window shows the total cost.
 
 ```bash
 python -m metadrive.examples.drive_in_safe_metadrive_env
 ```
 
-**Watch many cars at once.** Each car is controlled separately. This is called a multi-agent scenario.
+**Drive among many cars.** This is a multi-agent scenario, where every car can be controlled separately. In this example the camera follows one car, and you drive it with `W`, `A`, `S`, `D`. A built-in driving rule controls all the other cars. Press `Q` to switch to another car.
 
 ```bash
 python -m metadrive.examples.drive_in_multi_agent_env --env roundabout
@@ -138,7 +138,7 @@ To train a driving agent, see [Training](https://metadrive-simulator.readthedocs
 
 The full documentation is at https://metadrive-simulator.readthedocs.io.
 
-Most pages are Jupyter notebooks, which mix text with runnable code. Each notebook page has an "Open in Colab" button that runs the page in your browser. The notebook files are in [documentation/source](https://github.com/metadriverse/metadrive/tree/main/documentation/source).
+Most pages are Jupyter notebooks, which mix text with runnable code. Each notebook page has an "Open in Colab" button that opens the page in Colab. Colab does not have MetaDrive installed. Before you run a page there, add a cell at the top with the line `%pip install git+https://github.com/metadriverse/metadrive.git` and run it. The notebook files are in [documentation/source](https://github.com/metadriverse/metadrive/tree/main/documentation/source).
 
 ## 📎 Citation
 

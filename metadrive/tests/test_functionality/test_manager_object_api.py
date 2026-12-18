@@ -53,6 +53,15 @@ def test_manager_clear_objects_function_filter():
         env.step([0, 0])
         env.reset(seed=0)
         assert len(env.engine.traffic_manager.spawned_objects) == len(traffic_ids)
+
+        # An object that was removed through the engine is skipped, although the manager still lists it.
+        manager = env.engine.traffic_manager
+        traffic_ids = list(manager.spawned_objects.keys())
+        env.engine.clear_objects(traffic_ids[:1])
+        cleared = manager.clear_objects(lambda obj: isinstance(obj, BaseVehicle))
+        assert set(cleared) == set(traffic_ids[1:])
+        # Tell the manager about the object removed through the engine, so that the environment can close.
+        manager.spawned_objects.pop(traffic_ids[0])
     finally:
         env.close()
 

@@ -42,6 +42,7 @@ def draw_map(map_features, show=False):
     for key, value in map_features.items():
         if MetaDriveType.is_lane(value.get("type", None)):
             plt.scatter([x[0] for x in value["polyline"]], [y[1] for y in value["polyline"]], s=0.1)
+        # No type string in MetaDriveType equals "road_edge", so this branch is not taken for MetaDrive map features.
         elif value.get("type", None) == "road_edge":
             plt.scatter([x[0] for x in value["polyline"]], [y[1] for y in value["polyline"]], s=0.1, c=(0, 0, 0))
         # elif value.get("type", None) == "road_line":
@@ -79,7 +80,7 @@ def _convert_type_to_string(nested):
 
 def find_light_manager_name(manager_info):
     """
-    Find the light_manager in real data manager
+    Return the first name in manager_info that contains "LightManager", or None if there is none.
     """
     for manager_name in manager_info:
         if "LightManager" in manager_name:
@@ -89,7 +90,8 @@ def find_light_manager_name(manager_info):
 
 def find_traffic_manager_name(manager_info):
     """
-    Find the traffic_manager in real data manager
+    Return the first name in manager_info that contains "TrafficManager" and is not "PGTrafficManager", or None if
+    there is none.
     """
     for manager_name in manager_info:
         if "TrafficManager" in manager_name and manager_name != "PGTrafficManager":
@@ -117,7 +119,10 @@ def convert_recorded_scenario_exported(record_episode, scenario_log_interval=0.1
 
     Args:
         record_episode: the internal data structure from MetaDrive run.
-        scenario_log_interval: the time interval for one step.
+        scenario_log_interval: the time interval for one step. Only 0.1 is accepted: any other value raises
+            ValueError. The time stamps of the exported scenario are 0.1 * i for step i, whatever
+            physics_world_step_size and decision_repeat the recorded environment used. They are right for the
+            default settings, where one environment step takes 0.02 * 5 = 0.1 seconds.
         to_dict: whether to return a python dict or a ScenarioDescription object.
 
     Returns:
@@ -355,7 +360,8 @@ def read_scenario_data(file_path, centralize=False):
     """Read a scenario pkl file and return the Scenario Description instance.
 
     Args:
-        file_path: the path to a scenario file (usually ends with `.pkl`).
+        file_path: the path to a scenario file. Its base name must be sd_<anything>.pkl or <digits>.pkl, otherwise
+            an AssertionError is raised.
         centralize: whether to centralize all elements to the ego car's initial position
 
     Returns:
@@ -375,9 +381,10 @@ def read_dataset_summary(file_folder, check_file_existence=True):
     """
     Read the `dataset_summary.pkl` and return the metadata of each scenario in this dataset.
 
-    This function supports two methods to load pickle files. The first is the old method where we store pickle files in
-    0.pkl, 1.pkl, .... The second is the new method which use a summary file to record important metadata of
-    each scenario.
+    This function supports two kinds of dataset folder. The first has a summary file, which records the metadata of
+    each scenario. The second has no summary file. Then every file in the folder whose name looks like a scenario
+    file is taken, with an empty metadata dict. The files are listed with os.listdir(), which does not sort them,
+    so the order of the scenarios is not defined.
 
     Args:
         file_folder: the path to the root folder of your dataset.
@@ -385,9 +392,10 @@ def read_dataset_summary(file_folder, check_file_existence=True):
 
     Returns:
         A tuple of three elements:
-        1) the summary dict mapping from scenario ID to its metadata,
-        2) the list of all scenarios IDs, and
-        3) a dict mapping from scenario IDs to the folder that hosts their files.
+        1) the summary dict mapping from the file name of each scenario to its metadata,
+        2) the list of the file names of all scenarios, and
+        3) a dict mapping from the file name of each scenario to the folder that hosts the file, relative to
+           file_folder.
     """
     file_folder = pathlib.Path(file_folder)
     summary_file = file_folder / SD.DATASET.SUMMARY_FILE

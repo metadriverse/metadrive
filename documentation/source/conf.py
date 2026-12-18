@@ -21,8 +21,15 @@ project = 'MetaDrive'
 copyright = 'MetaDriverse'
 author = 'MetaDriverse'
 
-# The full version, including alpha/beta/rc tags
-release = '0.1.1'
+# The full version, including alpha/beta/rc tags. It is read from metadrive/version.py as text,
+# so that building the documentation does not need to import MetaDrive.
+import os
+import re
+
+_version_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "metadrive", "version.py")
+with open(_version_file, "r") as _f:
+    release = re.search(r'VERSION\s*=\s*["\']([^"\']+)["\']', _f.read()).group(1)
+version = release
 
 # -- General configuration ---------------------------------------------------
 

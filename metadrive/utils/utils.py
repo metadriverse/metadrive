@@ -100,23 +100,32 @@ def is_win():
 
 
 def concat_step_infos(step_info_list):
-    """We only conduct simply shallow update here!"""
+    """
+    Merge the step infos in the list into one dict, in order. Nested dicts are merged key by key. Nothing is copied:
+    a nested dict taken from an earlier info is modified in place when a later info has the same key.
+    """
     old_dict = dict()
     for new_dict in step_info_list:
         old_dict = merge_dicts(old_dict, new_dict, allow_new_keys=True, without_copy=True)
     return old_dict
 
 
-# The following two functions is copied from ray/tune/utils/util.py, raise_error and pgconfig support is added by us!
+# The following two functions are adapted from ray/tune/utils/util.py.
 def merge_dicts(old_dict, new_dict, allow_new_keys=False, without_copy=False):
     """
+    Merge new_dict into old_dict. When a key holds a dict in both, the two dicts are merged key by key. In every
+    other case the value from new_dict replaces the old value. A nested Config object is not a dict, so it is
+    replaced as a whole.
+
     Args:
-        old_dict (dict, Config): Dict 1.
-        new_dict (dict, Config): Dict 2.
-        raise_error (bool): Whether to raise error if new key is found.
+        old_dict (dict): The dict to update.
+        new_dict (dict): The dict with the new values.
+        allow_new_keys (bool): If False, a key of new_dict that is not in old_dict raises Exception.
+        without_copy (bool): If False, old_dict is deep-copied first and stays unchanged. If True, old_dict itself is
+            modified and returned, unless it is empty: then a new dict is returned and old_dict stays empty.
 
     Returns:
-         dict: A new dict that is d1 and d2 deep merged.
+         dict: The merged dict.
     """
     old_dict = old_dict or dict()
     new_dict = new_dict or dict()
@@ -227,11 +236,11 @@ def dict_recursive_remove_array(d):
 
 def time_me(fn):
     """
-    Wrapper for testing the function time
+    Decorator that prints the wall time of each call of the function
     Args:
         fn: function
 
-    Returns: None
+    Returns: the wrapped function
 
     """
     def _wrapper(*args, **kwargs):
@@ -245,11 +254,11 @@ def time_me(fn):
 
 def time_me_with_prefix(prefix):
     """
-    Wrapper for testing the function time
+    Make a decorator that prints the wall time of each call of the function
     Args:
-        prefix: add a string to the function name itself
+        prefix: a string printed in front of the function name
 
-    Returns: None
+    Returns: the decorator
 
     """
     def decorator(fn):
@@ -280,16 +289,19 @@ def create_rectangle_from_midpoints(p1, p2, width, length_factor=1.0):
     length_factor (float, optional): The factor by which to scale the length of the rectangle. Default is 1.0.
 
     Returns:
-    numpy.ndarray: A 2D array containing four vertices of the rectangle, in the order
-                   [bottom_left, top_left, top_right, bottom_right].
+    numpy.ndarray: An array of shape (4, 2) with the four vertices of the rectangle. Looking from p1 to p2, the
+                   order is [right of p1, left of p1, left of p2, right of p2]. When p2 lies in the +x direction
+                   from p1, this is [bottom_left, top_left, top_right, bottom_right].
 
     Example:
-    p1 = [1, 1]
-    p2 = [4, 4]
+    p1 = [0, 0]
+    p2 = [2, 0]
     width = 2
-    length_factor = 1.5
-    create_rectangle_from_midpoints(p1, p2, width, length_factor)
-    array([[ some array ]])
+    create_rectangle_from_midpoints(p1, p2, width)
+    array([[ 0., -1.],
+           [ 0.,  1.],
+           [ 2.,  1.],
+           [ 2., -1.]])
     """
     # Calculate the vector from point 1 to point 2 and its length
     v = np.array(p2) - np.array(p1)
@@ -332,21 +344,17 @@ def draw_polygon(polygon):
     """
     import matplotlib.pyplot as plt
 
-    # Create the rectangle
     rectangle_points = np.array(polygon)
     # Extract the points for easier plotting
     x_rect, y_rect = rectangle_points.T
 
-    # Extract the original midpoints
-
-    # Plot the rectangle
+    # Plot the outline of the polygon
     plt.figure(figsize=(8, 8))
     plt.plot(*zip(*np.append(rectangle_points, [rectangle_points[0]], axis=0)), marker='o', label='Rectangle Vertices')
     plt.fill(
         *zip(*np.append(rectangle_points, [rectangle_points[0]], axis=0)), alpha=0.3
-    )  # Fill the rectangle with light opacity
+    )  # Fill the polygon with light opacity
 
-    # Plot the original midpoints
     # plt.scatter(x_mid, y_mid, color='red', zorder=5, label='Midpoints')
 
     # Set equal scaling and labels

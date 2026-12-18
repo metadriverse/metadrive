@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 """
-This script demonstrates how to use the environment where traffic and road map are loaded from Waymo dataset.
+This script replays real scenarios, where traffic and road map are loaded from a dataset, and draws the objects as
+bounding boxes. It loads the nuScenes scenarios by default and the Waymo scenarios with --waymo.
 """
 import argparse
 import random

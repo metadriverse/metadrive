@@ -39,7 +39,7 @@ class Interface:
             "debug_physics_world"] and base_engine.global_config["show_interface"]
         if base_engine.mode == RENDER_MODE_NONE:
             assert self.need_interface is False, \
-                "We should not using interface with extra cameras when in offscreen mode!"
+                "The interface can not be shown when rendering is off (render mode: none)."
         self._init_interface()
         self._is_showing_arrow = True  # store the state of navigation mark
 
@@ -101,7 +101,7 @@ class Interface:
 
     def undisplay(self):
         """
-        Remove the panels and the badge
+        Hide the sensor panels, the navigation arrow and the contact banner.
         """
         if self.need_interface:
             if self.right_panel:
@@ -115,7 +115,7 @@ class Interface:
 
     def display(self):
         """
-        Add the panels and the badge
+        Show the sensor panels, the navigation arrow and the contact banner.
         """
         if self.need_interface:
             if self.right_panel:

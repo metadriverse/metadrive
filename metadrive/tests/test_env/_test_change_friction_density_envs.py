@@ -1,3 +1,5 @@
+# pytest does not collect this file, because its name does not start with `test_`.
+# The two imports from metadrive.envs.generation_envs fail, because that package does not exist.
 import numpy as np
 
 from metadrive.envs.generation_envs.change_density_env import ChangeDensityEnv
@@ -22,7 +24,7 @@ def test_change_friction():
     _run(ChangeFrictionEnv(config={"num_scenarios": 100, "start_seed": 1000, "change_friction": False}))
 
 
-# SidePassEnv is tested in test_object_collision.py!
+# MetaDrive has no SidePassEnv, so this test is commented out.
 # def test_side_pass_env():
 #     _run(SidePassEnv({"agent_configs": {"default_agent": {"show_navi_mark": False}}}))
 

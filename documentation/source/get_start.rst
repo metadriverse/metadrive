@@ -37,7 +37,7 @@ A trained neural network is steering it. We call this *auto-drive*.
    * - ``Q``
      - Switch to the camera behind the car
    * - ``B``
-     - Switch to the camera above the map
+     - Switch to the camera above the map. In this view, ``W`` ``A`` ``S`` ``D`` move the camera and do not drive the car. Press ``Q`` to go back.
    * - ``H``
      - Show the list of keys
    * - ``Esc``
@@ -143,8 +143,10 @@ The default reward encourages the car to move forward quickly and safely.
 
 * At each step, the car earns 1 point for each meter it moves forward along its lane.
 * At each step, it also earns up to 0.1 point for speed. Driving at top speed earns the full 0.1.
-* When an episode is terminated, its last step does not earn the two rewards above. It earns one fixed value instead:
-  +10 for reaching the destination, -5 for leaving the road, and -5 for hitting a vehicle or an object.
+* On a step where the car is at the destination, off the road, or touching a vehicle or an object, it does not earn the two rewards above.
+  It earns one fixed value instead: +10 at the destination, -5 off the road, and -5 when it touches a vehicle or an object.
+* In ``MetaDriveEnv`` each of these three cases also ends the episode, so the fixed value is the reward of the last step.
+  In an environment where a crash does not end the episode, such as ``SafeMetaDriveEnv``, every step on which the car touches a vehicle or an object earns -5.
 * When the episode is truncated by the step limit, the last step is scored like any other step.
 
 You can change each number with a setting, for example ``success_reward`` and ``out_of_road_penalty``.
@@ -159,6 +161,8 @@ How an episode ends
 * The car reaches the destination.
 * The car leaves the road. Crossing a solid lane line counts as leaving the road.
 * The car hits another vehicle, an object such as a traffic cone, a building, or a person.
+
+Hitting a building or a person ends the episode, but it does not change the reward or the cost of that step.
 
 ``truncated`` becomes ``True`` when the episode reaches the step limit.
 The limit is 1,000 steps, which is 100 seconds of driving. The setting ``horizon`` changes it.
@@ -182,7 +186,7 @@ The ``info`` dictionary tells you which case happened. These are the entries use
    * - ``info["max_step"]``
      - ``True`` if the episode reached the step limit
    * - ``info["cost"]``
-     - 1 if the car crashed or left the road in this step, otherwise 0. Safe RL is a family of training methods that try to keep this number low.
+     - 1 on every step where the car is off the road or touches a vehicle or an object, otherwise 0. Safe RL is a family of training methods that try to keep this number low.
    * - ``info["velocity"]``
      - The speed of the car in meters per second
    * - ``info["route_completion"]``
@@ -327,7 +331,7 @@ Their settings, observation size and reward differ. `Environments <rl_environmen
    * - ``MetaDriveEnv``
      - One car on generated maps. Use it to test how well an agent handles new roads.
    * - ``SafeMetaDriveEnv``
-     - Generated maps with obstacles on the road. A crash adds a cost and does not end the episode. Use it for Safe RL.
+     - Generated maps with obstacles on the road. Hitting a vehicle or an object does not end the episode. Every step on which the car touches a vehicle or an object adds 1 to the cost. Use it for Safe RL.
    * - ``MultiAgentRoundaboutEnv`` and five similar environments
      - Many cars, each one controlled separately. Actions, observations and rewards are dictionaries with one entry per car.
    * - ``ScenarioEnv``

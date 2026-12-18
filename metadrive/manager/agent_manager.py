@@ -18,14 +18,15 @@ class VehicleAgentManager(BaseAgentManager):
     agent name: Agent name that exists in the environment, like default_agent, agent0, agent1, ....
     object name: The unique name for each object, typically be random string.
     """
-    INITIALIZED = False  # when vehicles instances are created, it will be set to True
+    INITIALIZED = False  # set to True in the first before_reset(), where BaseManager.__init__() is called
 
     def __init__(self, init_observations):
         """
-        The real init is happened in self.init(), in which super().__init__() will be called
+        The agent manager is created before the engine exists, so BaseManager.__init__() can not be called here.
+        It is called in the first before_reset().
         """
         super(VehicleAgentManager, self).__init__(init_observations)
-        # For multi-agent env, None values is updated in init()
+        # These three values are read from the global config in reset()
         self._allow_respawn = None
         self._delay_done = None
         self._infinite_agents = None
@@ -93,7 +94,7 @@ class VehicleAgentManager(BaseAgentManager):
 
     def reset(self):
         """
-        Agent manager is really initialized after the BaseVehicle Instances are created
+        Read the respawn settings from the global config, then create the agent vehicles of this episode.
         """
         self.random_spawn_lane_in_single_agent()
         config = self.engine.global_config
@@ -128,7 +129,7 @@ class VehicleAgentManager(BaseAgentManager):
             if (not ignore_delay_done) and (self._delay_done > 0):
                 self._put_to_dying_queue(v)
             else:
-                # move to invisible place
+                # clear the vehicle now, without waiting for delay_done steps
                 self._remove_vehicle(v)
             self._agents_finished_this_frame[agent_name] = v.name
             self._check()
@@ -137,7 +138,8 @@ class VehicleAgentManager(BaseAgentManager):
         if self._debug:
             current_keys = sorted(list(self._active_objects.keys()) + list(self._dying_objects.keys()))
             exist_keys = sorted(list(self._object_to_agent.keys()))
-            assert current_keys == exist_keys, "You should confirm_respawn() after request for propose_new_vehicle()!"
+            assert current_keys == exist_keys, \
+                "The object-to-agent map does not match the active and dying objects of the agent manager!"
 
     def propose_new_vehicle(self):
         # Create a new vehicle.
@@ -147,8 +149,8 @@ class VehicleAgentManager(BaseAgentManager):
         new_v_name = vehicle.name
         self._agent_to_object[agent_name] = new_v_name
         self._object_to_agent[new_v_name] = agent_name
-        # TODO: this may cause error? Sharing observation
-        # logger.warning("Test MARL new agent observation to avoid bug!")
+        # A respawned agent always uses the config and the observation instance of agent0. So agent0 and all
+        # respawned agents share one observation instance, which is reset here for the new vehicle.
         self.observations[new_v_name] = self._init_observations["agent0"]
         self.observations[new_v_name].reset(vehicle)
         self.observation_spaces[new_v_name] = self._init_observation_spaces["agent0"]
@@ -263,7 +265,6 @@ class VehicleAgentManager(BaseAgentManager):
                 return None
 
     def destroy(self):
-        # when new agent joins in the game, we only change this two maps.
         super(VehicleAgentManager, self).destroy()
         self._dying_objects = {}
         self.next_agent_count = 0

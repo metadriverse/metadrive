@@ -11,7 +11,7 @@ Most readers need only Requirements, Install MetaDrive and Check the installatio
 Requirements
 ############
 
-* **Python 3.10 to 3.12.** Our automated tests run on 3.10 and 3.12. Python 3.9 may still work, but it is no longer tested.
+* **Python 3.10 to 3.12.** Our automated tests run on 3.10 and 3.12. Other versions are not tested.
 * **Linux, Windows or macOS.**
 * **git**, to download the source code.
 * **About 1 GB of free disk space.**
@@ -44,7 +44,7 @@ Then run these three commands::
 
 The first command creates a folder named ``metadrive``. This documentation calls it the *cloned folder*.
 
-.. note:: Do not use ``pip install metadrive-simulator``. That package on PyPI is rarely updated,
+.. note:: Do not use ``pip install metadrive-simulator``. The newest release on PyPI is 0.4.3 from December 2024,
   so it gives you older code. Many problems that users report are already fixed on GitHub.
 
 
@@ -62,6 +62,9 @@ Every 100 steps it prints a line like this::
     Finish 100/10000 simulation steps. Time elapse: 0.2588. Average FPS: 808.1542, Average number of vehicles: 4.0000
 
 The last line reports the total time and the average FPS. Here FPS means simulation steps per second.
+It counts only the time spent in ``env.step``. The time that ``env.reset`` needs to load a new scenario is left out.
+At 808 FPS, 100 steps take about 0.12 seconds. ``Time elapse`` in the line above shows 0.26 seconds, because it also includes the resets.
+A training run also pays for the resets, so it is slower than this number.
 A value of several hundred or more is normal.
 If you see these lines, MetaDrive is installed correctly. If you do not, see :ref:`troubleshooting`.
 
@@ -128,8 +131,21 @@ With graphics off, the observation is a vector of numbers. You can train RL agen
 The 2D top-down view draws the road and the cars from above. :ref:`getting_start` shows how to save it as a GIF.
 
 Camera sensors need OpenGL. OpenGL is the standard interface that programs use to draw 3D graphics.
-In practice, the machine needs a GPU, and the GPU's driver must be installed.
-Without a GPU, you can start a virtual display. The CPU then draws the images, so it is slow. :ref:`troubleshooting` shows how to start one.
+
+Drawing camera images on a machine without a display is called *headless rendering*.
+There are two ways to do it, and their speed is very different.
+
+* **With a GPU.** The GPU draws the images. This is the fast way.
+  On a machine with an NVIDIA GPU, run ``nvidia-smi`` to check that the driver is installed.
+* **Without a GPU.** Start a virtual display such as Xvfb. :ref:`troubleshooting` shows how to start one.
+  A virtual display cannot use a GPU, so the CPU draws every image. This is slow.
+  Use it to check that your code runs, not to train.
+
+When a camera sensor or the 3D window starts, MetaDrive prints a line that contains ``Graphics driver:``.
+The line shows the name of the graphics driver. If that name contains ``llvmpipe``, ``softpipe``, ``swrast`` or ``software``, the CPU is drawing.
+MetaDrive then also prints a warning that contains ``MetaDrive is rendering on the CPU``.
+With a virtual display this warning is expected. To get fast images, use a machine with a GPU and its driver.
+
 To check whether camera sensors work on your machine, run::
 
     python -m metadrive.examples.verify_headless_installation
@@ -178,7 +194,8 @@ Reading camera images becomes several times faster, and in some setups more than
 `Issue 306 <https://github.com/metadriverse/metadrive/issues/306>`_ has the measurements.
 
 This setting helps only if your own training code reads the image on the GPU.
-Libraries that convert observations to NumPy arrays, such as stable-baselines3, gain nothing from it.
+The image in the observation is then a CuPy array, not a NumPy array.
+Libraries that expect NumPy observations, such as stable-baselines3, need extra code to use it.
 
 Requirements:
 
@@ -210,6 +227,7 @@ To use the setting in your own code, add ``image_on_cuda=True`` next to ``image_
 when you create the environment. `Observation <obs.html>`_ explains image observations.
 
 On a server, you can also test this setting with ``python -m metadrive.examples.verify_headless_installation --cuda``.
+With ``--cuda``, the names of the saved images end with ``_cuda``, for example ``main_camera_from_observation_cuda.png``.
 
 .. note:: On Windows, the package ``PyOpenGL-accelerate`` sometimes fails to compile during the first step.
-  Users have reported that an older Python version avoids the problem. Try 3.10, the oldest version we test.
+  Users have reported that an older Python version avoids the problem. The maintainers have not verified this.
