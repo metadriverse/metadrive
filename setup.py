@@ -1,9 +1,8 @@
-# Please don't change the order of following packages!
 import os
 import sys
 from os import path
 
-from setuptools import setup, find_namespace_packages  # This should be place at top!
+from setuptools import setup, find_namespace_packages
 
 ROOT_DIR = os.path.dirname(__file__)
 
@@ -101,18 +100,33 @@ setup(
 """
 How to publish to PyPI and GitHub Release?
 
-The release is built and published by the GitHub workflow .github/workflows/release.yml. Do not build wheels by hand.
+The release is built and published by the GitHub workflow .github/workflows/release.yml. Do not build and upload by
+hand: the workflow also checks the content of the wheel, and it produces the assets.zip that the new version downloads.
 
 1. Create a branch called releases/x.y.z from main and change VERSION in metadrive/version.py to x.y.z.
    Open a pull request to main. Its tests fail until step 3 finishes, because the assets of x.y.z do not exist yet.
 
 2. Run the workflow "release" on that branch with "publish" checked.
-   It builds the wheel and assets.zip in a clean checkout, checks them, and creates a draft GitHub release.
+   The workflow does not check the branch name. It publishes the VERSION of the branch it runs on.
+   It stops if PyPI already has this version, or if a published GitHub release called MetaDrive-x.y.z exists.
+   It builds the wheel and the source distribution from the checkout and prepares assets.zip as described below.
+   It checks the file list of the wheel, installs the wheel on Python 3.10 and 3.12, and drives a short time with it.
+   Then it creates a draft GitHub release with the tag MetaDrive-x.y.z and attaches the three files.
 
-3. Approve the "pypi" environment in the workflow run. The workflow uploads to PyPI and then publishes the GitHub release.
+3. The job "publish_pypi" uses the GitHub environment "pypi". If that environment has required reviewers, approve it
+   in the workflow run. The workflow uploads the wheel and the source distribution to PyPI and then publishes the
+   GitHub release as the latest release.
+   Two settings outside this repository are needed. The environment "pypi" needs required reviewers; without them
+   the upload starts without an approval. The PyPI project needs a trusted publisher for this workflow; without it
+   PyPI rejects the upload.
 
 4. Re-run the tests of the pull request and merge it.
+   The tag MetaDrive-x.y.z points to the head commit of the branch at the time of step 2. A squash merge puts a new
+   commit on main, so the tagged commit is not part of the history of main.
 
-The assets are not stored in git. The workflow takes assets.zip from the latest GitHub release and only rewrites
-assets/version.txt. To change the assets, upload a new assets.zip to a release first.
+The assets are not stored in git. The workflow downloads assets.zip from the GitHub release that is marked as latest.
+It checks that the zip holds exactly one top folder called assets, writes x.y.z into assets/version.txt, and zips the
+folder again. Nothing else in the assets changes, and the workflow has no input for a different assets.zip.
+MetaDrive x.y.z downloads the assets.zip that is attached to the release MetaDrive-x.y.z (metadrive/pull_asset.py).
+So replacing assets.zip on a published release also changes what that published version downloads.
 """

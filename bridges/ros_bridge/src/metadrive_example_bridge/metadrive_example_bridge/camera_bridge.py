@@ -22,7 +22,7 @@ class CameraPublisher(Node):
         self.socket = context.socket(zmq.PULL)
         self.socket.setsockopt(zmq.CONFLATE, 1)
         self.socket.set_hwm(5)
-        self.socket.connect("ipc:///tmp/rgb_camera")  # configured in gamerunner.py
+        self.socket.connect("ipc:///tmp/rgb_camera")  # bound in ros_socket_server.py
         self.timer = self.create_timer(timer_period, self.timer_callback)
         self.i = 0
 
@@ -34,7 +34,7 @@ class CameraPublisher(Node):
         # read the rest of the message as the image buffer
         image_buffer = image_buffer_msg[8:]
         image = np.frombuffer(image_buffer, dtype=np.uint8).reshape((H, W, 3))
-        image = image[:, :, :3]  # remove the alpha channel
+        image = image[:, :, :3]  # the image has 3 channels already, so this keeps all of them
         image = cv2.resize(image, (W, H))
         img_msg = CameraPublisher.cv_bridge.cv2_to_imgmsg(image)
         img_msg.header = self.get_msg_header()

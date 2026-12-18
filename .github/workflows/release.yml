@@ -1,8 +1,13 @@
 name: release
 
-# Builds the wheel, the source distribution and assets.zip in a clean checkout and checks them.
+# Builds the wheel and the source distribution from the checkout. Checks the metadata of both with twine, checks
+# the file list of the wheel, and drives a short time, without rendering, with the wheel installed.
+# assets.zip is not built from the checkout: it is the assets.zip of the latest GitHub release, with
+# assets/version.txt rewritten to the new version.
 # A pull request that touches the packaging files only runs the build and the checks.
 # To publish, run this workflow by hand on the branch releases/x.y.z with "publish" checked.
+# No step checks the branch name: a run with "publish" checked publishes the version found in
+# metadrive/version.py of the branch it runs on.
 
 on:
   pull_request:
@@ -197,7 +202,9 @@ jobs:
     needs: draft_release
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The environment asks a maintainer to approve, and PyPI only trusts uploads from this environment.
+    # This job relies on two settings that are not stored in this repository.
+    # The GitHub environment "pypi" needs required reviewers. Without them this job starts without an approval.
+    # The PyPI project needs a trusted publisher for this workflow. Without it PyPI rejects the upload.
     environment:
       name: pypi
       url: https://pypi.org/project/metadrive-simulator/

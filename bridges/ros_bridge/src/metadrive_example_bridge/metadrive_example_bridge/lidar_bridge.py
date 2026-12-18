@@ -31,7 +31,7 @@ class LidarPublisher(Node):
         self.socket = context.socket(zmq.PULL)
         self.socket.setsockopt(zmq.CONFLATE, 1)
         self.socket.set_hwm(5)
-        self.socket.connect("ipc:///tmp/lidar")  # configured in gamerunner.py
+        self.socket.connect("ipc:///tmp/lidar")  # bound in ros_socket_server.py
         self.timer = self.create_timer(timer_period, self.timer_callback)
         self.i = 0
 
@@ -55,10 +55,9 @@ class LidarPublisher(Node):
 
     def timer_callback(self):
         lidar_buffer_msg = self.socket.recv()
-        # read the first 32bit int as W
-        # second as H to handle different resolutions
+        # read the first 32bit int as the number of points
         length = struct.unpack('i', lidar_buffer_msg[:4])[0]
-        # read the rest of the message as the image buffer
+        # read the rest of the message as the points, 3 float32 values (x, y, z) per point
         lidar_buffer = lidar_buffer_msg[4:]
         lidar = np.frombuffer(lidar_buffer, dtype=np.float32)
         lidar = lidar.reshape(-1, 3)
