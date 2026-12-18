@@ -100,12 +100,8 @@ def _nan_speed(pg_env):
             pg_env.step([s, a])
 
 
-if __name__ == '__main__':
-    # pytest.main(["-sv", "test_ego_vehicle.py"])
-    test_base_vehicle()
-
-
 def test_overtake_stat():
+    """With overtake_stat on, the vehicle counts the route vehicles it has passed, using the lidar's objects."""
     from types import SimpleNamespace
     from unittest.mock import Mock
 
@@ -154,3 +150,8 @@ def test_overtake_stat():
     ego.position = np.array([0, 0])
     assert BaseVehicle._update_overtake_stat(ego) == {"overtake_vehicle_num": 0}
     assert not ego.back_vehicles
+
+
+if __name__ == '__main__':
+    # pytest.main(["-sv", "test_ego_vehicle.py"])
+    test_base_vehicle()
