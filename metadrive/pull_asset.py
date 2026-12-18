@@ -40,17 +40,16 @@ def _is_asset_version_file_ready():
 
 
 def wait_asset_lock():
+    """
+    Called when another process holds the asset lock. Log it and sleep for 10 seconds.
+    """
     logger = get_logger()
     logger.info(
         "Another instance of this program is already running. "
         "Wait for the asset pulling finished from another program..."
     )
-    if not _is_asset_version_file_ready():
-        import time
-        while not _is_asset_version_file_ready():
-            logger.info("Assets not pulled yet. Waiting for 10 seconds...")
-            time.sleep(10)
-    logger.info("Assets are now available.")
+    logger.info("Assets not pulled yet. Waiting for 10 seconds...")
+    time.sleep(10)
 
 
 def pull_asset(update):
@@ -71,43 +70,45 @@ def pull_asset(update):
         return
 
     lock = filelock.FileLock(lock_path, timeout=1)
+    waited = False
 
-    # Download the file
-    try:
-        with lock:
-            # Download assets
-            logger.info("Pull assets from {} to {}".format(ASSET_URL, zip_path))
-            extra_arg = [MyProgressBar()] if logger.level == logging.INFO else []
-            urllib.request.urlretrieve(ASSET_URL, zip_path, *extra_arg)
+    while True:
+        try:
+            with lock:
+                if waited and _is_asset_version_file_ready():
+                    # Another process pulled the assets while this process was waiting for the lock.
+                    logger.info("Assets are now available.")
+                    break
+                try:
+                    # Download assets
+                    logger.info("Pull assets from {} to {}".format(ASSET_URL, zip_path))
+                    extra_arg = [MyProgressBar()] if logger.level == logging.INFO else []
+                    urllib.request.urlretrieve(ASSET_URL, zip_path, *extra_arg)
 
-            # Prepare for extraction
-            if os.path.exists(assets_folder):
-                logger.info("Remove existing assets. Files: {}".format(os.listdir(assets_folder)))
-                shutil.rmtree(assets_folder, ignore_errors=True)
-            if os.path.exists(temp_assets_folder):
-                shutil.rmtree(temp_assets_folder, ignore_errors=True)
+                    # Prepare for extraction
+                    if os.path.exists(assets_folder):
+                        logger.info("Remove existing assets. Files: {}".format(os.listdir(assets_folder)))
+                        shutil.rmtree(assets_folder, ignore_errors=True)
+                    if os.path.exists(temp_assets_folder):
+                        shutil.rmtree(temp_assets_folder, ignore_errors=True)
 
-            # Extract to temporary directory
-            logger.info("Extracting assets.")
-            shutil.unpack_archive(filename=zip_path, extract_dir=temp_assets_folder)
-            shutil.move(str(temp_assets_folder / 'assets'), str(ROOT_DIR))
-
-    except Timeout:  # Timeout will be raised if the lock can not be acquired in 1s.
-        logger.info(
-            "Another instance of this program is already running. "
-            "Wait for the asset pulling finished from another program..."
-        )
-        wait_asset_lock()
-        logger.info("Assets are now available.")
-
-    finally:
-        # Cleanup
-        for path in [zip_path, lock_path, temp_assets_folder]:
-            if os.path.exists(path):
-                if os.path.isdir(path):
-                    shutil.rmtree(path, ignore_errors=True)
-                else:
-                    os.remove(path)
+                    # Extract to temporary directory
+                    logger.info("Extracting assets.")
+                    shutil.unpack_archive(filename=zip_path, extract_dir=temp_assets_folder)
+                    shutil.move(str(temp_assets_folder / 'assets'), str(ROOT_DIR))
+                finally:
+                    # Cleanup. Only the process that holds the lock removes these files.
+                    for path in [zip_path, temp_assets_folder]:
+                        if os.path.exists(path):
+                            if os.path.isdir(path):
+                                shutil.rmtree(path, ignore_errors=True)
+                            else:
+                                os.remove(path)
+            break
+        except Timeout:  # Timeout will be raised if the lock can not be acquired in 1s.
+            # The other process may fail. So wait, then try to take the lock again.
+            waited = True
+            wait_asset_lock()
 
     # Final check
     if not assets_folder.exists():
