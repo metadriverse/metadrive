@@ -32,6 +32,8 @@
 
 <br>
 
+English | [中文](README_zh.md)
+
 MetaDrive is a driving simulator for research on reinforcement learning (RL) and autonomous driving.
 You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
@@ -68,11 +70,11 @@ The first run downloads about 130 MB of 3D models and sample maps. The script th
 Two warnings:
 
 - **Do not use `pip install metadrive-simulator`.** That package on PyPI is older than this repository.
-- **Run commands and save your scripts inside the cloned folder, or in an unrelated folder.** Do not run them in the folder that contains the cloned folder. Python then mistakes the cloned folder for the package and fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
+- **Run commands and save your scripts inside the cloned folder, or in an unrelated folder.** Do not run commands or save scripts in the folder that contains the cloned folder. Python then mistakes the cloned folder for the package and fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
 
 The [installation page](https://metadrive-simulator.readthedocs.io/en/latest/install.html) covers servers and other machines without a display. If something fails, see [Troubleshooting](https://metadrive-simulator.readthedocs.io/en/latest/troubleshooting.html).
 
-## 🚕 Try it on a desktop
+## 🚕 Try it on a machine with a display
 
 The four examples below open a 3D window. They need a machine with a display and a GPU. On a server, skip to [Use it in your code](#-use-it-in-your-code).
 
@@ -94,7 +96,7 @@ python -m metadrive.examples.drive_in_safe_metadrive_env
 python -m metadrive.examples.drive_in_multi_agent_env --env roundabout
 ```
 
-`--env` chooses the road layout. It accepts `roundabout` (the default), `intersection`, `tollgate`, `bottleneck`, `parkinglot` and `pgma`. `pgma` is a map that MetaDrive generates from blocks. Add `--top_down` to see the 2D top-down view in place of the 3D window.
+`--env` chooses the road layout. It accepts `roundabout` (the default), `intersection`, `tollgate`, `bottleneck`, `parkinglot` and `pgma`. `pgma` is a map that MetaDrive generates from blocks. Add `--top_down` to see the 2D top-down view in place of the 3D window. The 2D top-down view also opens a window, so it still needs a display.
 
 **Drive in a real recording.** MetaDrive includes a few sample scenarios from nuScenes and Waymo.
 
@@ -127,7 +129,7 @@ To train a driving agent, see [Training](https://metadrive-simulator.readthedocs
 
 ## 🚧 Limits
 
-- Camera sensors and the 3D window need a GPU to run at a useful speed. Even then, they are much slower than the speed quoted above.
+- Camera sensors and the 3D window need a GPU to run at a useful speed. Even then, they are much slower than the 800 to 1,500 steps per second of the simulation with graphics turned off.
 - The graphics are simple. They are not photo-realistic.
 - One Python process can run one environment at a time. For parallel training, use one process per environment.
 - Only a few sample scenarios from nuScenes and Waymo are included. To load full datasets, use the separate tool [ScenarioNet](https://github.com/metadriverse/scenarionet).

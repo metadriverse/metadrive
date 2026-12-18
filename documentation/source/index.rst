@@ -41,6 +41,15 @@ Questions and suggestions are welcome in the `issue tracker <https://github.com/
    troubleshooting.rst
 
 .. toctree::
+   :maxdepth: 2
+   :hidden:
+   :caption: 中文文档
+
+   zh/install.rst
+   zh/get_start.rst
+   zh/troubleshooting.rst
+
+.. toctree::
    :hidden:
    :maxdepth: 2
    :caption: RL Training with MetaDrive
