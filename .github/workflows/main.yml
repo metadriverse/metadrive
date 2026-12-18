@@ -10,13 +10,19 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+# A new push to a pull request cancels the run of the previous push.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   code_style:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.12"]
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python 3.10 / 3.12
@@ -31,6 +37,7 @@ jobs:
   scenarionet_test:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Repository Dispatch
         uses: peter-evans/repository-dispatch@v1
@@ -42,10 +49,11 @@ jobs:
   docstring_coverage:
     if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.12"]
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python 3.10 / 3.12
@@ -81,6 +89,7 @@ jobs:
 
   test_functionality:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -97,18 +106,33 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_functionality
+          pytest -v -n 4 --dist loadfile tests/test_functionality
 
   test_environment:
+    name: test_environment (${{ matrix.tests.name }}, ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.12"]
+        # The last entry runs every file the others do not, so a new test file is picked up automatically.
+        tests:
+          - name: ma_roundabout_tollgate
+            args: tests/test_env/test_ma_roundabout_env.py tests/test_env/test_ma_tollgate.py
+          - name: ma_parking_intersection_bottleneck
+            args: tests/test_env/test_ma_parking_lot.py tests/test_env/test_ma_intersection.py tests/test_env/test_ma_bottleneck_env.py
+          - name: others
+            args: >-
+              tests/test_env
+              --ignore=tests/test_env/test_ma_roundabout_env.py
+              --ignore=tests/test_env/test_ma_tollgate.py
+              --ignore=tests/test_env/test_ma_parking_lot.py
+              --ignore=tests/test_env/test_ma_intersection.py
+              --ignore=tests/test_env/test_ma_bottleneck_env.py
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python 3.10 / 3.12
@@ -122,14 +146,14 @@ jobs:
           pip install gym
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_env
+          pytest -v -n 4 --dist load ${{ matrix.tests.args }}
 
   test_policy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -146,14 +170,14 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_policy
+          pytest -v -n 4 --dist loadfile tests/test_policy
 
   test_component:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -170,14 +194,14 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_component
+          pytest -v -n 4 --dist loadfile tests/test_component
 
   test_export_record_scenario:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -194,14 +218,14 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_export_record_scenario
+          pytest -v -n 4 --dist load tests/test_export_record_scenario
 
   test_sensor_pipeline:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -222,14 +246,14 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_sensors/
+          pytest -v -n 4 --dist loadfile tests/test_sensors/
 
   test_examples:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -252,14 +276,14 @@ jobs:
           sudo apt-get update && sudo apt-get -y install ffmpeg
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_examples
+          pytest -v -n 7 --dist load tests/test_examples
 
   test_policy_windows:
     runs-on: windows-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -276,14 +300,14 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
-          pytest --cov=./ --cov-config=.coveragerc --cov-report=xml -sv tests/test_policy
+          pytest -v -n 4 --dist loadfile tests/test_policy
 
   test_ipynb:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -304,8 +328,7 @@ jobs:
           pip install numpy
           pip install -e .
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           
           cd metadrive/
           pip install nbmake pytest-xdist
@@ -315,6 +338,7 @@ jobs:
 
   test_doc_code:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -338,14 +362,14 @@ jobs:
           pip install -e .
           pip install -e .[gym]
           python -m metadrive.pull_asset
-          pip install pytest
-          pip install pytest-cov
+          pip install pytest pytest-xdist
           cd documentation
           pip install nbmake pytest-xdist
           TEST_DOC=1 pytest --nbmake -n=auto ./source
 
   test_ros:
     runs-on: ubuntu-22.04
+    timeout-minutes: 20
     steps:
       - name: Set up ROS2 humble
         uses: ros-tooling/setup-ros@v0.7
