@@ -53,18 +53,11 @@ def _recursive_check_keys(new_config, old_config, prefix=""):
 
 def config_to_dict(config: Union[Any, dict, "Config"], serializable=False) -> dict:
     # Return the flatten and json-able dict
+    if serializable and isinstance(config, np.ndarray):
+        return config.tolist()
     if not isinstance(config, (dict, Config)):
         return config
-    ret = dict()
-    for k, v in config.items():
-        if isinstance(v, Config):
-            v = v.get_dict()
-        elif isinstance(v, dict):
-            v = {sub_k: config_to_dict(sub_v, serializable) for sub_k, sub_v in v.items()}
-        elif serializable and isinstance(v, np.ndarray):
-            v = v.tolist()
-        ret[k] = v
-    return ret
+    return {k: config_to_dict(v, serializable) for k, v in config.items()}
 
 
 class Config:
