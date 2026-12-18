@@ -10,9 +10,12 @@ from metadrive.component.algorithm.BIG import BigGenerateMethod, BIG
 from metadrive.component.map.base_map import BaseMap
 from metadrive.component.pgblock.first_block import FirstPGBlock
 from metadrive.component.road_network.node_road_network import NodeRoadNetwork
-from metadrive.constants import Decoration
+from metadrive.constants import Decoration, TerrainProperty
 from metadrive.engine.core.physics_world import PhysicsWorld
+from metadrive.engine.logger import get_logger
 from metadrive.utils import Config
+
+logger = get_logger()
 
 
 def parse_map_config(easy_map_config, new_map_config, default_config):
@@ -61,6 +64,20 @@ class PGMap(BaseMap):
         else:
             raise ValueError("Map can not be created by {}".format(generate_type))
         self.road_network.after_init()
+        self._warn_if_exceeding_map_region()
+
+    def _warn_if_exceeding_map_region(self):
+        """
+        The map region is a square centered at [0, 0]. Lane lines outside of it are cut off, so tell the user.
+        """
+        x_min, x_max, y_min, y_max = box = self.road_network.get_bounding_box()
+        half_size = TerrainProperty.map_region_size / 2
+        if x_min < -half_size or x_max > half_size or y_min < -half_size or y_max > half_size:
+            logger.warning(
+                "The map exceeds the map region and the part outside will be cut off. "
+                "Please increase `map_region_size` or change `start_position` in `map_config`. "
+                "Map region size: {}. Map bounding box: {}.".format(TerrainProperty.map_region_size, box)
+            )
 
     def _big_generate(self, parent_node_path: NodePath, physics_world: PhysicsWorld):
         big_map = BIG(

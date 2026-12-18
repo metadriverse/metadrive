@@ -105,7 +105,7 @@ class BaseCamera(ImageBuffer, BaseSensor):
         original_position = self.cam.getPos()
         original_hpr = self.cam.getHpr()
         self.cam.reparentTo(base_object.origin)
-        img = self.get_rgb_array_cpu()
+        img = self._format(self.get_rgb_array_cpu(), to_float=False)
         self.track(original_parent, original_position, original_hpr)
         if mode == "bgr":
             return img
