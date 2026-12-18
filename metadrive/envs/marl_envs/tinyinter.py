@@ -382,11 +382,13 @@ class MultiAgentTinyInter(MultiAgentIntersectionEnv):
             d.pop("__all__")
         # assert len(d) == self.agent_manager.num_RL_agents, d
         d["__all__"] = all(d.values())
+        truncated = self.agent_manager.filter_RL_agents(tc, original_done_dict=original_done_dict)
+        truncated["__all__"] = all(truncated.values())
         return (
             self.agent_manager.filter_RL_agents(o, original_done_dict=original_done_dict),
             self.agent_manager.filter_RL_agents(r, original_done_dict=original_done_dict),
             d,
-            self.agent_manager.filter_RL_agents(tc, original_done_dict=original_done_dict),
+            truncated,
             self.agent_manager.filter_RL_agents(i, original_done_dict=original_done_dict),
         )
 
