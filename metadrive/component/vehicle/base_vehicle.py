@@ -1047,7 +1047,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
     def set_heading_theta(self, heading_theta, in_rad=True) -> None:
         """
         Set heading theta for this object. Vehicle local frame has a 90 degree offset
-        :param heading_theta: float in rad
+        :param heading_theta: float, in radians, or in degrees when in_rad is False
         :param in_rad: when set to True, heading theta should be in rad, otherwise, in degree
         """
         super(BaseVehicle, self).set_heading_theta(heading_theta - (np.pi / 2 if in_rad else 90), in_rad)
