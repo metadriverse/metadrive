@@ -28,11 +28,11 @@ In that folder, Python finds the cloned folder and mistakes it for the package.
 ============================================
 
 **What you see.** Examples from this documentation are missing or fail,
-or ``pip install metadrive-simulator`` downloads version 0.2.6.
+or ``pip install metadrive-simulator`` downloads version 0.2.6.0.
 
 **Cause.** The package ``metadrive-simulator`` on PyPI is rarely updated.
 Its releases since 0.3 also declare that they need a Python version below 3.12.
-On Python 3.12 or newer, ``pip`` skips all of them and installs 0.2.6 from 2022.
+On Python 3.12 or newer, ``pip`` skips all of them and installs 0.2.6.0 from 2022.
 
 **Fix.** Run ``pip uninstall metadrive-simulator``. Then install from GitHub, as described in :ref:`install`.
 
@@ -59,13 +59,14 @@ If your machine cannot reach GitHub, copy the assets by hand:
 #. Copy the file to your machine. Unzip it in the folder ``metadrive`` inside the cloned folder.
    This is the folder that contains ``pull_asset.py``.
    Afterwards the file ``assets/version.txt`` must exist in that folder.
+   If you get ``assets/assets/version.txt`` instead, move the inner ``assets`` folder up one level.
 
 
 Drawing the scenario
 ####################
 
 The 2D top-down view works on every machine.
-Camera sensors need a GPU. The 3D window needs a GPU and a display.
+Camera sensors need a GPU or a virtual display. The 3D window needs a GPU and a display.
 Most problems in this section are about camera sensors and the 3D window.
 
 
@@ -92,7 +93,8 @@ The error appears with ``use_render=True`` and with camera sensors.
 
   The CPU then draws the images, so this is slow.
 
-After any of these changes, run ``python -m metadrive.examples.verify_headless_installation`` to test camera sensors.
+After the second or the third change, run ``python -m metadrive.examples.verify_headless_installation`` to test camera sensors.
+In the first case you do not need this test.
 
 Other users have reported two related errors. The maintainers have not tested the fixes again.
 
@@ -112,7 +114,8 @@ but the 3D window is very slow.
 This is common on virtual machines, on remote desktops, and with virtual displays such as Xvfb.
 
 **Fix.** On Linux, run ``glxinfo | grep "OpenGL renderer"``.
-If the line names ``llvmpipe`` or ``Mesa`` and not your GPU, the CPU is drawing.
+If the line contains ``llvmpipe`` or ``softpipe``, the CPU is drawing.
+If the command is missing on Ubuntu, install it with ``sudo apt-get install mesa-utils``.
 In that case, run MetaDrive on a machine with a real display, or use the 2D top-down view.
 `Issue 803 <https://github.com/metadriverse/metadrive/issues/803>`_ shows an example.
 
@@ -155,6 +158,15 @@ or run each environment in its own process. See :ref:`getting_start`.
 This breaks the same rule as the entry above.
 
 **Fix.** Call ``close`` on the first environment before you call ``reset`` on the second.
+
+
+``AttributeError: 'NoneType' object has no attribute 'before_step'``
+====================================================================
+
+**Cause.** You called ``step`` on an environment that is not active.
+Either you have not called ``reset`` yet, or ``close`` was called.
+
+**Fix.** Call ``reset`` before ``step``.
 
 
 ``AssertionError: scenario_index (seed) should be in [0:10)``

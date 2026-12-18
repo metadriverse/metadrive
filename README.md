@@ -36,12 +36,12 @@ MetaDrive is a driving simulator for research on reinforcement learning (RL) and
 You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
 - **It builds many different scenarios.** A scenario is one road map plus the traffic on it. MetaDrive can generate an unlimited number of scenarios. It can also replay real driving recordings from datasets such as nuScenes and Waymo.
-- **It is small and fast.** You install it with three commands on Linux, Windows or macOS. With no graphics, it runs roughly 800 to 1,500 simulation steps per second on a desktop CPU.
-- **It simulates physics and sensors.** A physics engine computes how each vehicle moves and collides. Sensors include Lidar and three kinds of camera: color, depth and semantic. MetaDrive can also draw a simple 2D picture of the road from above.
+- **It is small and fast.** You install it with three commands on Linux, Windows or macOS. With no drawing, it runs roughly 800 to 1,500 simulation steps per second on a desktop CPU.
+- **It simulates physics and sensors.** A physics engine computes how each vehicle moves and collides. Sensors include Lidar and three kinds of camera: color, depth and semantic. MetaDrive can also draw a 2D top-down view, which is a simple picture of the road from above.
 
 ## 🛠 Install
 
-You need Python 3.9 to 3.12 and `git`.
+You need Python 3.9 to 3.12 and `git`. We recommend a virtual environment. The installation page shows how to make one.
 
 ```bash
 git clone https://github.com/metadriverse/metadrive.git
@@ -49,7 +49,7 @@ cd metadrive
 pip install -e .
 ```
 
-Stay in the `metadrive` folder and check that it works:
+Stay in the `metadrive` folder that `git clone` created. We call it the cloned folder. Check that the installation works:
 
 ```bash
 python -m metadrive.examples.profile_metadrive
@@ -60,7 +60,7 @@ The first run downloads about 130 MB of 3D models and sample maps. The script th
 Two warnings:
 
 - **Do not use `pip install metadrive-simulator`.** That package on PyPI is older than this repository.
-- **Run commands and save your scripts inside the `metadrive` folder you cloned, or in an unrelated folder.** Do not use the folder one level above the clone. There, Python fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
+- **Run commands and save your scripts inside the cloned folder, or in an unrelated folder.** Do not use the folder one level above the cloned folder. There, Python fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
 
 The [installation page](https://metadrive-simulator.readthedocs.io/en/latest/install.html) covers servers and other machines without a display. If something fails, see [Troubleshooting](https://metadrive-simulator.readthedocs.io/en/latest/troubleshooting.html).
 
@@ -86,7 +86,7 @@ python -m metadrive.examples.drive_in_safe_metadrive_env
 python -m metadrive.examples.drive_in_multi_agent_env --env roundabout
 ```
 
-`--env` chooses the road layout. It accepts `roundabout` (the default), `intersection`, `tollgate`, `bottleneck`, `parkinglot` and `pgma`. The last one is a generated map. Add `--top_down` to see the 2D picture from above in place of the 3D window.
+`--env` chooses the road layout. It accepts `roundabout` (the default), `intersection`, `tollgate`, `bottleneck`, `parkinglot` and `pgma`. The last one is a generated map. Add `--top_down` to see the 2D top-down view in place of the 3D window.
 
 **Drive in a real recording.** MetaDrive includes a few sample scenarios from nuScenes and Waymo.
 
@@ -119,7 +119,7 @@ To train a driving agent, see [Training](https://metadrive-simulator.readthedocs
 
 ## 🚧 Limits
 
-- Camera sensors and the 3D window need a GPU. They are much slower than the speed quoted above.
+- Camera sensors and the 3D window need a GPU to run at a useful speed. Even then, they are much slower than the speed quoted above.
 - The graphics are simple. They are not photo-realistic.
 - One Python process can run one environment at a time. For parallel training, use one process per environment.
 - Only a few sample scenarios from nuScenes and Waymo are included. To load full datasets, use the separate tool [ScenarioNet](https://github.com/metadriverse/scenarionet).

@@ -33,7 +33,7 @@ A trained neural network is steering it. We call this *auto-drive*.
    * - ``W`` ``A`` ``S`` ``D``
      - Accelerate, turn left, brake, turn right. These keys work after you press ``T``.
    * - ``R``
-     - Load another scenario, chosen at random. Auto-drive turns off. Press ``T`` to turn it on again.
+     - Load another road, chosen at random. Auto-drive turns off. Press ``T`` to turn it on again.
    * - ``Q`` / ``B``
      - Switch to the camera behind the car / the camera above the map
    * - ``H``
@@ -70,12 +70,13 @@ It needs no display and no GPU.
         action = env.action_space.sample()  # a random action
         obs, reward, terminated, truncated, info = env.step(action)
         if terminated or truncated:
-            print("The episode ended at step", step)
+            print("The drive ended at step", step)
             obs, info = env.reset()
     env.close()
 
 No window opens. The script prints a few log lines and stops after a few seconds.
-It also prints one line each time an episode ends. With random actions the car hardly moves, so most episodes end at the step limit.
+It also prints one line when the drive ends. With random actions the car hardly moves.
+The line usually says step 999, because a drive is limited to 1,000 steps. Sometimes the car leaves the road earlier.
 
 Here is what the script does.
 
@@ -128,7 +129,7 @@ By default, the observation is a vector of 259 numbers, each from 0 to 1.
 
 This vector is fast to compute and needs no GPU.
 
-MetaDrive can also return camera images, or a 2D picture from above, as the observation.
+MetaDrive can also return camera images, or the 2D top-down view, as the observation.
 See `Observation <obs.html>`_.
 
 
@@ -139,8 +140,8 @@ The default reward encourages the car to move forward quickly and safely.
 
 * At each step, the car earns 1 point for each meter it moves forward along its lane.
 * At each step, it also earns up to 0.1 point for speed. Driving at top speed earns the full 0.1.
-* The last step is different when the episode is terminated. The reward of that step is one fixed value:
-  +10 for reaching the destination, -5 for leaving the road, and -5 for a crash.
+* When an episode is terminated, its last step does not earn the two rewards above. It earns one fixed value instead:
+  +10 for reaching the destination, -5 for leaving the road, and -5 for hitting a vehicle or an object.
 * When the episode is truncated by the step limit, the last step is scored like any other step.
 
 You can change each number with a setting, for example ``success_reward`` and ``out_of_road_penalty``.
@@ -190,7 +191,9 @@ See what the car is doing
 
 The 2D top-down view draws the road and the cars from above.
 It needs no display and no GPU.
-This script presses the accelerator halfway without steering, and saves the drive as ``drive.gif`` in the current folder.
+This script presses the accelerator halfway and does not steer.
+The car leaves the road after about 90 steps, and the episode ends.
+The script saves the drive as ``drive.gif`` in the current folder.
 
 .. code-block:: python
 
@@ -260,7 +263,7 @@ These settings change the map, the traffic and the output.
      - A map is a chain of road pieces, such as a straight road or a roundabout. An integer sets how many pieces the map has. A string names each piece with one letter. For example, ``"SCO"`` means a straight road, then a curve, then a roundabout. `Environments <rl_environments.html>`_ lists the letters.
    * - ``traffic_density``
      - ``0.1``
-     - How much traffic there is. 0 means no other cars. On the default map, 0.1 gives about 8 other cars and 0.3 gives about 26.
+     - How much traffic there is. 0 means no other cars. The number of cars also depends on the map. With the default settings, 0.1 gives 12 other cars and 0.3 gives 38.
    * - ``use_render``
      - ``False``
      - Open the 3D window
@@ -287,6 +290,7 @@ One active environment per process
 
 Only one MetaDrive environment can be active in a Python process at a time.
 An environment becomes active at its first ``reset``. It stops being active when you call ``close``.
+Calling ``close`` on any environment, even one you never reset, also closes the active one.
 
 If you break this rule, MetaDrive stops with one of two errors:
 

@@ -15,9 +15,11 @@ Requirements
 * **Linux, Windows or macOS.**
 * **git**, to download the source code.
 * **About 1 GB of free disk space.**
-* **No GPU and no display** for the default setup. This includes physics simulation, the default observation, and the 2D top-down view.
+* **A GPU and a display are not needed** for the simulation, the default observation and the 2D top-down view.
+  The observation is the data that your program receives about the car.
 
-The 3D window needs a display and a GPU. Camera sensors need a GPU.
+The 3D window needs a display and a GPU.
+Camera sensors need a GPU. Without a GPU they can still run on a virtual display, but slowly.
 See `Servers and other machines without a display`_.
 
 
@@ -26,6 +28,12 @@ Install MetaDrive
 
 We recommend a virtual environment, such as one made by ``conda`` or ``venv``.
 A virtual environment is a private set of Python packages, so MetaDrive does not disturb your other projects.
+Create one and turn it on::
+
+    python3 -m venv metadrive-venv
+    source metadrive-venv/bin/activate
+
+On Windows, the second command is ``metadrive-venv\Scripts\activate``.
 
 Then run these three commands::
 
@@ -77,6 +85,9 @@ You can also download the assets yourself::
 
     python -m metadrive.pull_asset
 
+If the assets are already there, this command prints ``Fail to update assets. Assets already exists`` and changes nothing.
+That is normal.
+
 If the assets are damaged or out of date, download them again::
 
     python -m metadrive.pull_asset --update
@@ -90,7 +101,7 @@ Servers and other machines without a display
 ############################################
 
 A machine without a display is often called *headless*. Servers, Docker containers and Colab are examples.
-What works on such a machine depends on what you use. The table shows what each feature needs.
+Some features work on such a machine and some do not. The table shows what each feature needs.
 
 .. list-table::
    :header-rows: 1
@@ -106,7 +117,7 @@ What works on such a machine depends on what you use. The table shows what each 
      - No
      - No
    * - Camera sensors
-     - Yes
+     - Yes. A virtual display is a slow substitute.
      - No
    * - The 3D window
      - Yes
@@ -135,6 +146,7 @@ The script saves a second image, ``main_camera_from_buffer.png``. It is for debu
 
 By default the script tests the main camera, which is the camera behind the car.
 Add ``--camera rgb`` or ``--camera depth`` to test another camera. This script accepts ``main``, ``rgb`` and ``depth``.
+The image is then named ``rgb_camera_from_observation.png`` or ``depth_camera_from_observation.png``.
 
 If the script stops with ``Could not open window``, see :ref:`troubleshooting`.
 
@@ -186,7 +198,8 @@ Steps:
     cd metadrive/examples
     python verify_image_observation.py --cuda
 
-If the script prints no error, the setting works.
+The script takes a while. If it ends with a line that starts with ``Test Successful``, the setting works.
+The line ``FPS:`` above it shows the speed.
 Add ``--render`` to see the images in a window.
 Remove ``--cuda`` to measure the speed without this setting.
 Use ``--camera`` to choose the sensor: ``main`` (the default), ``rgb``, ``depth`` or ``semantic``.
@@ -197,4 +210,4 @@ when you create the environment. `Observation <obs.html>`_ explains image observ
 On a server, you can also test this setting with ``python -m metadrive.examples.verify_headless_installation --cuda``.
 
 .. note:: On Windows, the package ``PyOpenGL-accelerate`` sometimes fails to compile during the first step.
-  Users have reported that an older Python version, such as 3.8, avoids the problem.
+  Users have reported that an older Python version avoids the problem. Try 3.9, the oldest version we test.
