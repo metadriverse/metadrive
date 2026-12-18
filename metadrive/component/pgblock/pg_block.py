@@ -217,8 +217,8 @@ class PGBlock(BaseBlock):
 
     def add_road_node(self):
         """
-        Call me to get a new node name of this block.
-        It is more accurate and recommended to use road_node() to get a node name
+        Increase the road index of the current part by one and return a new node name of this block.
+        Use road_node() instead to get the name of a node from a given part index and road index.
         """
         self.ROAD_IDX += 1
         return self.road_node(self.PART_IDX, self.ROAD_IDX - 1)
@@ -280,7 +280,7 @@ class PGBlock(BaseBlock):
     def _construct_continuous_line(self, points, line_color, line_type):
         """
         We process straight line to several pieces by default, which can be optimized through overriding this function
-        Lateral: left[-1/2 * width] or right[1/2 * width]
+        points: the points of the line, which the caller has already shifted to the left or right side of the lane
         """
         for p_1_index, p_1 in enumerate(points[:-1]):
             p_2 = points[p_1_index + 1]
@@ -289,11 +289,13 @@ class PGBlock(BaseBlock):
 
     def _generate_sidewalk_from_line(self, lane, sidewalk_height=None, lateral_direction=1):
         """
-        Construct the sidewalk for this lane
+        Construct the sidewalk polygon beside this lane and store it in self.sidewalks
         Args:
-            block:
+            lane: the lane beside which the sidewalk is built
+            sidewalk_height: stored as the "height" of the sidewalk
+            lateral_direction: 1 to build on the right side of the lane, -1 to build on the left side
 
-        Returns:
+        Returns: None
 
         """
         if str(lane.index) in self.sidewalks:
@@ -310,7 +312,7 @@ class PGBlock(BaseBlock):
         side_lat *= lateral_direction
         if lane.radius != 0 and side_lat > lane.radius:
             logger.warning(
-                "The sidewalk width ({}) is too large."
+                "The lateral offset of the outer edge of the sidewalk ({}) is too large."
                 " It should be < radius ({})".format(side_lat, lane.radius)
             )
             return

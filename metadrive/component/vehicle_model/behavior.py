@@ -1,3 +1,7 @@
+"""
+Unused legacy code. Importing this module raises DeprecationWarning, because it imports
+metadrive.component.vehicle_model.controller, whose class body raises it.
+"""
 from typing import Tuple, Union, List
 
 import numpy as np

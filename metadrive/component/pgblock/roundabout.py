@@ -11,13 +11,13 @@ from metadrive.component.pg_space import ParameterSpace, Parameter, BlockParamet
 
 class Roundabout(PGBlock):
     """
-    roundabout class, the example is the same as Intersection
+    Roundabout with four arms. One arm connects to the previous block and the other three have sockets.
     """
     ID = "O"
     PARAMETER_SPACE = ParameterSpace(BlockParameterSpace.ROUNDABOUT)
     SOCKET_NUM = 3
-    RADIUS_IN = 20
-    ANGLE = 60
+    RADIUS_IN = 20  # not used, the radii are sampled from BlockParameterSpace.ROUNDABOUT
+    ANGLE = 60  # not used, the angle is taken from BlockParameterSpace.ROUNDABOUT
     EXIT_PART_LENGTH = 35
 
     def __init__(self, *args, **kwargs):
@@ -48,7 +48,9 @@ class Roundabout(PGBlock):
     def _create_circular_part(self, road: Road, part_idx: int, radius_exit: float, radius_inner: float,
                               angle: float) -> (str, str, StraightLane, bool):
         """
-        Create a part of roundabout according to a straight road
+        Create a part of roundabout according to a straight road.
+        Returns (the exit Road of this part, the combined return values of CreateRoadFrom()), despite the return
+        annotation.
         """
         none_cross = True
         self.set_part_idx(part_idx)
@@ -178,7 +180,7 @@ class Roundabout(PGBlock):
             ignore_intersection_checking=self.ignore_intersection_checking
         )
 
-        # set circular part 2 visualization
+        # set circular part 3 visualization
         for k, lane in enumerate(segment_road.get_lanes(self.block_network)):
             if k == 0:
                 if self.positive_lane_num > 1:
@@ -197,5 +199,5 @@ class Roundabout(PGBlock):
         return socket
 
     def get_intermediate_spawn_lanes(self):
-        """Filter out half of the vehicles."""
+        """Return the respawn lanes plus the ring segments stored in self.intermediate_spawn_places."""
         return self.get_respawn_lanes() + self.intermediate_spawn_places

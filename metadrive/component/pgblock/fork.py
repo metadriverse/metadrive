@@ -14,7 +14,8 @@ from metadrive.component.pg_space import ParameterSpace, Parameter, BlockParamet
 
 class Fork(Ramp):
     """
-    Similar to Ramp
+    Similar to Ramp. InFork and OutFork raise ValueError as the first statement of
+    _try_plug_into_previous_block(), so they can not be built.
     """
     PARAMETER_SPACE = ParameterSpace(BlockParameterSpace.FORK_PARAMETER)
 

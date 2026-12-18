@@ -11,9 +11,12 @@ from metadrive.utils.pg.utils import ray_localization
 
 class EdgeNetworkNavigation(BaseNavigation):
     """
-   This class define a helper for localizing vehicles and retrieving navigation information.
-   It now only support EdgeRoadNetwork
-   """
+    This class defines a helper for localizing vehicles and retrieving navigation information on an EdgeRoadNetwork.
+
+    update_localization() calls _update_current_lane(), which assigns to self.current_lane. BaseNavigation defines
+    current_lane as a property without a setter, so this assignment raises AttributeError.
+    self.navi_arrow_dir is only updated when there is an on-screen window and debug_physics_world is off.
+    """
     def __init__(
         self,
         show_navi_mark: bool = False,
@@ -60,9 +63,10 @@ class EdgeNetworkNavigation(BaseNavigation):
 
     def set_route(self, current_lane_index: str, destination: str):
         """
-        Find a shortest path from start road to end road
-        :param current_lane_index: start road node
-        :param destination: end road node or end lane index
+        Find the route from the current lane to the destination lane and store it in self.checkpoints, a list of
+        lane indices. The route is the first one found by a breadth-first search that follows the exit lanes.
+        :param current_lane_index: the index of the lane the vehicle is on
+        :param destination: the index of the destination lane
         :return: None
         """
         self.checkpoints = self.map.road_network.shortest_path(current_lane_index, destination)
@@ -87,11 +91,11 @@ class EdgeNetworkNavigation(BaseNavigation):
         lane, lane_index = self._update_current_lane(ego_vehicle)
         need_update = self._update_target_checkpoints(lane_index)
 
-        # target_road_1 is the road segment the vehicle is driving on.
+        # current_ref_lanes are the current checkpoint lane of the route and its left and right neighbors.
         if need_update:
             self.current_ref_lanes = self.map.road_network.get_peer_lanes_from_index(self.current_checkpoint_lane_index)
 
-            # target_road_2 is next road segment the vehicle should drive on.
+            # next_ref_lanes are the next checkpoint lane of the route and its left and right neighbors.
             self.next_ref_lanes = self.map.road_network.get_peer_lanes_from_index(self.next_checkpoint_lane_index)
 
             if self.current_checkpoint_lane_index == self.next_checkpoint_lane_index:
@@ -187,7 +191,12 @@ class EdgeNetworkNavigation(BaseNavigation):
         return (*possible_lanes[0][:-1], on_lane) if len(possible_lanes) > 0 else (None, None, on_lane)
 
     def _get_info_for_checkpoint(self, lanes_id, ref_lane, ego_vehicle):
-
+        """
+        Return the five navigation values of one checkpoint for the state observation, the heading of ref_lane in
+        radians, and the 2D world position of the checkpoint. The checkpoint is the end of ref_lane.
+        lanes_id is 0 for the current lane of the route and 1 for the next lane of the route. It only selects where
+        the returned lane heading is taken.
+        """
         navi_information = []
         # Project the checkpoint position into the target vehicle's coordination, where
         # +x is the heading and +y is the left hand side.
@@ -201,9 +210,12 @@ class EdgeNetworkNavigation(BaseNavigation):
         )  # project to ego vehicle's coordination
 
         # Dim 1: the relative position of the checkpoint in the target vehicle's heading direction.
+        # It is 0.5 when the checkpoint is beside the vehicle and 1 when it is NAVI_POINT_DIST ahead.
         navi_information.append(clip((ckpt_in_heading / self.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         # Dim 2: the relative position of the checkpoint in the target vehicle's left hand side direction.
+        # It is larger than 0.5 when the checkpoint is on the left. The variable is named ckpt_in_rhs, but its
+        # value is positive to the left.
         navi_information.append(clip((ckpt_in_rhs / self.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         if lanes_id == 0:
@@ -222,14 +234,17 @@ class EdgeNetworkNavigation(BaseNavigation):
             )
             dir = -ref_lane.direction
             angle = ref_lane.angle
-        # Dim 3: The bending radius of current lane
+        # Dim 3: The radius of ref_lane divided by (the maximum radius of the Curve block + the width of the current
+        # road), clipped to [0, 1]. It is 0 when ref_lane is not a CircularLane.
         navi_information.append(clip(bendradius, 0.0, 1.0))
 
-        # Dim 4: The bending direction of current lane (+1 for clockwise, -1 for counterclockwise)
+        # Dim 4: The bending direction of ref_lane: 1 for clockwise (a right turn), 0 for counterclockwise (a left
+        # turn), and 0.5 when ref_lane is not a CircularLane.
         navi_information.append(clip((dir + 1) / 2, 0.0, 1.0))
 
-        # Dim 5: The angular difference between the heading in lane ending position and
-        # the heading in lane starting position
+        # Dim 5: The angle swept by ref_lane, which is always positive. The value is
+        # (angle in degrees / the maximum angle of the Curve block + 1) / 2, so it lies in [0.5, 1].
+        # It is 0.5 when ref_lane is not a CircularLane.
         navi_information.append(
             clip((np.rad2deg(angle) / BlockParameterSpace.CURVE[Parameter.angle].max + 1) / 2, 0.0, 1.0)
         )

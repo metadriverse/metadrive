@@ -25,7 +25,9 @@ class TrafficObject(BaseStaticObject):
     SEMANTIC_LABEL = Semantics.FENCE.label
     MODEL = None
 
-    COST_ONCE = True  # cost will give at the first time
+    # If True, the collision callback marks this object as crashed at its first contact with a vehicle, and does not
+    # set crash_object of a vehicle for later contacts with this object.
+    COST_ONCE = True
 
     def __init__(self, position, heading_theta, lane=None, random_seed=None, name=None):
         """

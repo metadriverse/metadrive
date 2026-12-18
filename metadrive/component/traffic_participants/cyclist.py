@@ -72,7 +72,7 @@ class CyclistBoundingBox(BaseTrafficParticipant):
     MATERIAL_COLOR_COEFF = 1.6  # to resist other factors, since other setting may make color dark
     MATERIAL_METAL_COEFF = 0.1  # 0-1
     MATERIAL_ROUGHNESS = 0.8  # smaller to make it more smooth, and reflect more light
-    MATERIAL_SHININESS = 128  # 0-128 smaller to make it more smooth, and reflect more light
+    MATERIAL_SHININESS = 128  # shininess of the Panda3D material, 0-128
     MATERIAL_SPECULAR_COLOR = (3, 3, 3, 3)
 
     def __init__(self, position, heading_theta, random_seed, name=None, **kwargs):
@@ -96,7 +96,7 @@ class CyclistBoundingBox(BaseTrafficParticipant):
             show_contour = self.config["show_contour"] if "show_contour" in self.config else False
             if show_contour:
                 # ========== Draw the contour of the bounding box ==========
-                # Draw the bottom of the car first
+                # Draw the face of the box at y = +LENGTH / 2 first
                 line_seg = LineSegs("bounding_box_contour1")
                 zoffset = model.getZ()
                 line_seg.setThickness(2)
@@ -147,6 +147,7 @@ class CyclistBoundingBox(BaseTrafficParticipant):
             color.remove(color[2])  # Remove the green and leave it for special vehicle
             idx = 0
             rand_c = color[idx]
+            # The color picked from the palette is replaced by this constant color
             rand_c = (1.0, 0.0, 0.0)
             self._panda_color = rand_c
             material = Material()
@@ -182,6 +183,7 @@ class CyclistBoundingBox(BaseTrafficParticipant):
             color.remove(color[2])  # Remove the green and leave it for special vehicle
             idx = 0
             rand_c = color[idx]
+            # The color picked from the palette is replaced by this constant color
             rand_c = (1.0, 0.0, 0.0)
             self._panda_color = rand_c
             material = Material()
@@ -205,6 +207,9 @@ class CyclistBoundingBox(BaseTrafficParticipant):
 
     @property
     def WIDTH(self):
+        """
+        Return config["length"]. WIDTH and LENGTH of this class are swapped with respect to the config keys.
+        """
         # return self.config["width"]
         return self.config["length"]
 
@@ -214,5 +219,8 @@ class CyclistBoundingBox(BaseTrafficParticipant):
 
     @property
     def LENGTH(self):
+        """
+        Return config["width"]. WIDTH and LENGTH of this class are swapped with respect to the config keys.
+        """
         # return self.config["length"]
         return self.config["width"]

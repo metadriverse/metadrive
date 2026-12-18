@@ -30,7 +30,8 @@ class InterSection(PGBlock):
                               |    ||
                               |__  ||
                                   down
-    It's an Intersection with two lanes on same direction, 4 lanes on both roads
+    The lane number of the road coming from the previous block is kept on the straight arm. The left and right arms
+    have the same lane number, or one lane more or fewer, as chosen by change_lane_num and decrease_increase.
     """
 
     ID = "X"
@@ -268,4 +269,4 @@ class InterSection(PGBlock):
 class InterSectionWithUTurn(InterSection):
     ID = "U"
     _enable_u_turn_flag = True
-    SOCKET_NUM = 4
+    SOCKET_NUM = 4  # _try_plug_into_previous_block() still creates three sockets, as in InterSection
