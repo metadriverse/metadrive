@@ -1,5 +1,6 @@
 from metadrive.component.map.base_map import BaseMap
 from metadrive.component.map.pg_map import MapGenerateMethod
+from metadrive.component.navigation_module.node_network_navigation import NodeNetworkNavigation
 from metadrive.component.vehicle.PID_controller import PIDController
 from metadrive.envs.metadrive_env import MetaDriveEnv
 from metadrive.constants import DEFAULT_AGENT
@@ -90,6 +91,30 @@ def test_navigation(vis=False):
             acc_error = env.agents[DEFAULT_AGENT].speed_km_h - target.speed_km_h
             acc = acc_controller.get_result(acc_error)
     env.close()
+
+
+def test_auto_assign_task_from_socket_of_last_block():
+    """
+    When a vehicle starts on a socket road of the last block and has no destination, auto_assign_task picks the end
+    of another socket of that block. It does not raise and it does not pick the road the vehicle starts on.
+    """
+    for map_string in ["X", "O", "T"]:
+        env = MetaDriveEnv({"map": map_string, "num_scenarios": 1, "traffic_density": 0.0, "log_level": 50})
+        try:
+            env.reset()
+            current_map = env.current_map
+            sockets = current_map.blocks[-1].get_socket_list()
+            assert len(sockets) >= 2
+            for socket in sockets:
+                start_road = socket.positive_road
+                other_ends = [s.positive_road.end_node for s in sockets if s is not socket]
+                for seed in range(10):
+                    destination = NodeNetworkNavigation.auto_assign_task(
+                        current_map, (start_road.start_node, start_road.end_node, 0), None, seed
+                    )
+                    assert destination in other_ends
+        finally:
+            env.close()
 
 
 if __name__ == "__main__":
