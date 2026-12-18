@@ -288,9 +288,10 @@ class BaseObject(BaseRunnable, MetaDriveType, ABC):
 
     def set_position(self, position, height=None):
         """
-        Set this object to a place, the default value is the regular height for red car
-        :param position: 2d array or list
-        :param height: give a fixed height
+        Set this object to a place
+        :param position: array or list with 2 or 3 elements. If it has 3 elements, the third one is used as the height
+            and the height argument is ignored.
+        :param height: the height to set. If None and the position has 2 elements, the current height is kept.
         """
         assert len(position) == 2 or len(position) == 3
         if len(position) == 3:
@@ -308,9 +309,10 @@ class BaseObject(BaseRunnable, MetaDriveType, ABC):
     def set_velocity(self, direction: np.array, value=None, in_local_frame=False):
         """
         Set velocity for object including the direction of velocity and the value (speed)
-        The direction of velocity will be normalized automatically, value decided its scale
+        If value is given, the direction is normalized and scaled to this speed. If value is None, the direction
+        itself is used as the velocity vector in m/s.
         :param direction: 2d array or list
-        :param value: speed [m/s]
+        :param value: speed [m/s], or None
         :param in_local_frame: True, apply speed to local fram
         """
         if in_local_frame:
@@ -347,7 +349,7 @@ class BaseObject(BaseRunnable, MetaDriveType, ABC):
     @property
     def velocity_km_h(self):
         """
-        Velocity, unit: m/s
+        Velocity, unit: km/h
         """
         return self.velocity * 3.6
 
@@ -401,25 +403,29 @@ class BaseObject(BaseRunnable, MetaDriveType, ABC):
     @property
     def roll(self):
         """
-        Return the roll of this object. As it is facing to x, so roll is pitch
+        Return the roll of this object in radians. As it is facing to x, so roll is pitch
         """
         return np.deg2rad(self.origin.getP())
 
     def set_roll(self, roll):
         """
-        As it is facing to x, so roll is pitch
+        Set the roll. The value is passed to Panda3D unchanged, which reads it in degrees, while the roll property
+        returns radians. As it is facing to x, so roll is pitch
         """
         self.origin.setP(roll)
 
     @property
     def pitch(self):
         """
-        Return the pitch of this object, as it is facing to x, so pitch is roll
+        Return the pitch of this object in radians, as it is facing to x, so pitch is roll
         """
         return np.deg2rad(self.origin.getR())
 
     def set_pitch(self, pitch):
-        """As it is facing to x, so pitch is roll"""
+        """
+        Set the pitch. The value is passed to Panda3D unchanged, which reads it in degrees, while the pitch property
+        returns radians. As it is facing to x, so pitch is roll
+        """
         self.origin.setR(pitch)
 
     def set_static(self, flag):

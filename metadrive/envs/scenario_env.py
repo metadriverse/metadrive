@@ -62,6 +62,8 @@ SCENARIO_ENV_CONFIG = dict(
         lane_line_detector=dict(num_lasers=0, distance=50),
         side_detector=dict(num_lasers=12, distance=50),
     ),
+    # This key is read only by ReplayEgoCarPolicy, ReplayTrafficParticipantPolicy and WaypointPolicy. Other
+    # policies ignore it.
     # If set_static=True, then the agent will not "fall from the sky". This will be helpful if you want to
     # capture per-frame data for the agent (for example for collecting static sensor data).
     # However, the physics simulation of the agent will be disable too. So in the visualization, the image will be
@@ -91,20 +93,29 @@ SCENARIO_ENV_CONFIG = dict(
     crash_human_cost=1.0,
 
     # ===== Termination Scheme =====
+    # Being out of road always ends the episode in this env. There is no out_of_road_done key.
+    # Only read when relax_out_of_road_done is False. If True, a lateral distance of more than 10 m to the reference
+    # trajectory also counts as out of road.
     out_of_route_done=False,
     crash_vehicle_done=False,
+    # If True, a crash with an object or with a building ends the episode
     crash_object_done=False,
     crash_human_done=False,
+    # If True, the vehicle is out of road only when its lateral distance to the reference trajectory is larger than
+    # max_lateral_dist. If False, it is out of road when it touches the sidewalk or is on a yellow or white
+    # continuous line.
     relax_out_of_road_done=True,
 
     # ===== others =====
-    allowed_more_steps=None,  # horizon, None=infinite
+    # The episode is truncated this many steps after the recorded scenario ends. None or 0 turns this limit off.
+    allowed_more_steps=None,
     top_down_show_real_size=False,
     use_bounding_box=False,  # Set True to use a cube in visualization to represent every dynamic objects.
 )
 
 SCENARIO_WAYPOINT_ENV_CONFIG = dict(
-    # How many waypoints will be used at each environmental step. Checkout ScenarioWaypointEnv for details.
+    # The number of waypoints that each action must contain. One waypoint is consumed per environmental step.
+    # Checkout ScenarioWaypointEnv for details.
     waypoint_horizon=5,
     agent_policy=WaypointPolicy,
 
@@ -175,7 +186,7 @@ class ScenarioEnv(BaseEnv):
         }
 
         # for compatibility
-        # crash almost equals to crashing with vehicles
+        # CRASH is True when the vehicle crashes into a vehicle, an object, a building, a sidewalk or a human
         done_info[TerminationState.CRASH] = (
             done_info[TerminationState.CRASH_VEHICLE] or done_info[TerminationState.CRASH_OBJECT]
             or done_info[TerminationState.CRASH_BUILDING] or done_info[TerminationState.CRASH_SIDEWALK]
@@ -246,9 +257,25 @@ class ScenarioEnv(BaseEnv):
 
     def reward_function(self, vehicle_id: str):
         """
-        Override this func to get a new reward function
+        Compute the reward of one agent for the current step.
+
+        The step reward is the sum of four terms:
+        1. driving_reward times the distance in meters that the vehicle moved along the reference trajectory since
+           the last step.
+        2. minus lateral_penalty times the lateral distance to the reference trajectory divided by max_lateral_dist.
+        3. minus heading_penalty times wrap_to_pi(|vehicle heading - reference heading|) / pi.
+        4. steering_range_penalty times min(1 / max(speed, 0.01) - |steering|, 0), with the speed in m/s. This term
+           is zero or negative.
+        With no_negative_reward=True the sum is clipped at 0 from below.
+
+        Then the reward is replaced, not added to, in these cases. A crash with a vehicle, an object or a human
+        gives minus the matching penalty. Being on a yellow or white continuous line or touching the sidewalk gives
+        minus on_lane_line_penalty. When several of these hold, the last one in this order applies. Finally,
+        arriving at the destination gives success_reward, otherwise being out of road gives minus out_of_road_penalty.
+
         :param vehicle_id: id of BaseVehicle
-        :return: reward
+        :return: (reward, step_info). step_info["step_reward"] is the reward before the arrival and out-of-road
+            replacement.
         """
         vehicle = self.agents[vehicle_id]
         step_info = dict()
@@ -263,7 +290,7 @@ class ScenarioEnv(BaseEnv):
         reward = 0
         reward += self.config["driving_reward"] * (long_now - long_last)
 
-        # reward for lane keeping, without it vehicle can learn to overtake but fail to keep in lane
+        # penalty proportional to the lateral distance to the reference trajectory
         lateral_factor = abs(lateral_now) / self.config["max_lateral_dist"]
         lateral_penalty = -lateral_factor * self.config["lateral_penalty"]
         reward += lateral_penalty
@@ -319,6 +346,7 @@ class ScenarioEnv(BaseEnv):
 
         step_info["step_reward_lateral"] = lateral_penalty
         step_info["step_reward_heading"] = heading_penalty
+        # This key holds the steering range penalty
         step_info["step_reward_action_smooth"] = steering_range_penalty
         return reward, step_info
 
@@ -368,7 +396,7 @@ class ScenarioEnv(BaseEnv):
         # Use RC as the only criterion to determine arrival in Scenario env.
         route_completion = vehicle.navigation.route_completion
         if route_completion > 0.95 or vehicle.navigation.reference_trajectory.length < 2:
-            # Route Completion ~= 1.0 or vehicle is static!
+            # Route completion is above 0.95, or the reference trajectory is shorter than 2 m
             return True
         else:
             return False
@@ -441,8 +469,10 @@ class ScenarioOnlineEnv(ScenarioEnv):
 
 class ScenarioWaypointEnv(ScenarioEnv):
     """
-    This environment use WaypointPolicy. Even though the environment still runs in 10 HZ, we allow the external
-    waypoint generator generates up to 5 waypoints at each step (controlled by config "waypoint_horizon").
+    This environment use WaypointPolicy. The environment still runs in 10 HZ with the default settings. An action
+    is either None or a dict {"position": array}, where the array has shape (waypoint_horizon, 2). It must hold
+    exactly waypoint_horizon waypoints (5 by default). The waypoints are (x, y) positions in the frame of the agent
+    at the moment the action is given. One waypoint is executed per environmental step.
     Say at step t, we receive 5 waypoints. Then we will set the agent states for t+1, t+2, t+3, t+4, t+5 if at
     t+1 ~ t+4 no additional waypoints are received. Here is the full timeline:
 

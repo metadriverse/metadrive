@@ -167,7 +167,7 @@ class MAParkingLotMap(PGMap):
         self.parking_space = last_block.dest_roads
         self.parking_lot = last_block
 
-        # Build ParkingLot
+        # Build TInterSection
         TInterSection.EXIT_PART_LENGTH = 10
         last_block = TInterSection(
             2, last_block.get_socket(index=0), self.road_network, random_seed=1, ignore_intersection_checking=False
@@ -198,7 +198,8 @@ class MAParkinglotPGMapManager(PGMapManager):
 
 class MultiAgentParkingLotEnv(MultiAgentMetaDrive):
     """
-    Env will be done when vehicle is on yellow or white continuous lane line!
+    In this env a vehicle is out of road when it is on a yellow continuous lane line, is not on any lane, or touches
+    the sidewalk. White continuous lines are not checked.
     """
     @staticmethod
     def default_config() -> Config:
@@ -224,12 +225,15 @@ class MultiAgentParkingLotEnv(MultiAgentMetaDrive):
 
     def _respawn_single_vehicle(self, randomize_position=False):
         """
-        Exclude destination parking space
+        Insert a new vehicle at an available spawn place if possible. The spawn place is drawn from all available
+        places. The loop below collects in filter_ret the places that are not the destination of another vehicle, and
+        it switches a spawn lane inside an in-direction parking space to the out direction. The draw does not use
+        filter_ret.
         """
         safe_places_dict = self.engine.spawn_manager.get_available_respawn_places(
             self.current_map, randomize=randomize_position
         )
-        # ===== filter spawn places =====
+        # ===== collect spawn places that are not a destination (the result is not used below) =====
         filter_ret = {}
         for id, config in safe_places_dict.items():
             spawn_l_index = config["config"]["spawn_lane_index"]

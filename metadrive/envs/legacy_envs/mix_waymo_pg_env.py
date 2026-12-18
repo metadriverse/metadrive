@@ -41,8 +41,11 @@ MIX_WAYMO_PG_ENV_CONFIG = dict(
     # ===== PG Traffic =====
     traffic_density=0.2,
     need_inverse_traffic=False,
-    traffic_mode=TrafficMode.Hybrid,  # "Respawn", "Trigger"
-    random_traffic=False,  # Traffic is randomized at default.
+    # One of TrafficMode.Basic, Respawn, Trigger, Hybrid, which are the strings "basic", "respawn", "trigger",
+    # "hybrid"
+    traffic_mode=TrafficMode.Hybrid,
+    # If False, the PG traffic is the same every time the same scenario seed is loaded
+    random_traffic=False,
     # this will update the vehicle_config and set to traffic
     traffic_vehicle_config=dict(
         show_navi_mark=False,
@@ -204,7 +207,7 @@ class MixWaymoPGEnvWrapper(MixWaymoPGEnv):
 
     def __init__(self, config=None):
         assert "data_directory" in config, "tell me waymo data path please"
-        assert "real_data_ratio" in config, "tell me waymo data path please"
+        assert "real_data_ratio" in config, "tell me the ratio of real data (real_data_ratio) please"
         env_config = config.copy()
         ratio = config["real_data_ratio"]
         assert 0 <= ratio <= 1, "ratio should be in [0, 1]"

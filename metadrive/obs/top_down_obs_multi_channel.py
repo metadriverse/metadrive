@@ -54,11 +54,13 @@ class TopDownMultiChannel(TopDownObservation):
         self.stack_traffic_flow = deque([], maxlen=(frame_stack - 1) * frame_skip + 1)
         self.stack_past_pos = deque(
             [], maxlen=(post_stack - 1) * frame_skip + 1
-        )  # In the coordination of target vehicle
+        )  # Past positions of the target vehicle in world coordinates
         self.frame_stack = frame_stack
         self.frame_skip = frame_skip
         self._should_fill_stack = True
         self.max_distance = max_distance
+        # Pixels per meter of the past_pos channel. The other channels show 2 * max_distance meters per side, see
+        # ObservationWindow, so their scale is half of this value.
         self.scaling = self.resolution[0] / max_distance
         assert self.scaling == self.resolution[1] / self.max_distance
 
@@ -84,7 +86,8 @@ class TopDownMultiChannel(TopDownObservation):
 
     def draw_map(self) -> pygame.Surface:
         """
-        :return: a big map surface, clip  and rotate to use a piece of it
+        Draw the whole map and the navigation route on the background canvas and copy it to the road network canvas.
+        The observation is later cut out of it and rotated. This method returns None.
         """
         # Setup the maximize size of the canvas
         # scaling and center can be easily found by bounding box

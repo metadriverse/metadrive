@@ -101,14 +101,15 @@ try:
                 return o, r, d, i
 
             def reset(self, *, seed=None, options=None):
-                # pass non-none parameters to the reset (which may not support options or seed)
+                # Pass only the parameters that are not None. The reset() of BaseEnv accepts seed and does not
+                # accept options.
                 params = {"seed": seed, "options": options}
                 not_none_params = {k: v for k, v in params.items() if v is not None}
                 obs, _ = self._inner.reset(**not_none_params)
                 return obs
 
             def render(self, *args, **kwargs):
-                # remove mode from kwargs
+                # All arguments are passed on unchanged
                 return self._inner.render(*args, **kwargs)
 
             def close(self):
@@ -116,7 +117,7 @@ try:
 
             def seed(self, seed=None):
                 """
-                We cannot seed a Gymnasium environment while running, so do nothing
+                This method does nothing. To choose the scenario, pass seed to reset().
                 """
                 pass
 
@@ -153,4 +154,7 @@ try:
                 assert s == env.config["horizon"] and i["max_step"] and d
                 break
 except:
-    raise ValueError("Cannot import GymWrapper. Make sure you have `gym` installed via `pip install gym`")
+    raise ValueError(
+        "Cannot import or run GymWrapper. The usual cause is that `gym` is not installed: `pip install gym`. "
+        "Any other error raised inside metadrive/envs/gym_wrapper.py is also reported with this message."
+    )
