@@ -15,9 +15,9 @@ Welcome to the MetaDrive documentation!
 MetaDrive is a driving simulator for research on reinforcement learning (RL) and autonomous driving.
 You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
-* **Compositional**: it builds many different scenarios. A scenario is one road map plus the traffic on it. MetaDrive can generate an unlimited number of scenarios. It can also replay real driving recordings from datasets such as nuScenes and Waymo.
-* **Lightweight**: it is small and fast. You install it with three commands on Linux, Windows or macOS. With no drawing, it runs roughly 800 to 1,500 simulation steps per second on a desktop CPU.
-* **Realistic**: it simulates physics and sensors. A physics engine computes how each vehicle moves and collides. Sensors include Lidar and three kinds of camera: color, depth and semantic. MetaDrive can also draw a 2D top-down view, which is a simple picture of the road from above.
+* **Compositional**: MetaDrive builds an unlimited number of driving scenarios from road blocks. A scenario is one road map plus the traffic on it. It can also replay real driving recordings from the nuScenes and Waymo datasets. Single-agent, safety and multi-agent environments are built in.
+* **Lightweight**: three commands install it on Linux, Windows or macOS. With graphics turned off, it runs about 800 to 1,500 simulation steps per second on a desktop CPU.
+* **Realistic**: a physics engine moves every vehicle and detects collisions. Sensors include Lidar and color, depth and semantic cameras. MetaDrive can also draw a 2D top-down view, a simple picture of the road from above.
 
 Where to start
 ##############
@@ -110,8 +110,8 @@ Questions and suggestions are welcome in the `issue tracker <https://github.com/
 The video above shows MetaDrive running. A second video on `YouTube <https://youtu.be/8P4jKAvq_54>`_ shows its speed on different machines.
 
 
-Relevant Projects
-#################
+Related Projects
+################
 
 .. raw:: html
 
@@ -155,9 +155,9 @@ And more:
 
 * Quanyi Li, Zhenghao Peng, Haibin Wu, Lan Feng, Bolei Zhou. "Human-AI Shared Control via Policy Dissection." (**NeurIPS 2022**)
 
-* Yang, Yujie, Yuxuan Jiang, Yichen Liu, Jianyu Chen, and Shengbo Eben Li. "Model-Free Safe Reinforcement Learning through Neural Barrier Certificate." IEEE Robotics and Automation Letters (2023).
+* Yujie Yang, Yuxuan Jiang, Yichen Liu, Jianyu Chen, Shengbo Eben Li. "Model-Free Safe Reinforcement Learning through Neural Barrier Certificate." (**IEEE Robotics and Automation Letters 2023**)
 
-* Feng, Lan, Quanyi Li, Zhenghao Peng, Shuhan Tan, and Bolei Zhou. "TrafficGen: Learning to Generate Diverse and Realistic Traffic Scenarios." (**ICRA 2023**)
+* Lan Feng, Quanyi Li, Zhenghao Peng, Shuhan Tan, Bolei Zhou. "TrafficGen: Learning to Generate Diverse and Realistic Traffic Scenarios." (**ICRA 2023**)
 
 * Zhenghai Xue, Zhenghao Peng, Quanyi Li, Zhihan Liu, Bolei Zhou. "Guarded Policy Optimization with Imperfect Online Demonstrations." (**ICLR 2023**)
 

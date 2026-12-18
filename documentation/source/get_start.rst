@@ -34,8 +34,10 @@ A trained neural network is steering it. We call this *auto-drive*.
      - Accelerate, turn left, brake, turn right. These keys work after you press ``T``.
    * - ``R``
      - Load another road, chosen at random. Auto-drive turns off. Press ``T`` to turn it on again.
-   * - ``Q`` / ``B``
-     - Switch to the camera behind the car / the camera above the map
+   * - ``Q``
+     - Switch to the camera behind the car
+   * - ``B``
+     - Switch to the camera above the map
    * - ``H``
      - Show the list of keys
    * - ``Esc``
@@ -54,7 +56,7 @@ Write your first script
 #######################
 
 MetaDrive follows `Gymnasium <https://gymnasium.farama.org/>`_.
-Gymnasium is a Python standard for RL environments. It fixes the names of the functions, such as ``reset`` and ``step``.
+Gymnasium is a Python standard for RL environments. It defines the names and the return values of functions such as ``reset`` and ``step``.
 Most RL libraries can therefore use MetaDrive directly.
 
 Save the script below as ``first_script.py`` inside the cloned folder, then run ``python first_script.py``.
@@ -74,14 +76,15 @@ It needs no display and no GPU.
             obs, info = env.reset()
     env.close()
 
-No window opens. The script prints a few log lines and stops after a few seconds.
-It also prints one line when the drive ends. With random actions the car hardly moves.
-The line usually says step 999, because a drive is limited to 1,000 steps. Sometimes the car leaves the road earlier.
+No window opens. After a few log lines, the script prints one line when the drive ends, and then stops after a few seconds.
+With random actions the car hardly moves, so the line usually says step 999: a drive is limited to 1,000 steps.
+Sometimes the car leaves the road earlier.
 
 Here is what the script does.
 
 * ``MetaDriveEnv()`` creates an *environment*. The environment is the Python object that runs the simulation.
 * The program that chooses the actions is called the *agent*. In this script, the agent chooses random actions.
+  In code, ``env.agent`` is the car that the agent drives, not the agent program.
 * Each call to ``env.step`` sends one *action* to the car and moves the simulation forward by 0.1 seconds.
 
 ``env.step`` returns five values:
@@ -97,7 +100,7 @@ After that, call ``env.reset`` to start a new episode.
 
 You change how an environment behaves with *settings*.
 You pass them as a dictionary when you create the environment, for example ``MetaDriveEnv(dict(horizon=500))``.
-This page names the most useful settings as it goes.
+The sections below introduce the most useful settings.
 
 The next four sections explain the action, the observation, the reward, and how an episode ends.
 
@@ -179,7 +182,7 @@ The ``info`` dictionary tells you which case happened. These are the entries use
    * - ``info["max_step"]``
      - ``True`` if the episode reached the step limit
    * - ``info["cost"]``
-     - 1 if the car crashed or left the road in this step, otherwise 0. Safe RL is a family of training methods that must keep this number low.
+     - 1 if the car crashed or left the road in this step, otherwise 0. Safe RL is a family of training methods that try to keep this number low.
    * - ``info["velocity"]``
      - The speed of the car in meters per second
    * - ``info["route_completion"]``
@@ -238,7 +241,7 @@ Two settings decide which seeds an environment has:
     env.reset()          # a random scenario from 0 to 99
     env.close()
 
-In MetaDrive, the ``seed`` in ``env.reset(seed=7)`` selects the scenario. A seed outside the range raises an error.
+In most Gymnasium environments, ``seed`` only starts the random number generator. In MetaDrive it selects the scenario, so a seed outside the range raises an error.
 
 To test whether a trained agent can drive on roads it has never seen, train and test on different seeds.
 For example, train with ``dict(start_seed=1000, num_scenarios=1000)``, which gives the seeds 1000 to 1999.
@@ -260,7 +263,7 @@ These settings change the map, the traffic and the output.
      - Meaning
    * - ``map``
      - ``3``
-     - A map is a chain of road pieces, such as a straight road or a roundabout. An integer sets how many pieces the map has. A string names each piece with one letter. For example, ``"SCO"`` means a straight road, then a curve, then a roundabout. `Environments <rl_environments.html>`_ lists the letters.
+     - A map is a chain of *blocks*. A block is one piece of road, such as a straight road or a roundabout. An integer sets how many blocks the map has. A string names each block with one letter. For example, ``"SCO"`` means a straight road, then a curve, then a roundabout. `Environments <rl_environments.html>`_ lists the letters.
    * - ``traffic_density``
      - ``0.1``
      - How much traffic there is. 0 means no other cars. The number of cars also depends on the map. With the default settings, 0.1 gives 12 other cars and 0.3 gives 38.

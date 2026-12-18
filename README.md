@@ -35,9 +35,9 @@
 MetaDrive is a driving simulator for research on reinforcement learning (RL) and autonomous driving.
 You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
-- **Compositional**: it builds many different scenarios. A scenario is one road map plus the traffic on it. MetaDrive can generate an unlimited number of scenarios. It can also replay real driving recordings from datasets such as nuScenes and Waymo.
-- **Lightweight**: it is small and fast. You install it with three commands on Linux, Windows or macOS. With no drawing, it runs roughly 800 to 1,500 simulation steps per second on a desktop CPU.
-- **Realistic**: it simulates physics and sensors. A physics engine computes how each vehicle moves and collides. Sensors include Lidar and three kinds of camera: color, depth and semantic. MetaDrive can also draw a 2D top-down view, which is a simple picture of the road from above.
+- **Compositional**: MetaDrive builds an unlimited number of driving scenarios from road blocks. A scenario is one road map plus the traffic on it. It can also replay real driving recordings from the nuScenes and Waymo datasets. Single-agent, safety and multi-agent environments are built in.
+- **Lightweight**: three commands install it on Linux, Windows or macOS. With graphics turned off, it runs about 800 to 1,500 simulation steps per second on a desktop CPU.
+- **Realistic**: a physics engine moves every vehicle and detects collisions. Sensors include Lidar and color, depth and semantic cameras. MetaDrive can also draw a 2D top-down view, a simple picture of the road from above.
 
 ![Road blocks and maps generated from them](documentation/source/figs/blocks_and_big_case_page.jpg)
 
@@ -63,26 +63,26 @@ Stay in the `metadrive` folder that `git clone` created. We call it the cloned f
 python -m metadrive.examples.profile_metadrive
 ```
 
-The first run downloads about 130 MB of 3D models and sample maps. The script then prints one line for every 100 simulation steps. The last line shows the average FPS, which here means simulation steps per second. This check opens no window, so it also works on a server.
+The first run downloads about 130 MB of 3D models and sample maps. The script then prints one line for every 100 simulation steps. The last line shows the average FPS, which here means simulation steps per second. Several hundred or more is normal. This check opens no window, so it also works on a server.
 
 Two warnings:
 
 - **Do not use `pip install metadrive-simulator`.** That package on PyPI is older than this repository.
-- **Run commands and save your scripts inside the cloned folder, or in an unrelated folder.** Do not use the folder one level above the cloned folder. There, Python fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
+- **Run commands and save your scripts inside the cloned folder, or in an unrelated folder.** Do not run them in the folder that contains the cloned folder. Python then mistakes the cloned folder for the package and fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
 
 The [installation page](https://metadrive-simulator.readthedocs.io/en/latest/install.html) covers servers and other machines without a display. If something fails, see [Troubleshooting](https://metadrive-simulator.readthedocs.io/en/latest/troubleshooting.html).
 
-## 🚕 Try it (needs a display)
+## 🚕 Try it on a desktop
 
 The four examples below open a 3D window. They need a machine with a display and a GPU. On a server, skip to [Use it in your code](#-use-it-in-your-code).
 
-**Drive in a generated scenario.** The car starts by driving itself. Press `T` to drive it yourself, then use `W`, `A`, `S`, `D`. Press `H` to list the other keys and `Esc` to quit.
+**Drive in a generated scenario.** At first, the car drives itself. Press `T` to drive it yourself, then use `W`, `A`, `S`, `D`. Press `H` to list the other keys and `Esc` to quit.
 
 ```bash
 python -m metadrive.examples.drive_in_single_agent_env
 ```
 
-**Drive in a safety scenario.** The road has obstacles such as traffic cones and stopped cars. Each collision adds to a number called the cost. The window shows the total cost.
+**Drive in a safety scenario.** The road has obstacles such as traffic cones and stopped cars. Each collision adds to a number called the cost, and so does leaving the road. The window shows the total cost.
 
 ```bash
 python -m metadrive.examples.drive_in_safe_metadrive_env
@@ -94,7 +94,7 @@ python -m metadrive.examples.drive_in_safe_metadrive_env
 python -m metadrive.examples.drive_in_multi_agent_env --env roundabout
 ```
 
-`--env` chooses the road layout. It accepts `roundabout` (the default), `intersection`, `tollgate`, `bottleneck`, `parkinglot` and `pgma`. The last one is a generated map. Add `--top_down` to see the 2D top-down view in place of the 3D window.
+`--env` chooses the road layout. It accepts `roundabout` (the default), `intersection`, `tollgate`, `bottleneck`, `parkinglot` and `pgma`. `pgma` is a map that MetaDrive generates from blocks. Add `--top_down` to see the 2D top-down view in place of the 3D window.
 
 **Drive in a real recording.** MetaDrive includes a few sample scenarios from nuScenes and Waymo.
 

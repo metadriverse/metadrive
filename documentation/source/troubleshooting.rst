@@ -7,7 +7,7 @@ Troubleshooting
 This page lists the problems that users report most often.
 Each entry is named after the error message or the symptom. It then gives the cause and the fix.
 
-Some fixes come from user reports, and the maintainers have not tested them again. Those entries say so.
+Some fixes come from user reports, and the maintainers have not verified them. Those entries say so.
 
 In this page, the *cloned folder* is the folder ``metadrive`` that ``git clone`` created.
 
@@ -45,7 +45,7 @@ or it prints ``Assets not pulled yet. Waiting for 10 seconds...`` again and agai
 
 **Cause.** MetaDrive downloads the assets from GitHub.
 The download fails when your machine cannot reach GitHub.
-It can also be left unfinished when a program is stopped halfway.
+It is also left unfinished if you stop the program during the download.
 
 **Fix.** First try the download again::
 
@@ -53,7 +53,7 @@ It can also be left unfinished when a program is stopped halfway.
 
 If your machine cannot reach GitHub, copy the assets by hand:
 
-#. Find your MetaDrive version with ``pip show metadrive-simulator``.
+#. Find your MetaDrive version with ``pip show metadrive-simulator``. The line ``Version:`` shows it.
 #. On another machine, open the `release page <https://github.com/metadriverse/metadrive/releases>`_.
    Download ``assets.zip`` from the release with that version number.
 #. Copy the file to your machine. Unzip it in the folder ``metadrive`` inside the cloned folder.
@@ -62,8 +62,8 @@ If your machine cannot reach GitHub, copy the assets by hand:
    If you get ``assets/assets/version.txt`` instead, move the inner ``assets`` folder up one level.
 
 
-Drawing the scenario
-####################
+The 3D window, cameras and graphics
+###################################
 
 The 2D top-down view works on every machine.
 Camera sensors need a GPU or a virtual display. The 3D window needs a GPU and a display.
@@ -93,10 +93,9 @@ The error appears with ``use_render=True`` and with camera sensors.
 
   The CPU then draws the images, so this is slow.
 
-After the second or the third change, run ``python -m metadrive.examples.verify_headless_installation`` to test camera sensors.
-In the first case you do not need this test.
+After you install the GPU driver or start a virtual display, run ``python -m metadrive.examples.verify_headless_installation`` to test camera sensors.
 
-Other users have reported two related errors. The maintainers have not tested the fixes again.
+Other users have reported two related errors. The maintainers have not verified the fixes.
 
 * ``libGL error: failed to open swrast``: the system cannot find its software graphics library.
   `Issue 654 <https://github.com/metadriverse/metadrive/issues/654>`_ gives the command that fixed it for one user.
@@ -114,9 +113,9 @@ but the 3D window is very slow.
 This is common on virtual machines, on remote desktops, and with virtual displays such as Xvfb.
 
 **Fix.** On Linux, run ``glxinfo | grep "OpenGL renderer"``.
+On Ubuntu, if the command is missing, install it with ``sudo apt-get install mesa-utils``.
 If the line contains ``llvmpipe`` or ``softpipe``, the CPU is drawing.
-If the command is missing on Ubuntu, install it with ``sudo apt-get install mesa-utils``.
-In that case, run MetaDrive on a machine with a real display, or use the 2D top-down view.
+Then run MetaDrive on a machine with a real GPU and display, or use the 2D top-down view.
 `Issue 803 <https://github.com/metadriverse/metadrive/issues/803>`_ shows an example.
 
 

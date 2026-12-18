@@ -5,7 +5,7 @@ Installing MetaDrive
 ######################
 
 This page shows how to install MetaDrive and how to check that it works.
-Most readers need only the first three sections.
+Most readers need only Requirements, Install MetaDrive and Check the installation.
 
 
 Requirements
@@ -20,6 +20,7 @@ Requirements
 
 The 3D window needs a display and a GPU.
 Camera sensors need a GPU. Without a GPU they can still run on a virtual display, but slowly.
+A virtual display is a program that imitates a screen. :ref:`install_headless` says more about it.
 See `Servers and other machines without a display`_.
 
 
@@ -28,7 +29,7 @@ Install MetaDrive
 
 We recommend a virtual environment, such as one made by ``conda`` or ``venv``.
 A virtual environment is a private set of Python packages, so MetaDrive does not disturb your other projects.
-Create one and turn it on::
+Create one and activate it::
 
     python3 -m venv metadrive-venv
     source metadrive-venv/bin/activate
@@ -54,7 +55,7 @@ Stay in the cloned folder and run::
 
     python -m metadrive.examples.profile_metadrive
 
-The first run downloads the assets, which the next section describes.
+The first run downloads the assets: about 130 MB of 3D models, textures and sample maps.
 The script then drives a car for 10,000 simulation steps. It opens no window.
 Every 100 steps it prints a line like this::
 
@@ -101,7 +102,7 @@ Servers and other machines without a display
 ############################################
 
 A machine without a display is often called *headless*. Servers, Docker containers and Colab are examples.
-Some features work on such a machine and some do not. The table shows what each feature needs.
+The table shows which features need a GPU or a display.
 
 .. list-table::
    :header-rows: 1
@@ -110,24 +111,25 @@ Some features work on such a machine and some do not. The table shows what each 
    * - What you use
      - Needs a GPU
      - Needs a display
-   * - No drawing. This is the default.
+   * - Graphics off, which is the default
      - No
      - No
    * - The 2D top-down view
      - No
      - No
    * - Camera sensors
-     - Yes. A virtual display is a slow substitute.
+     - Yes, or a virtual display, which is slow
      - No
    * - The 3D window
      - Yes
      - Yes
 
-With no drawing, the observation is a vector of numbers. You can train RL agents this way.
+With graphics off, the observation is a vector of numbers. You can train RL agents this way.
 The 2D top-down view draws the road and the cars from above. :ref:`getting_start` shows how to save it as a GIF.
 
 Camera sensors need OpenGL. OpenGL is the standard interface that programs use to draw 3D graphics.
 In practice, the machine needs a GPU, and the GPU's driver must be installed.
+Without a GPU, you can start a virtual display. The CPU then draws the images, so it is slow. :ref:`troubleshooting` shows how to start one.
 To check whether camera sensors work on your machine, run::
 
     python -m metadrive.examples.verify_headless_installation
@@ -145,7 +147,7 @@ If it looks like the image below, camera sensors work.
 The script saves a second image, ``main_camera_from_buffer.png``. It is for debugging, and you can ignore it.
 
 By default the script tests the main camera, which is the camera behind the car.
-Add ``--camera rgb`` or ``--camera depth`` to test another camera. This script accepts ``main``, ``rgb`` and ``depth``.
+Add ``--camera rgb`` or ``--camera depth`` to test another camera.
 The image is then named ``rgb_camera_from_observation.png`` or ``depth_camera_from_observation.png``.
 
 If the script stops with ``Could not open window``, see :ref:`troubleshooting`.
