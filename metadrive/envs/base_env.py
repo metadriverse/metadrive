@@ -49,7 +49,9 @@ BASE_DEFAULT_CONFIG = dict(
     allow_respawn=False,
     # Only used by the multi-agent envs. Number of env.step() calls that a finished agent stays frozen in place
     # before it is removed. An agent that arrives at its destination is removed at once. This counts env steps,
-    # not physics substeps. The multi-agent envs set it to 25.
+    # not physics substeps. The multi-agent envs set it to 25. In MultiAgentTinyInter the config key
+    # ignore_delay_done=True, its default, removes every finished agent at once, whatever delay_done is. With
+    # ignore_delay_done=False an agent that arrives waits for delay_done steps as well.
     delay_done=0,
 
     # ===== Action/Control =====
@@ -515,7 +517,8 @@ class BaseEnv(gym.Env):
 
         For any other mode, including None and "rgb_array", no frame is drawn here. The 3D frame is drawn when the
         simulation steps. This method only updates the text shown on the 3D window and returns None. It needs
-        use_render=True or a camera sensor in config["sensors"]. Without them it only logs a warning.
+        use_render=True, or image_observation=True together with a camera sensor in config["sensors"]. Otherwise it
+        only logs a warning.
 
         :param text: text to show
         :param mode: one of "top_down", "topdown", "bev", "birdview" for the top-down renderer. Any other value
@@ -543,7 +546,10 @@ class BaseEnv(gym.Env):
         :param seed: The index of the scenario to load. It must be in [start, start + num_scenarios), where start is
             the config key start_seed in MetaDriveEnv and start_scenario_index in ScenarioEnv.
             If None, an index is drawn at random from that range. In ScenarioEnv with the config
-            sequential_seed=True, the next index in order is taken instead.
+            sequential_seed=True, None takes start_scenario_index + worker_index at the first reset. At a later
+            reset it adds num_workers to the index of the last episode, and goes back to
+            start_scenario_index + worker_index when the result is outside the range. With curriculum_level above 1
+            the engine then maps this index into the scenarios of the current level, so another index can be loaded.
         :return: (observation, info)
         """
         if self.logger is None:

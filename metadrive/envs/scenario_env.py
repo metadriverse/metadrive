@@ -102,9 +102,9 @@ SCENARIO_ENV_CONFIG = dict(
     # If True, a crash with an object or with a building ends the episode
     crash_object_done=False,
     crash_human_done=False,
-    # If True, the vehicle is out of road only when its lateral distance to the reference trajectory is larger than
-    # max_lateral_dist. If False, it is out of road when it touches the sidewalk or is on a yellow or white
-    # continuous line.
+    # If True, the out-of-road test is: the lateral distance to the reference trajectory is larger than
+    # max_lateral_dist. If False, the test is: the vehicle touches the sidewalk or is on a yellow or white
+    # continuous line. For termination, a route completion below -0.1 also counts as out of road in both cases.
     relax_out_of_road_done=True,
 
     # ===== others =====

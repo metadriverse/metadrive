@@ -102,7 +102,7 @@ def is_win():
 def concat_step_infos(step_info_list):
     """
     Merge the step infos in the list into one dict, in order. Nested dicts are merged key by key. Nothing is copied:
-    a nested dict taken from an earlier info is modified in place when a later info has the same key.
+    a nested dict taken from an earlier info is modified in place when a later info holds a dict under the same key.
     """
     old_dict = dict()
     for new_dict in step_info_list:

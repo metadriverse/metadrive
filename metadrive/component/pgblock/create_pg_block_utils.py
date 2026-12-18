@@ -110,8 +110,10 @@ def CreateRoadFrom(
         metadrive_lane_type: if not None, the MetaDriveType set on every new lane.
 
     Return:
-        False when the tested lane lies on a lane of roadnet_to_check_cross, and True otherwise. Only the given
-        lane is tested, plus the left side of the lane with index 0 when detect_one_side is False.
+        False when a sample point lies on a lane of roadnet_to_check_cross, and True otherwise. The sample points
+        are taken along the given lane and shifted to the right of its center line by
+        lane_width / 2 + SIDEWALK_WIDTH + SIDEWALK_LINE_DIST. When detect_one_side is False, points shifted to the
+        left of the center line of the lane with index 0 by 0.475 times its width are tested too.
         When ignore_intersection_checking is True, nothing is tested and the return value is always False.
         The lanes are added to roadnet_to_add_lanes in every case.
     """

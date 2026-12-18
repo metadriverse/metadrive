@@ -15,7 +15,9 @@ MULTI_AGENT_METADRIVE_DEFAULT_CONFIG = dict(
     # The number of agents. Set it to -1 to create as many agents as the spawn roads can hold. None is not accepted.
     num_agents=15,
     random_agent_model=False,
-    # If True, the spawn position will be deterministic for each episode, usually used for deterministic test
+    # If True, the spawn manager is seeded again with the scenario seed at every reset. The spawn places at the
+    # start of an episode are then the same whenever the same seed is loaded. The place of a vehicle that respawns
+    # later is drawn from another random generator and is not fixed by this key. Usually used for deterministic tests
     force_seed_spawn_manager=False,
     # Whether to terminate a vehicle if it crash with others. Since in MA env the crash is extremely dense, so
     # frequently done might not be a good idea.
@@ -23,6 +25,8 @@ MULTI_AGENT_METADRIVE_DEFAULT_CONFIG = dict(
     out_of_road_done=True,
     # A dead vehicle stays in place for 25 env.step() calls before it is removed. This is 2.5 seconds with the
     # default step length of 0.1 second. An agent that arrives at its destination is removed at once.
+    # In MultiAgentTinyInter the config key ignore_delay_done=True, its default, removes every finished vehicle
+    # at once, whatever delay_done is. With ignore_delay_done=False a vehicle that arrives waits as well.
     delay_done=25,
     # Whether the vehicle can rejoin the episode
     allow_respawn=True,

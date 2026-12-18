@@ -231,7 +231,8 @@ class MetaDriveType:
         """
         Convert a light state string to one of LIGHT_RED, LIGHT_YELLOW, LIGHT_GREEN and LIGHT_UNKNOWN.
         LANE_STATE_FLASHING_CAUTION becomes yellow. LANE_STATE_FLASHING_STOP becomes unknown, not red.
-        A status that is not a light state of this class becomes unknown, and a warning is logged.
+        None becomes unknown without a warning. Any other status that is not a light state of this class becomes
+        unknown, and a warning is logged.
         """
         if status in [cls.LANE_STATE_UNKNOWN, cls.LANE_STATE_FLASHING_STOP, cls.LIGHT_UNKNOWN, None]:
             return cls.LIGHT_UNKNOWN

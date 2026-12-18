@@ -245,7 +245,8 @@ def rect_region_detection(
      z = height to z = -1. The closest hit is returned.
 
     :param engine: BaseEngine class
-    :param position: position in MetaDrive
+    :param position: 2D position in MetaDrive. If a third component is given, it is used as the z value at both ends
+        of the sweep instead of height and -1, so the shape does not move
     :param heading: heading in MetaDrive [degree]
     :param heading_direction_length: rect length in heading direction
     :param side_direction_width: rect width in side direction
@@ -276,7 +277,8 @@ def circle_region_detection(
     of 5 m. Its center moves straight down from z = height to z = -1, at the x and y of the position.
 
     :param engine: BaseEngine class
-    :param position: position in MetaDrive
+    :param position: 2D position in MetaDrive. If a third component is given, it is used as the z value at both ends
+        of the sweep instead of height and -1, so the shape does not move
     :param radius: radius of the region to be detected
     :param detection_group: which group to detect
     :param height: the z value at which the sweep starts
