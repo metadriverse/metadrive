@@ -85,6 +85,12 @@ def test_centralize_when_ego_x_and_y_cancel():
     np.testing.assert_allclose(data[SD.TRACKS][sdc_id]["state"]["position"][0][:2], [0, 0], atol=1e-6)
     np.testing.assert_allclose(data[SD.METADATA][SD.OLD_ORIGIN_IN_CURRENT_COORDINATE], [-5, 5], atol=1e-6)
 
+    # A start position less than a millimeter from the origin on each axis is moved too, when |x| + |y| >= 0.001.
+    data = SD.offset_scenario_with_new_origin(data, np.array([-0.0008, -0.0008]))
+    data = SD.centralize_to_ego_car_initial_position(data)
+    np.testing.assert_allclose(data[SD.TRACKS][sdc_id]["state"]["position"][0][:2], [0, 0], atol=1e-9)
+    np.testing.assert_allclose(data[SD.METADATA][SD.OLD_ORIGIN_IN_CURRENT_COORDINATE], [-0.0008, -0.0008], atol=1e-9)
+
 
 if __name__ == '__main__':
     # test_repeated_key_check()
