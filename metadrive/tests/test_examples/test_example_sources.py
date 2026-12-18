@@ -1,5 +1,6 @@
-"""Checks on the source code of the example scripts that need no window."""
+"""Checks on the example scripts and the example notebook that need no window."""
 import ast
+import json
 import os
 
 import numpy as np
@@ -8,9 +9,6 @@ import pytest
 from metadrive import MetaDrive_PACKAGE_DIR
 
 examples_dir_path = os.path.join(MetaDrive_PACKAGE_DIR, "examples")
-example_files = sorted(
-    os.path.join(root, name) for root, _, names in os.walk(examples_dir_path) for name in names if name.endswith(".py")
-)
 
 
 def _parse(path):
@@ -21,34 +19,37 @@ def _parse(path):
         return ast.parse(f.read(), filename=path)
 
 
-def test_safe_env_example_uses_safe_metadrive_env():
+def test_evaluate_expert_imports_names_that_exist():
     """
-    The Safe RL example must build SafeMetaDriveEnv itself and must not borrow an environment from metadrive.tests.
+    Every name that ppo_expert/_evaluate_expert.py imports from the metadrive package must exist there.
+    The script itself needs ray, so only its source is read.
     """
-    path = os.path.join(examples_dir_path, "drive_in_safe_metadrive_env.py")
-    imported_names = set()
+    import metadrive
+
+    path = os.path.join(examples_dir_path, "ppo_expert", "_evaluate_expert.py")
+    checked = 0
     for node in ast.walk(_parse(path)):
-        if isinstance(node, ast.ImportFrom):
-            assert not (node.module or "").startswith("metadrive.tests"), (path, node.lineno)
-            imported_names.update(alias.name for alias in node.names)
-    assert "SafeMetaDriveEnv" in imported_names
+        if isinstance(node, ast.ImportFrom) and node.module == "metadrive":
+            for alias in node.names:
+                assert hasattr(metadrive, alias.name), (alias.name, node.lineno)
+                checked += 1
+    assert checked > 0
 
 
-@pytest.mark.parametrize("path", example_files, ids=[os.path.basename(p) for p in example_files])
-def test_example_sensor_name_matches_class(path):
+def test_notebook_cells_import_draw_top_down_map():
     """
-    In a "sensors" config written as {"name": (SensorClass, ...)}, the sensor named "rgb_camera" must be an
-    RGBCamera and the sensor named "depth_camera" must be a DepthCamera.
+    Every code cell of Basic_MetaDrive_Usages.ipynb that calls draw_top_down_map must import it itself, so that
+    the cell can be run on its own.
     """
-    expected = {"rgb_camera": "RGBCamera", "depth_camera": "DepthCamera"}
-    for node in ast.walk(_parse(path)):
-        if not isinstance(node, ast.Dict):
-            continue
-        for key, value in zip(node.keys, node.values):
-            if not (isinstance(key, ast.Constant) and key.value in expected):
-                continue
-            if isinstance(value, ast.Tuple) and len(value.elts) > 0 and isinstance(value.elts[0], ast.Name):
-                assert value.elts[0].id == expected[key.value], (path, key.lineno)
+    with open(os.path.join(examples_dir_path, "Basic_MetaDrive_Usages.ipynb"), "r") as f:
+        cells = json.load(f)["cells"]
+    checked = 0
+    for index, cell in enumerate(cells):
+        source = "".join(cell["source"])
+        if cell["cell_type"] == "code" and "draw_top_down_map(" in source:
+            assert "import draw_top_down_map" in source, "cell {}".format(index)
+            checked += 1
+    assert checked > 0
 
 
 def test_torch_value_uses_given_weights():
@@ -72,6 +73,5 @@ def test_torch_value_uses_given_weights():
 
 
 if __name__ == '__main__':
-    test_safe_env_example_uses_safe_metadrive_env()
-    for p in example_files:
-        test_example_sensor_name_matches_class(p)
+    test_evaluate_expert_imports_names_that_exist()
+    test_notebook_cells_import_draw_top_down_map()

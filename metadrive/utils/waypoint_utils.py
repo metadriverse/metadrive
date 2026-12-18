@@ -17,6 +17,8 @@ def reconstruct_angular_velocity(headings, time_interval):
     """
     Reconstructs the angular velocities based on the headings and time interval.
     return in rad/s(in world coordinate), with positive value turning left and negative value turning right
+    The difference of two neighboring headings is used as it is. It is not wrapped to one turn. Where the headings
+    jump between +pi and -pi, the result has a value of about 2 * pi / time_interval in size.
     """
     # Calculate the angular velocities
     angular_velocities = np.diff(headings) / time_interval

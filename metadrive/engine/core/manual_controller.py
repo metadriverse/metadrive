@@ -116,6 +116,7 @@ class KeyboardController(Controller):
             self.throttle_brake = min(self.throttle_brake, 0.)
             self.throttle_brake -= self.BRAKE_INCREMENT
 
+        # A small random value in [0, 0.0001) is added to the steering in every step. The generator is not seeded.
         rand = self.np_random.rand() / 10000
         self.steering += rand
 
@@ -151,7 +152,7 @@ class SteeringWheelController(Controller):
         get_pygame()
         pygame.display.init()
         pygame.joystick.init()
-        assert not is_win(), "Steering Wheel is supported in linux and mac only"
+        assert not is_win(), "Steering Wheel is supported in linux only. It needs the package evdev."
         assert pygame.joystick.get_count() > 0, "Please connect Steering Wheel or use keyboard input"
         print("Successfully Connect your Steering Wheel!")
 
@@ -204,7 +205,8 @@ class SteeringWheelController(Controller):
 class XboxController(Controller):
     """Control class for Xbox wireless controller
     Accept both wired and wireless connection
-    Max steering, throttle, and break are bound by _discount.
+    A stick value x is mapped to 2^(|x| * DISCOUNT) - 1. The sign of x is kept. A value with |x| < 0.05 becomes 0.
+    With the discounts below the largest outputs are about 0.41 for steering, 0.32 for throttle and 0.41 for brake.
 
     See https://www.pygame.org/docs/ref/joystick.html#xbox-360-controller-pygame-2-x for key mapping.
     """
@@ -227,10 +229,7 @@ class XboxController(Controller):
             import evdev
             from evdev import ecodes, InputDevice
         except ImportError:
-            print(
-                "Fail to load evdev, which is required for steering wheel control. "
-                "Install evdev via pip install evdev"
-            )
+            print("Fail to load evdev. XboxController does not use it, so this can be ignored.")
         get_pygame()
         pygame.display.init()
         pygame.joystick.init()

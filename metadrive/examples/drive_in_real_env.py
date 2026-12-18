@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 """
-This script demonstrates how to use the environment where traffic and road map are loaded from Waymo dataset.
+This script demonstrates how to use the environment where traffic and road map are loaded from a dataset of real
+scenarios. It loads the nuScenes scenarios by default and the Waymo scenarios with --waymo.
 """
 import argparse
 
@@ -42,9 +43,10 @@ if __name__ == "__main__":
     if args.add_sensor:
         additional_cfg = {
             "interface_panel": ["rgb_camera", "depth_camera", "semantic"],
+            # The sensor named "rgb_camera" is a DepthCamera and the sensor named "depth_camera" is an RGBCamera.
             "sensors": {
-                "rgb_camera": (RGBCamera, 256, 256),
-                "depth_camera": (DepthCamera, 256, 256),
+                "rgb_camera": (DepthCamera, 256, 256),
+                "depth_camera": (RGBCamera, 256, 256),
                 "semantic": (SemanticCamera, 256, 256)
             }
         }

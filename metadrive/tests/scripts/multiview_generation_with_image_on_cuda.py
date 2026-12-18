@@ -10,6 +10,7 @@ import numpy as np
 from metadrive.obs.observation_base import BaseObservation
 from metadrive.obs.image_obs import ImageObservation
 import os
+# This import fails. generate_gif is defined in metadrive.utils.doc_utils.
 from metadrive.utils import generate_gif
 from IPython.display import Image
 from metadrive.component.sensors.rgb_camera import RGBCamera

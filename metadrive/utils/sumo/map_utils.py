@@ -21,7 +21,7 @@ from shapely.geometry.base import CAP_STYLE, JOIN_STYLE
 
 
 def buffered_shape(shape, width: float = 1.0) -> Polygon:
-    """Generates a shape with a buffer of `width` around the original shape."""
+    """Generates a polygon that extends `width / 2` to each side of the original line, so it is `width` wide."""
     ls = LineString(shape).buffer(
         width / 2,
         1,
@@ -177,7 +177,7 @@ class RoadLaneJunctionGraph:
         self.lanes: Dict[str, LaneNode] = {}
         self.junctions: Dict[str, JunctionNode] = {}
 
-        for edge in self.sumo_net.getEdges(withInternal=True):  # Normal edges first
+        for edge in self.sumo_net.getEdges(withInternal=True):  # Normal edges and internal edges
             lanes = []
             lane_index_to_lane = {}
             for lane in edge.getLanes():  # Create initial LaneNode objects

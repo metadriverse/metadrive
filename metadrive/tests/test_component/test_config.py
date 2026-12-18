@@ -61,7 +61,8 @@ def test_config_sync():
 
 def test_config_set_unchange():
     """
-    The config in BaseEngine should be the same as env.config, if BaseEngine exists in process
+    A new environment gets a new config object. An environment keeps the same config object across close() and
+    reset(). BaseEngine.global_config is None after close() and is the config of the environment after reset().
     """
     try:
         env = MetaDriveEnv({"vehicle_config": dict(show_lidar=False, show_navi_mark=False)})
@@ -104,7 +105,8 @@ def test_config_set_unchange():
 
 def test_config_two_env():
     """
-    The config in BaseEngine should be the same as env.config, if BaseEngine exists in process
+    With two environments in one process, BaseEngine.global_config is the config of the environment that was
+    created or reset last. It is None after that environment is closed.
     """
     cfg_1 = dict(show_lidar=False, show_navi_mark=False)
     env_1 = MetaDriveEnv({"vehicle_config": cfg_1})
@@ -128,7 +130,8 @@ def test_config_two_env():
 
 def test_config_overwrite():
     """
-    The config in BaseEngine should be the same as env.config, if BaseEngine exists in process
+    The map comes from METADRIVE_DEFAULT_CONFIG when the user config has no "map" key, and from the user config
+    when it has one. The test sets METADRIVE_DEFAULT_CONFIG["map"] to "S" and does not set it back.
     """
     METADRIVE_DEFAULT_CONFIG["map"] = "S"
     env = MetaDriveEnv({"vehicle_config": dict(show_lidar=False, show_navi_mark=False)})

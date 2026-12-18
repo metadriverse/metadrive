@@ -6,7 +6,9 @@ dup_filter = None
 
 class DuplicateFilter(object):
     """
-    For filtering specific messages
+    Show a message only once when it is logged with extra={"log_once": True}.
+    The filter remembers the raw message string, before any formatting with arguments. After that it drops every
+    record with the same raw string, whether or not the later record carries log_once. reset() empties the memory.
     """
     def __init__(self):
         self.msgs = set()
@@ -71,10 +73,9 @@ class CustomFormatter(logging.Formatter):
 
 def get_logger():
     """
-    Get the global logger
-    Args:
+    Get the global logger. It is created at the first call.
 
-    Returns: None
+    Returns: the logging.Logger named "MetaDrive"
 
     """
     global global_logger
@@ -83,7 +84,7 @@ def get_logger():
         dup_filter = DuplicateFilter()
         logger = logging.getLogger("MetaDrive")
         logger.propagate = False
-        # create console handler with a higher log level
+        # console handler. No level is set on it, so the level of the logger decides what is shown.
         ch = logging.StreamHandler()
         # create formatter and add it to the handlers
         ch.setFormatter(CustomFormatter())
@@ -114,7 +115,8 @@ def set_log_level(level=logging.INFO):
 
 def reset_logger():
     """
-    Reset the logger
+    Empty the duplicate filter, so that messages logged with log_once can be shown again.
+    BaseEngine.reset() calls this at the start of every episode, so log_once means once per episode.
     Returns: None
     """
     global dup_filter

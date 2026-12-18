@@ -13,6 +13,8 @@ logger = get_logger()
 
 
 def obs_correction(obs):
+    # Entries 10 and 15 are the sideways positions of the next two checkpoints relative to the vehicle, scaled to
+    # [0, 1]. Both are mirrored (1 - value) before the observation goes into the network.
     obs[15] = 1 - obs[15]
     obs[10] = 1 - obs[10]
     return obs
@@ -39,12 +41,16 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 def torch_expert(vehicle, deterministic=False, need_obs=False):
     """
     load weights by torch, use ppo actor to predict action
+    The policy uses its own observation, a LidarStateObservation with 275 values. It comes from a lidar with 240
+    lasers that reports 4 other vehicles, with no side detector lasers and no lane line detector lasers. The
+    observation object is created at the first call. If its size is not 275, that call raises AssertionError.
     :params:
         vehicle: vehicle instance
-        deterministic: whether to use deterministic policy
+        deterministic: if True, return the mean action. If False (default), sample the action from a normal
+            distribution around the mean.
         need_obs: whether to return observation
     :return:
-        action: action predicted by expert
+        action: action predicted by expert, or (action, observation) if need_obs is True
     """
     global _expert_weights
     global _expert_observation
@@ -55,7 +61,8 @@ def torch_expert(vehicle, deterministic=False, need_obs=False):
         random_agent_model=False
     )
     origin_obs_cfg = vehicle.config.copy()
-    # TODO: some setting in origin cfg will not be covered, then they may change the obs shape
+    # Only the keys in expert_obs_cfg are replaced. If another setting changes the size of the observation, the
+    # assertion below fails.
     with torch.no_grad():  # Disable gradient computation
         if _expert_weights is None:
             _expert_weights = numpy_to_torch(np.load(ckpt_path), device)
@@ -88,9 +95,11 @@ def torch_expert(vehicle, deterministic=False, need_obs=False):
 def torch_value(obs, weights):
     """
     ppo critic to predict value
+    This function reads the arrays of the value network. expert_weights.npz does not contain them, so the call
+    raises KeyError with the weights loaded from that file.
     :params:
         obs: observation
-        weights: weights
+        weights: a dict that holds the arrays of the value network
     :return:
         value: value predicted by critic
     """

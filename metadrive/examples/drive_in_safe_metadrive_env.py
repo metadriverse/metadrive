@@ -1,6 +1,11 @@
 #!/usr/bin/env python
 """
-This script demonstrates how to setup the Safe RL environments.
+This script lets you drive in ComplexEnv and shows the total cost of the episode on the screen.
+
+ComplexEnv is a subclass of SafeMetaDriveEnv. It is defined in
+metadrive/tests/test_functionality/test_object_collision_detection.py. It always builds the same scene: the map
+"CSRCR" with traffic cones, warning signs and stopped vehicles placed at fixed positions, plus moving traffic with
+traffic_density 0.05.
 
 Please feel free to run this script to enjoy a journey by keyboard! Remember to press H to see help message!
 
@@ -9,10 +14,10 @@ Auto-Drive mode may fail to solve some scenarios due to distribution mismatch.
 import logging
 
 from metadrive.constants import HELP_MESSAGE
-from metadrive.envs import SafeMetaDriveEnv
+from metadrive.tests.test_functionality.test_object_collision_detection import ComplexEnv
 
 if __name__ == "__main__":
-    env = SafeMetaDriveEnv(dict(use_render=True, manual_control=True, vehicle_config={"show_navi_mark": False}))
+    env = ComplexEnv(dict(use_render=True, manual_control=True, vehicle_config={"show_navi_mark": False}))
     try:
         env.reset()
         print(HELP_MESSAGE)

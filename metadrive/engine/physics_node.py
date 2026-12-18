@@ -1,5 +1,5 @@
 """
-Physics Node is the subclass of BulletNode (BulletRigidBBodyNode/BulletGhostNode and so on)
+Physics Node is the subclass of BulletNode (BulletRigidBodyNode/BulletGhostNode and so on)
 Since callback method in BulletPhysicsEngine returns PhysicsNode class and sometimes we need to do some custom
 calculation and tell Object about these results, inheriting from these BulletNode class will help communicate between
 Physics Callbacks and Object class
@@ -20,7 +20,8 @@ class BaseRigidBodyNode(BulletRigidBodyNode):
         self.base_object_name = new_name
 
     def destroy(self):
-        # This sentence is extremely important!
+        # The Python tag set in __init__ refers to this node itself. Clear it here, so that the node does not keep a
+        # reference to itself.
         self.base_object_name = None
         self.clearPythonTag(self.getName())
         self._clear_python_tag = True
@@ -44,10 +45,11 @@ class BaseGhostBodyNode(BulletGhostNode):
         self.base_object_name = new_name
 
     def destroy(self):
-        # This sentence is extremely important!
+        # The Python tag set in __init__ refers to this node itself. Clear it here, so that the node does not keep a
+        # reference to itself.
         self.base_object_name = None
         self.clearPythonTag(self.getName())
         self._clear_python_tag = True
 
     def __del__(self):
-        assert self._clear_python_tag, "You should call destroy() of BaseRigidBodyNode!"
+        assert self._clear_python_tag, "You should call destroy() of BaseGhostBodyNode!"

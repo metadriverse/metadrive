@@ -30,6 +30,8 @@ def _test_destroy(config):
         env.close()
 
 
+# pytest does not collect this function, because its name does not start with `test`.
+# With the default argument it uses image observation, which needs the 3D renderer.
 def _test_destroy_rgb(obs="rgb"):
     # Close and reset
     config = {"num_scenarios": 1, "start_seed": 3, "manual_control": False}

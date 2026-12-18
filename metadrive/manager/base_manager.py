@@ -11,7 +11,9 @@ class BaseManager(Randomizable):
     """
     Managers should be created and registered after launching BaseEngine
     """
-    PRIORITY = 10  # the engine will call managers according to the priority
+    # The engine calls the managers in ascending order of PRIORITY: the manager with the smallest number is called
+    # first. Managers with the same PRIORITY are called in the order in which they were registered.
+    PRIORITY = 10
 
     def __init__(self):
         from metadrive.engine.engine_utils import get_engine, engine_initialized
@@ -46,7 +48,7 @@ class BaseManager(Randomizable):
 
     def before_reset(self):
         """
-        Update episode level config to this manager and clean element or detach element
+        Clear every object that this manager spawned.
         """
         self.clear_objects([object_id for object_id in self.spawned_objects.keys()])
         self.spawned_objects = {}
@@ -83,9 +85,13 @@ class BaseManager(Randomizable):
 
     def clear_objects(self, *args, **kwargs):
         """
-        Same as the function in engine, clear objects, Return exclude object ids
+        Call engine.clear_objects() with the same arguments, then remove the cleared objects from
+        self.spawned_objects. Return the ids of the cleared objects.
 
-        filter: A list of object ids or a function returning a list of object id
+        filter: a list of object ids, or a function f(obj) -> bool that is called once for each object. The objects
+        for which it returns True are cleared. The function is called for every object in the engine, not only for
+        the objects of this manager. If it selects an object that this manager did not spawn, the engine clears the
+        object and this function then raises KeyError.
         """
         exclude_objects = self.engine.clear_objects(*args, **kwargs)
         for obj in exclude_objects:
@@ -93,11 +99,17 @@ class BaseManager(Randomizable):
         return exclude_objects
 
     def get_objects(self, *args, **kwargs):
+        """
+        Call engine.get_objects(). The result contains the objects of all managers, not only the objects that this
+        manager spawned. Use self.spawned_objects to get only the objects of this manager.
+        Pass the filter as a positional argument. With get_objects(filter=...) the engine receives the string
+        "filter" instead of the filter and raises ValueError.
+        """
         return self.engine.get_objects(*args, *kwargs)
 
     def change_object_name(self, obj, new_name):
         """
-        Change the name of one object, Note: it may bring some bugs if abusing!
+        Deprecated. It calls engine.change_object_name(), which always raises DeprecationWarning.
         """
         self.engine.change_object_name(obj, new_name)
         obj = self.spawned_objects.pop(obj.name)
@@ -162,17 +174,19 @@ class BaseAgentManager(BaseManager):
     You would better make your own agent manager based on this class
     """
 
-    INITIALIZED = False  # when the reset() and init() are called, it will be set to True
+    INITIALIZED = False  # set to True in the first before_reset(), where BaseManager.__init__() is called
 
     def __init__(self, init_observations):
         """
-        The real init is happened in self.init(), in which super().__init__() will be called
+        The agent manager is created before the engine exists, so BaseManager.__init__() can not be called here.
+        It is called in the first before_reset().
         """
         # for getting {agent_id: BaseObject}, use agent_manager.active_agents
         self._active_objects = {}  # {object.id: BaseObject}
 
-        # fake init. before creating engine, it is necessary when all objects re-created in runtime
-        self.observations = copy.copy(init_observations)  # its value is map<agent_id, obs> before init() is called
+        # Before the first reset no agent object exists, so the keys are agent ids. after_reset() replaces this dict
+        # by one whose keys are object names.
+        self.observations = copy.copy(init_observations)
         self._init_observations = init_observations  # map <agent_id, observation>
 
         # init spaces before initializing env.engine
@@ -189,7 +203,7 @@ class BaseAgentManager(BaseManager):
         self.action_spaces = copy.copy(init_action_space)
         self.episode_created_agents = None
 
-        # this map will be override when the env.init() is first called and objects are made
+        # after_reset() overwrites these two maps with the names of the objects created in reset()
         self._agent_to_object = {k: k for k in self.observations.keys()}  # no target objects created, fake init
         self._object_to_agent = {k: k for k in self.observations.keys()}  # no target objects created, fake init
 
@@ -236,7 +250,7 @@ class BaseAgentManager(BaseManager):
 
     def reset(self):
         """
-        Agent manager is really initialized after the BaseObject Instances are created
+        Create the agent objects of this episode from the config "agent_configs".
         """
         config = self.engine.global_config
         self._debug = config["debug"]
@@ -284,9 +298,10 @@ class BaseAgentManager(BaseManager):
 
     def try_actuate_agent(self, step_infos, stage="before_step"):
         """
-        Some policies should make decision before physics world actuation, in particular, those need decision-making
-        But other policies like ReplayPolicy should be called in after_step, as they already know the final state and
-        exempt the requirement for rolling out the dynamic system to get it.
+        Ask the policy of every active agent for an action and give the action to the agent object.
+        This class only does so when stage is "before_step". With stage "after_step" nothing is done and step_infos
+        is returned unchanged. VehicleAgentManager overrides this function and uses the after_step stage for replay
+        policies.
         """
         assert stage == "before_step" or stage == "after_step"
         for agent_id in self.active_agents.keys():
@@ -378,7 +393,6 @@ class BaseAgentManager(BaseManager):
         return self._agent_to_object[agent_id]
 
     def destroy(self):
-        # when new agent joins in the game, we only change this two maps.
         if self.INITIALIZED:
             super(BaseAgentManager, self).destroy()
         self._agent_to_object = {}
