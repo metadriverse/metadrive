@@ -110,7 +110,9 @@ class MultiAgentBidirectionEnv(MultiAgentMetaDrive):
         long_now, lateral_now = current_lane.local_coordinates(vehicle.position)
 
         # reward for lane keeping, without it vehicle can learn to overtake but fail to keep in lane
-        if self.config["use_lateral_reward"]:
+        # A subclass may define its own "use_lateral" key. That key was the one read here before.
+        use_lateral = self.config["use_lateral" if "use_lateral" in self.config else "use_lateral_reward"]
+        if use_lateral:
             lateral_factor = clip(1 - 2 * abs(lateral_now) / vehicle.navigation.get_current_lane_width(), 0.0, 1.0)
         else:
             lateral_factor = 1.0
