@@ -90,6 +90,9 @@ class NodeNetworkNavigation(BaseNavigation):
                     sockets.remove(socket)
                     if len(sockets) == 0:
                         raise ValueError("Can not set a destination!")
+                    if len(sockets) > 1:
+                        # Draw again from the sockets that are left.
+                        socket = get_np_random(random_seed).choice(sockets)
             # choose negative road end node when current road is negative road
             final_road_node = socket.negative_road.end_node if current_road_negative else socket.positive_road.end_node
         return final_road_node

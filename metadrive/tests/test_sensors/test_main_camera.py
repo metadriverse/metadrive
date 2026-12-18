@@ -57,5 +57,35 @@ def test_main_camera(config, render=False):
         env.close()
 
 
+def test_main_camera_perceive_default_hpr():
+    """perceive() with a new parent node and hpr=None uses constants.DEFAULT_SENSOR_HPR."""
+    env = MetaDriveEnv(
+        {
+            "num_scenarios": 1,
+            "traffic_density": 0.0,
+            "show_terrain": False,
+            "map": "S",
+            "window_size": (64, 32),
+            "stack_size": 1,
+            "vehicle_config": dict(image_source="main_camera"),
+            "sensors": {
+                "main_camera": ()
+            },
+            "interface_panel": [],
+            "image_observation": True,
+        }
+    )
+    try:
+        env.reset()
+        camera = env.engine.get_sensor("main_camera")
+        parent = env.agent.origin
+        image = camera.perceive(to_float=False, new_parent_node=parent)
+        assert image.shape == (32, 64, 3)
+        image = camera.perceive(to_float=False, new_parent_node=parent, position=(0, 0, 3))
+        assert image.shape == (32, 64, 3)
+    finally:
+        env.close()
+
+
 if __name__ == '__main__':
     test_main_camera(config=blackbox_test_configs["small"], render=True)

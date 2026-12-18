@@ -258,6 +258,8 @@ class NodeRoadNetwork(BaseRoadNetwork):
             (node, path) = queue.pop(0)
             if node not in self.graph:
                 yield []
+                if node not in self.graph:
+                    continue
             for _next in set(self.graph[node].keys()) - set(path):
                 if _next == goal:
                     yield path + [_next]
