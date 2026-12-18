@@ -35,6 +35,28 @@ def test_get_np_random_seed():
         _int_list_from_bigint(-1)
 
 
+def test_create_seed_numpy_integer():
+    """create_seed accepts a NumPy integer and returns the same seed as for the equal int."""
+    from metadrive.utils.random_utils import create_seed
+
+    for seed in (np.int64(5), np.uint32(5)):
+        assert create_seed(seed) == create_seed(5)
+
+
+def test_registry_has_first_block_and_plain_intersections():
+    """get_metadrive_class finds FirstPGBlock, InterSection, InterSectionWithUTurn and TInterSection by class name."""
+    from metadrive.component.pgblock.first_block import FirstPGBlock
+    from metadrive.component.pgblock.intersection import InterSection, InterSectionWithUTurn
+    from metadrive.component.pgblock.t_intersection import TInterSection
+    from metadrive.component.pgblock.straight import Straight
+    from metadrive.utils.registry import get_metadrive_class
+
+    for block in (FirstPGBlock, InterSection, InterSectionWithUTurn, TInterSection, Straight):
+        assert get_metadrive_class(block.__name__) is block
+
+
 if __name__ == '__main__':
     test_utils()
     test_get_np_random_seed()
+    test_create_seed_numpy_integer()
+    test_registry_has_first_block_and_plain_intersections()

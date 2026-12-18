@@ -69,8 +69,8 @@ def create_seed(a=None, max_bytes=8):
     Args:
         a (Optional[int, str]): None seeds from an operating system specific randomness source. A str is encoded
             as UTF-8, its SHA-512 digest is appended, and the first max_bytes bytes of the result become the seed.
-            Two strings that share their first max_bytes bytes therefore give the same seed. An int is reduced
-            modulo 2 ** (8 * max_bytes). Any other type, including NumPy integers, raises TypeError.
+            Two strings that share their first max_bytes bytes therefore give the same seed. An int or a NumPy
+            integer is reduced modulo 2 ** (8 * max_bytes). Any other type raises TypeError.
         max_bytes: Maximum number of bytes to use in the seed.
     """
     # Adapted from https://svn.python.org/projects/python/tags/r32/Lib/random.py
@@ -82,6 +82,8 @@ def create_seed(a=None, max_bytes=8):
         a = _bigint_from_bytes(a[:max_bytes])
     elif isinstance(a, int):
         a = a % 2**(8 * max_bytes)
+    elif isinstance(a, np.integer):
+        a = int(a) % 2**(8 * max_bytes)
     else:
         raise TypeError('Invalid type for seed: {} ({})'.format(type(a), a))
 
