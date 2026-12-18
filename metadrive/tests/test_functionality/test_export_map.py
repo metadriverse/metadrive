@@ -1,8 +1,10 @@
 from metadrive.engine.asset_loader import AssetLoader
+from metadrive.scenario import utils as scenario_utils
 from metadrive.scenario.utils import draw_map
 from metadrive.envs.metadrive_env import MetaDriveEnv
 from metadrive.envs.scenario_env import ScenarioEnv
 from metadrive.policy.idm_policy import TrajectoryIDMPolicy
+from metadrive.type import MetaDriveType
 
 
 def test_export_waymo_map(render=False):
@@ -34,6 +36,38 @@ def test_metadrive_map_export(render=False):
         draw_map(map_vector, True if render else False)
     finally:
         env.close()
+
+
+def test_draw_map_draws_road_boundaries(monkeypatch):
+    """
+    draw_map() draws the lanes in a colour chosen by matplotlib and the road boundaries in black.
+    Other map features are not drawn.
+    """
+    calls = []
+    monkeypatch.setattr(scenario_utils.plt, "scatter", lambda *args, **kwargs: calls.append(kwargs))
+    polyline = [[0, 0], [1, 0], [2, 0]]
+    map_features = {
+        "lane": {
+            "type": MetaDriveType.LANE_SURFACE_STREET,
+            "polyline": polyline
+        },
+        "boundary": {
+            "type": MetaDriveType.BOUNDARY_LINE,
+            "polyline": polyline
+        },
+        "median": {
+            "type": MetaDriveType.BOUNDARY_MEDIAN,
+            "polyline": polyline
+        },
+        "line": {
+            "type": MetaDriveType.LINE_SOLID_SINGLE_WHITE,
+            "polyline": polyline
+        },
+    }
+    draw_map(map_features, show=False)
+    scenario_utils.plt.close("all")
+    assert len(calls) == 3
+    assert [kwargs.get("c") for kwargs in calls] == [None, (0, 0, 0), (0, 0, 0)]
 
 
 if __name__ == "__main__":

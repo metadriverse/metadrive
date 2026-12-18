@@ -42,7 +42,7 @@ def draw_map(map_features, show=False):
     for key, value in map_features.items():
         if MetaDriveType.is_lane(value.get("type", None)):
             plt.scatter([x[0] for x in value["polyline"]], [y[1] for y in value["polyline"]], s=0.1)
-        elif value.get("type", None) == "road_edge":
+        elif MetaDriveType.is_road_boundary_line(value.get("type", None)):
             plt.scatter([x[0] for x in value["polyline"]], [y[1] for y in value["polyline"]], s=0.1, c=(0, 0, 0))
         # elif value.get("type", None) == "road_line":
         #     plt.scatter([x[0] for x in value["polyline"]], [y[1] for y in value["polyline"]], s=0.5, c=(0.8,0.8,0.8))
