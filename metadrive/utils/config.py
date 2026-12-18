@@ -52,7 +52,8 @@ def _recursive_check_keys(new_config, old_config, prefix=""):
 
 
 def config_to_dict(config: Union[Any, dict, "Config"], serializable=False) -> dict:
-    # Return the flatten and json-able dict
+    # Return a plain nested dict. With serializable=True, numpy arrays that are direct values of `config` become lists.
+    # Arrays inside a nested Config or a nested dict can stay numpy arrays.
     if not isinstance(config, (dict, Config)):
         return config
     ret = dict()
@@ -69,12 +70,21 @@ def config_to_dict(config: Union[Any, dict, "Config"], serializable=False) -> di
 
 class Config:
     """
-    This class aims to check whether user config exists if default config system,
-    Mostly, Config is sampled from parameter space in MetaDrive
+    A wrapper around a nested dict. Its items can also be read and written as attributes. A dict value given at
+    construction is stored as a Config object.
 
-    Besides, the value type will also be checked, but sometimes the value type is not unique (maybe Union[str, int]).
-    For these <key, value> items, use Config["your key"] = None to init your PgConfig, then it will not implement
-    type check at the first time. key "config" in map.py and key "force_fps" in world.py are good examples.
+    update(..., allow_add_new_key=False) rejects unknown keys and checks the type of each new value against the type
+    of the existing value. A failed type check raises AssertionError. Replacing a nested dict with a value that is
+    not a dict raises TypeError. The check is skipped when the existing value or the new value is None. int and float
+    are accepted for each other.
+
+    For a key that accepts several types, call register_type(key, *types). MetaDriveEnv.default_config does this for
+    "map" and for "config" in "map_config".
+
+    A config created with unchangeable=True, or locked with set_unchangeable(True), raises ValueError when one of
+    its own items is set with config[key] = value, config.key = value or a non-empty update(). The lock does not
+    cover nested Config objects: config["a"]["b"] = value still works on a locked config. pop() is not blocked
+    either.
     """
     def __init__(self, config: Union["Config", dict], unchangeable=False):
         self._unchangeable = False
@@ -111,8 +121,9 @@ class Config:
 
     def register_type(self, key, *types):
         """
-        Register special types for item in config. This is used for mixed type declaration.
-        Note that is the type is declared as None, then we will not check type for this item.
+        Register the extra types that the value of an existing key may have. The type check in update() accepts a
+        new value whose type is one of them. If None is one of the registered types, the type of this key is not
+        checked at all.
         """
         assert key in self._config
         self._types[key] = set(types)
@@ -125,10 +136,15 @@ class Config:
 
     def update(self, new_dict: Union[dict, "Config"], allow_add_new_key=True, stop_recursive_update=None):
         """
-        Update this dict with extra configs
+        Update this config with the items of new_dict. Nested dicts are merged key by key.
         :param new_dict: extra configs
-        :param allow_add_new_key: whether allowing to add new keys to existing configs or not
-        :param stop_recursive_update: Deep update and recursive-check will NOT be applied to keys in stop_recursive_update
+        :param allow_add_new_key: if True (default), unknown keys are added and value types are NOT checked. If False,
+            an unknown key raises KeyError and each new value must match the type of the existing value. This also
+            applies to the keys and values of nested dicts. In both cases, giving a dict for an existing key whose
+            value is not a dict raises AssertionError.
+        :param stop_recursive_update: a list of keys. The value of such a key is replaced as a whole instead of being
+            merged key by key.
+        :return: this config
         """
         new_dict = new_dict or dict()
         if len(new_dict) == 0:
@@ -140,6 +156,7 @@ class Config:
             new_keys = set(new_dict)
             diff = new_keys.difference(old_keys)
             if len(diff) > 0:
+                # This branch is reached only when the update does not accept new keys.
                 raise KeyError(
                     "'{}' does not exist in existing config. "
                     "Please use config.update(...) to update the config. Existing keys: {}.".format(
@@ -210,10 +227,7 @@ class Config:
     def _check_and_raise_key_error(self, key):
         if key not in self._config:
             raise KeyError(
-                "'{}' does not exist in existing config. "
-                "Please use config.update(...) to update the config. Existing keys: {}.".format(
-                    key, self._config.keys()
-                )
+                "'{}' does not exist in existing config. Existing keys: {}.".format(key, self._config.keys())
             )
 
     def copy(self, unchangeable=None):
@@ -228,7 +242,10 @@ class Config:
         return ret
 
     def _set_item(self, key, value, allow_overwrite):
-        """A helper function to replace __setattr__ and __setitem__!"""
+        """
+        Set the value of an existing key. If allow_overwrite is False, the type of value is checked against the type
+        of the existing value first, and a mismatch raises AssertionError.
+        """
         self._check_and_raise_key_error(key)
         if isinstance(value, np.ndarray) and len(value) == 1:
             # handle 1-d box shape sample
@@ -255,6 +272,7 @@ class Config:
                 if None in self._types[key]:
                     type_correct = True
                 type_correct = type_correct or (type(value) in self._types[key])
+            # A value of a wrong type raises AssertionError here. The message shows the key and the new value.
             assert type_correct, "TypeError: {}:{}".format(key, value)
         self.__setitem__(key, value)
 
@@ -283,6 +301,12 @@ class Config:
         return iter(self.keys())
 
     def check_keys(self, new_dict):
+        """
+        Check the first key of new_dict only. Return (False, key) if this config does not have it. Otherwise, if
+        the value of that key is a dict, repeat the check with that dict. The repeated check looks up the first
+        nested key in this config again, not in the nested config. A value that is not a dict gives (True, None).
+        An empty dict gives None. The other keys of new_dict are not checked.
+        """
         if isinstance(new_dict, (dict, Config)):
             for k, v in new_dict.items():
                 if k not in self:
@@ -305,11 +329,16 @@ class Config:
         return self._config.get(key, *args)
 
     def force_update(self, new_config):
+        """
+        Update the config even if it is locked. Afterwards the config is locked, also if it was not locked before.
+        If the update raises an error, the config is left unlocked.
+        """
         self._unchangeable = False
         self.update(new_config)
         self._unchangeable = True
 
     def force_set(self, key, value):
+        """Set one item even if the config is locked. Afterwards the config is locked, also if it was not before."""
         self._unchangeable = False
         self[key] = value
         self._unchangeable = True

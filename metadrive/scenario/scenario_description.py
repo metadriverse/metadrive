@@ -31,6 +31,10 @@ Example:
             # string. Coordinate system.
             "coordinate": "metadrive",
 
+            # string. The ID of the ego vehicle (SDC, the self-driving car). It must be a key of tracks.
+            # ScenarioDescription.sanity_check() does not ask for this key, but ScenarioEnv reads it at every reset.
+            "sdc_id": "vehicle1",
+
             # optional keys
             "source_file": "training_20s.tfrecord-00014-of-01000",
             "dataset": "waymo",
@@ -38,12 +42,10 @@ Example:
             "seed": 512,
             "history_metadata": {},
 
-            "sdc_id": "172",  # A key exists in tracks
-
         },
 
         # ===== Trajectories of active participants, e.g. vehicles, pedestrians =====
-        # a dict mapping object ID to it's state dict.
+        # a dict mapping object ID to its state dict.
         "tracks": {
             "vehicle1": {
 
@@ -77,25 +79,35 @@ Example:
         },
 
         # ===== States sequence of dynamics objects, e.g. traffic light =====
-        # a dict mapping object ID to it's state dict.
+        # a dict mapping object ID to its state dict. For a traffic light, ScenarioEnv uses the object ID as the ID of
+        # the lane that the light controls, so it must be the ID of a lane in map_features.
         "dynamic_map_states": {
-            "trafficlight1": {
+            "219": {
 
                 # The type string in metadrive.type.MetaDriveType
                 "type": "TRAFFIC_LIGHT",
 
+                # string. The ID of the lane that this light controls. ScenarioEnv does not read this key: it finds
+                # the lane by the key of this entry.
+                "lane": "219",
+
+                # The position of the light. ScenarioEnv uses the first two elements, x and y.
+                "stop_point": np.array([10.0, 20.0, 0.0], dtype=np.float32),
+
                 # The state dict. All values must have T elements.
                 "state": {
-                    "object_state": np.ones([200, ], dtype=int),
-                    ...
+                    # A list of T strings. Each one is a light state string in metadrive.type.MetaDriveType.
+                    "object_state": ["LANE_STATE_STOP", "LANE_STATE_STOP", "LANE_STATE_GO", ...],
                 },
 
-                # The meta data dict. Store useful information about the object
+                # The meta data dict. Store useful information about the object. "type" and "object_id" are required.
                 "metadata": {
                     "type": "TRAFFIC_LIGHT",
                     "track_length": 200,
+                    "object_id": "219",
                 }
-        }
+            }
+        },
 
         # ===== Map features =====
         # A dict mapping from map feature ID to a line segment
@@ -103,7 +115,8 @@ Example:
             "219": {
                 "type": "LANE_SURFACE_STREET",
                 "polyline": np.array in [21, 2],  # A set of 2D points describing a line segment
-                # optional, only works for lane
+                # A polygon is optional for a lane. ScenarioEnv reads only the polygon of a sidewalk or a crosswalk,
+                # so the polygon is required for these two types.
                 "polygon": np.array in [N, 2] # A set of 2D points representing convexhull
             },
             "182": ...
@@ -161,7 +174,9 @@ class ScenarioDescription(dict):
     METADRIVE_PROCESSED = "metadrive_processed"
     TIMESTEP = "ts"
     COORDINATE = "coordinate"
-    SDC_ID = "sdc_id"  # Not necessary, but can be stored in metadata.
+    # The key of the ego vehicle ID in metadata. It is not in METADATA_KEYS, so sanity_check() passes without it.
+    # ScenarioEnv needs it: get_sdc_track() and centralize_to_ego_car_initial_position() read it.
+    SDC_ID = "sdc_id"
     METADATA_KEYS = {METADRIVE_PROCESSED, COORDINATE, TIMESTEP}
     OLD_ORIGIN_IN_CURRENT_COORDINATE = "old_origin_in_current_coordinate"
 
@@ -201,11 +216,12 @@ class ScenarioDescription(dict):
     def sanity_check(cls, scenario_dict, check_self_type=False, valid_check=False):
         """Check if the input scenario dict is self-consistent and has filled required fields.
 
-        The required high-level fields include tracks, dynamic_map_states, metadata, map_features.
+        The required top-level fields are id, version, length, metadata, tracks, dynamic_map_states and map_features.
         For each object, the tracks[obj_id] should at least contain type, state, metadata.
-        For each object, the tracks[obj_id]['state'] should at least contain position, heading.
+        For each object, the tracks[obj_id]['state'] should at least contain position, heading. This is all the check
+        asks for, but ScenarioEnv also reads velocity and valid from the state of every object it loads.
         For each lane in map_features, map_feature[map_feat_id] should at least contain polyline.
-        For metadata, it should at least contain metadrive_processed, coordinate and timestep.
+        For metadata, it should at least contain metadrive_processed, coordinate and ts (the time stamps).
         We have more checks to ensure the consistency of the data.
 
         Args:
@@ -306,8 +322,7 @@ class ScenarioDescription(dict):
 
             assert state_array.ndim in [1, 2], "Haven't implemented test array with dim {} yet".format(state_array.ndim)
             if state_array.ndim == 2:
-                assert state_array.shape[
-                    1] != 0, "Please convert all state with dim 1 to a 1D array instead of 2D array."
+                assert state_array.shape[1] != 0, "The second dimension of a 2D state array should not be empty."
 
             if state_key == "valid" and valid_check:
                 assert np.sum(state_array) >= 1, "No frame valid for this object. Consider removing it"
@@ -389,7 +404,10 @@ class ScenarioDescription(dict):
 
     @staticmethod
     def is_scenario_file(file_name: str):
-        """Verify if the scenario file is valid.
+        """Check if the name of a file looks like the name of a scenario file.
+
+        The base name must be sd_<anything>.pkl or <digits>.pkl. The file is not opened, so its content is not
+        checked.
 
         Args:
             file_name: The path to the .pkl file.
@@ -477,7 +495,7 @@ class ScenarioDescription(dict):
             object_types_counter[v["type"]] += 1
         number_summary_dict[ScenarioDescription.SUMMARY.NUM_OBJECTS_EACH_TYPE] = dict(object_types_counter)
 
-        # If object summary does not exist, fill them here
+        # Compute the object summaries again and overwrite the ones stored in the metadata
         object_summaries = {}
         for track_id, track in scenario[ScenarioDescription.TRACKS].items():
             object_summaries[track_id] = ScenarioDescription.get_object_summary(object_dict=track, object_id=track_id)
@@ -603,15 +621,20 @@ class ScenarioDescription(dict):
 
     @staticmethod
     def map_height_diff(map_features, target=10):
-        """Compute the height difference in a map.
+        """Compute the difference between the largest and the smallest z of the road lines in a map.
+
+        Only the features whose type is a road line are used, and only those whose polyline has three columns.
+        Lanes, road boundaries and sidewalks are not used.
 
         Args:
             map_features: The map feature dict of a scenario.
-            target: The target height difference, default to 10. If we find height difference > 10, we will return 10
-                immediately. This can be used to accelerate computing if we are filtering a batch of scenarios.
+            target: The target height difference, default to 10. Once the difference found so far is larger than
+                target, the remaining features are skipped. This can be used to accelerate computing if we are
+                filtering a batch of scenarios.
 
         Returns:
-            (float) The height difference in the map feature, or the target height difference if the diff > target.
+            (float) The height difference found. If the search stopped early, it is the difference found so far,
+            which is larger than target. It is -inf if no road line has a z coordinate.
         """
         max = -math.inf
         min = math.inf
@@ -635,7 +658,9 @@ class ScenarioDescription(dict):
     def centralize_to_ego_car_initial_position(scenario):
         """
         All positions of polylines/polygons/objects are offset to ego car's first frame position.
-        Returns: a modified scenario file
+        The scenario is modified in place. Nothing is changed if the sum of the x and y of this position is smaller
+        than 1e-3 in absolute value.
+        Returns: the same scenario object
         """
         sdc_id = scenario[ScenarioDescription.METADATA][ScenarioDescription.SDC_ID]
         initial_pos = np.array(scenario[ScenarioDescription.TRACKS][sdc_id]["state"]["position"][0], copy=True)[:2]
@@ -646,13 +671,14 @@ class ScenarioDescription(dict):
     @staticmethod
     def offset_scenario_with_new_origin(scenario, new_origin):
         """
-        Set a new origin for the whole scenario. The new origin's position in old coordinate system is recorded, so you
-        can add it back and restore the raw data
+        Set a new origin for the whole scenario. The scenario is modified in place. The position of the old origin in
+        the new coordinate system is stored in metadata["old_origin_in_current_coordinate"]. This value is
+        overwritten, not accumulated, when the function is called again on the same scenario.
         Args:
             scenario: The scenario description
             new_origin: The new origin's coordinate in old coordinate system
 
-        Returns: modified data
+        Returns: the same scenario object
 
         """
         new_origin = np.copy(np.asarray(new_origin))

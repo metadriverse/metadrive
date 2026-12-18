@@ -1,3 +1,7 @@
+"""
+This module is unfinished and can not be used. Nothing in MetaDrive imports it.
+The functions of EventManager are defined inside its __init__(), so they are not methods of the class.
+"""
 from collections import OrderedDict
 
 

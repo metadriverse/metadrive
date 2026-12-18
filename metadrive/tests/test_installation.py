@@ -65,7 +65,8 @@ def capture_headless_image(cuda, image_source="main_camera"):
         print(
             "{} Test result: \nHeadless mode Offscreen render launched successfully! \n"
             "images named \'{}_from_observation.png\' and \'{}_from_buffer.png\' are saved to {}. "
-            "Open it to check if offscreen mode works well".format(
+            "If CUDA is used, the file names end with \'_cuda.png\' instead of \'.png\'. "
+            "Open them to check if offscreen mode works well".format(
                 image_source, image_source, image_source, os.path.join(MetaDrive_PACKAGE_DIR, "examples")
             )
         )
@@ -80,11 +81,12 @@ def verify_installation(cuda=False, camera="main"):
         for i in range(1, 100):
             o, r, tm, tc, info = env.step([0, 1])
     except:
-        print("Error happens in Bullet physics world !")
+        print("Error happens when running the environment without rendering !")
         sys.exit()
     else:
         print("Bullet physics world is launched successfully!")
     finally:
+        # This block runs in every case, also after sys.exit() is called above.
         env.close()
     if camera == "main":
         capture_headless_image(cuda)

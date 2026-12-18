@@ -4,8 +4,10 @@ from metadrive.utils.utils import get_object_from_node
 
 def collision_callback(contact):
     """
-    All collision callback should be here, and a notify() method can turn it on
-    It may lower the performance if overdone
+    The engine installs this function as the contact-added callback of the dynamic physics world, so it is called
+    for each new contact. When one of the two nodes is a vehicle, the crash flag of this vehicle is set according to
+    the type of the other node: crash_vehicle, crash_object, crash_human or crash_building.
+    Contacts with sidewalks, crosswalks and road lines are ignored.
     """
 
     # now it only process BaseVehicle collision

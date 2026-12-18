@@ -30,17 +30,16 @@ class SpawnManager(BaseManager):
     MAX_VEHICLE_LENGTH = BaseVehicle.MAX_LENGTH
     MAX_VEHICLE_WIDTH = BaseVehicle.MAX_WIDTH
 
-    # lazy init now
+    # set to True in __init__()
     initialized = False
 
     def __init__(self):
-        # Lazy init~
         super(SpawnManager, self).__init__()
         self.initialized = True
         self.num_agents = self.engine.global_config["num_agents"]
         self.exit_length = (self.engine.global_config["map_config"]["exit_length"] - FirstPGBlock.ENTRANCE_LENGTH)
         assert self.exit_length >= self.RESPAWN_REGION_LONGITUDE, (
-            "The exist length {} should greater than minimal longitude interval {}.".format(
+            "The exit length {} should be greater than the minimal longitude interval {}.".format(
                 self.exit_length, self.RESPAWN_REGION_LONGITUDE
             )
         )
@@ -109,13 +108,19 @@ class SpawnManager(BaseManager):
         exit_length -= FirstPGBlock.ENTRANCE_LENGTH
         assert len(spawn_roads) > 0
         num_slots = int(floor(exit_length / SpawnManager.RESPAWN_REGION_LONGITUDE))
-        assert num_slots > 0, "The exist length {} should greater than minimal longitude interval {}.".format(
-            exit_length, SpawnManager.RESPAWN_REGION_LONGITUDE + FirstPGBlock.ENTRANCE_LENGTH
-        )
+        assert num_slots > 0, \
+            "The exit length {} should be greater than the minimal longitude interval {}.".format(
+                exit_length, SpawnManager.RESPAWN_REGION_LONGITUDE + FirstPGBlock.ENTRANCE_LENGTH
+            )
         return lane_num * len(spawn_roads) * num_slots
 
     def _auto_fill_spawn_roads_randomly(self, spawn_roads):
-        """It is used for shuffling the config"""
+        """
+        List every spawn slot: for each spawn road, each lane and each longitudinal slot on the lane. The order is
+        fixed, nothing is shuffled here. reset() later picks slots at random.
+        Return two lists: the configs of all slots, and the configs of the first slot of every lane. Only the
+        second list is used when a vehicle is respawned.
+        """
 
         num_slots = int(floor(self.exit_length / SpawnManager.RESPAWN_REGION_LONGITUDE))
         interval = self.exit_length / num_slots
@@ -217,7 +222,10 @@ class SpawnManager(BaseManager):
         return vehicle_config
 
     def seed(self, random_seed):
-        """this class is used to ranomly choose the spawn places, which will not be controlled by any seed"""
+        """
+        Reseed this manager only if the config "force_seed_spawn_manager" is True. Otherwise the manager keeps the
+        random generator it got when it was created, so the choice of spawn places does not follow the scenario seed.
+        """
         if self.engine.global_config["force_seed_spawn_manager"]:
             super(SpawnManager, self).seed(random_seed)
 

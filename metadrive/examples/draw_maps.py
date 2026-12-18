@@ -22,10 +22,12 @@ if __name__ == '__main__':
             m = draw_top_down_map(env.current_map)
             # m = env.get_map()
             ax = axs[i][j]
+            # m is an RGB image, so matplotlib does not use cmap here.
             ax.imshow(m, cmap="bone")
             ax.set_xticks([])
             ax.set_yticks([])
             print("Drawing {}-th map!".format(count))
+    # The first row shows procedurally generated maps. The second row shows maps of real scenarios.
     fig.suptitle("Top-down view of generated maps")
     plt.show()
     env.close()

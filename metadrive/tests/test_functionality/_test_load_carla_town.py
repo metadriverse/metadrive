@@ -7,10 +7,11 @@ from metadrive.utils.opendrive.map_load import load_opendrive_map
 """
 AS we now add opendrive support through SUMO API, this test script is deprecated
 
+pytest does not collect this file, because its name does not start with `test_`.
 """
 
 
-def test_load_carla_town():
+def _test_load_carla_town():
     """
     Test opendrive related feature
     Returns: None
