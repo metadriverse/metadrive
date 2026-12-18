@@ -323,6 +323,33 @@ def test_detector_mask_in_lidar():
         env.close()
 
 
+def test_lidar_perceive_with_numpy_detector_mask():
+    """
+    Lidar.perceive accepts a numpy array as detector_mask. A laser whose entry is False is not cast, so it reports 1.0.
+    """
+    env = MetaDriveEnv({"traffic_density": 0.3, "map": "SSS", "use_render": False, "start_seed": 0, "log_level": 50})
+    try:
+        env.reset()
+        vehicle = env.agent
+        lidar = env.engine.get_sensor("lidar")
+        num_lasers = vehicle.config["lidar"]["num_lasers"]
+        kwargs = dict(
+            physics_world=env.engine.physics_world.dynamic_world,
+            num_lasers=num_lasers,
+            distance=vehicle.config["lidar"]["distance"]
+        )
+        default_points = np.array(lidar.perceive(vehicle, detector_mask=None, **kwargs)[0])
+        assert (default_points < 1.0).any(), "The test needs at least one laser that hits a vehicle"
+
+        all_on = np.ones(num_lasers, dtype=bool)
+        np.testing.assert_allclose(np.array(lidar.perceive(vehicle, detector_mask=all_on, **kwargs)[0]), default_points)
+
+        all_off = np.zeros(num_lasers, dtype=bool)
+        assert (np.array(lidar.perceive(vehicle, detector_mask=all_off, **kwargs)[0]) == 1.0).all()
+    finally:
+        env.close()
+
+
 if __name__ == '__main__':
     # test_detector_mask()
     test_detector_mask_in_lidar()
