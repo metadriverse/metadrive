@@ -109,7 +109,8 @@ def test_top_down_agent_name_position(target_agent_heading_up, monkeypatch):
     # Without a 3D window a multi-agent environment tracks no agent, so the test chooses one.
     tracked = []
     monkeypatch.setattr(TopDownRenderer, "current_track_agent", property(lambda self: tracked[0]))
-    env = MultiAgentRoundaboutEnv(dict(num_agents=6, log_level=50))
+    # The spawn manager follows the seed, so the agents start at the same places in every run.
+    env = MultiAgentRoundaboutEnv(dict(num_agents=6, log_level=50, force_seed_spawn_manager=True))
     try:
         env.reset(seed=0)
         # Track an agent that does not face along the world y axis. Then the heading-up view is rotated by an angle
