@@ -4,65 +4,139 @@
 Installing MetaDrive
 ######################
 
+This page shows how to install MetaDrive and how to check that it works.
+Most readers need only Requirements, Install MetaDrive and Check the installation.
+
+
+Requirements
+############
+
+* **Python 3.10 to 3.12.** Our automated tests run on 3.10 and 3.12. Python 3.9 may still work, but it is no longer tested.
+* **Linux, Windows or macOS.**
+* **git**, to download the source code.
+* **About 1 GB of free disk space.**
+* **A GPU and a display are not needed** for the simulation, the default observation and the 2D top-down view.
+  The observation is the data that your program receives about the car.
+
+The 3D window needs a display and a GPU.
+Camera sensors need a GPU. Without a GPU they can still run on a virtual display, but slowly.
+A virtual display is a program that imitates a screen. :ref:`install_headless` says more about it.
+See `Servers and other machines without a display`_.
+
 
 Install MetaDrive
-############################################
+#################
 
-The installation of MetaDrive on different platforms is straightforward and easy!
-We recommend to use the command following to install::
+We recommend a virtual environment, such as one made by ``conda`` or ``venv``.
+A virtual environment is a private set of Python packages, so MetaDrive does not disturb your other projects.
+Create one and activate it::
+
+    python3 -m venv metadrive-venv
+    source metadrive-venv/bin/activate
+
+On Windows, the second command is ``metadrive-venv\Scripts\activate``.
+
+Then run these three commands::
 
     git clone https://github.com/metadriverse/metadrive.git
     cd metadrive
     pip install -e .
 
-.. note:: Using ``git clone https://github.com/metadriverse/metadrive.git --single-branch``
-  will only pull the main branch and bypass other branches, saving disk space.
+The first command creates a folder named ``metadrive``. This documentation calls it the *cloned folder*.
 
-.. note:: We don't recommend installing MetaDrive with ``pip install metadrive-simulator`` because it will download the source code from PyPI, which may not be the latest version.
-
-
-
-Pull assets
-############################################
-After having the source code installed, some assets like 3D models are still required to run MetaDrive.
-Generally, they will be pulled automatically when you run any MetaDrive program for the first time.
-But you can still pull the asset manually by::
-
- python -m metadrive.pull_asset
-
-.. note:: All ``python -m`` scripts are supposed to be runnable in all places **except** in the working direction that has a sub-folder called :code:`./metadrive`.
-
-Sometimes the assets may be broken or out of date. In this case run the following code to force update the local assets::
-
- python -m metadrive.pull_asset --update
+.. note:: Do not use ``pip install metadrive-simulator``. That package on PyPI is rarely updated,
+  so it gives you older code. Many problems that users report are already fixed on GitHub.
 
 
+Check the installation
+######################
 
-Verify installation
-#############################
-To check whether MetaDrive is successfully installed, please run the following code::
+Stay in the cloned folder and run::
 
     python -m metadrive.examples.profile_metadrive
 
-This script can also verify the efficiency of MetaDrive through the printed messages.
-The default observation contains information on ego vehicle's states, Lidar-like cloud points showing neighboring vehicles, and information about navigation and tasks. Besides, you can also try the Pygame-based Top-down rendering (See `TopDownObservation <obs.html#topdownobservation>`_), which is also runnable in most headless machine without any special treatment.
-If the above observation is not enough for your RL algorithms and you wish to use the Panda3D camera to provide realistic RGB images as the observation, please continue reading this section.
+The first run downloads the assets: about 130 MB of 3D models, textures and sample maps.
+The script then drives a car for 10,000 simulation steps. It opens no window.
+Every 100 steps it prints a line like this::
+
+    Finish 100/10000 simulation steps. Time elapse: 0.2588. Average FPS: 808.1542, Average number of vehicles: 4.0000
+
+The last line reports the total time and the average FPS. Here FPS means simulation steps per second.
+A value of several hundred or more is normal.
+If you see these lines, MetaDrive is installed correctly. If you do not, see :ref:`troubleshooting`.
+
+.. warning:: Mind the folder you work in. Suppose you ran ``git clone`` in ``~/code``.
+  The cloned folder is then ``~/code/metadrive``.
+
+  * Run commands and save your own scripts in ``~/code/metadrive``, or in a folder that has nothing to do with MetaDrive.
+  * Do not run commands or save scripts in ``~/code``. There, Python mistakes the cloned folder for the package and fails with
+    ``ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)``.
+
+
+The assets
+##########
+
+The assets are the 3D models, textures and sample maps that MetaDrive needs.
+They are not part of the source code.
+MetaDrive downloads them from the `GitHub release page <https://github.com/metadriverse/metadrive/releases>`_
+the first time you run any MetaDrive program.
+The download is about 130 MB. It unpacks to about 170 MB in the folder ``metadrive/assets`` inside the cloned folder.
+
+You can also download the assets yourself::
+
+    python -m metadrive.pull_asset
+
+If the assets are already there, this command prints ``Fail to update assets. Assets already exists`` and changes nothing.
+That is normal.
+
+If the assets are damaged or out of date, download them again::
+
+    python -m metadrive.pull_asset --update
+
+If your machine cannot reach GitHub, see :ref:`troubleshooting` for how to copy the assets by hand.
 
 
 .. _install_headless:
 
-Install MetaDrive with headless rendering
+Servers and other machines without a display
 ############################################
 
-The latest MetaDrive is already built to support headless-rendering. But for a double check, run following command::
+A machine without a display is often called *headless*. Servers, Docker containers and Colab are examples.
+The table shows which features need a GPU or a display.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 33 33
+
+   * - What you use
+     - Needs a GPU
+     - Needs a display
+   * - Graphics off, which is the default
+     - No
+     - No
+   * - The 2D top-down view
+     - No
+     - No
+   * - Camera sensors
+     - Yes, or a virtual display, which is slow
+     - No
+   * - The 3D window
+     - Yes
+     - Yes
+
+With graphics off, the observation is a vector of numbers. You can train RL agents this way.
+The 2D top-down view draws the road and the cars from above. :ref:`getting_start` shows how to save it as a GIF.
+
+Camera sensors need OpenGL. OpenGL is the standard interface that programs use to draw 3D graphics.
+In practice, the machine needs a GPU, and the GPU's driver must be installed.
+Without a GPU, you can start a virtual display. The CPU then draws the images, so it is slow. :ref:`troubleshooting` shows how to start one.
+To check whether camera sensors work on your machine, run::
 
     python -m metadrive.examples.verify_headless_installation
 
-The script will generate two **same** images to `/path/to/metadrive repo/metadrive/examples`, one from agent observation, the other from panda3d internal rendering buffer.
-Please fetch and check those images from cluster to ensure MetaDrive can draw the scene and capture images correctly.
-By default, it only generates images from the main camera. Set ```--camera [rgb/depth]``` to check other cameras.
-Also, ```--cuda``` flag can be added to test image_on_cuda pipeline for your headless machine.
-If the captured main camera images are completed as following, then the installation on headless machine is successful and please move on to `ImageStateObservation <obs.html#imagestateobservation>`_.
+The script saves the image ``main_camera_from_observation.png`` in the folder ``metadrive/examples`` inside the cloned folder.
+This is the image that your training code would receive.
+If it looks like the image below, camera sensors work.
 
 .. image:: figs/main_camera_from_observation.png
   :width: 400
@@ -70,43 +144,72 @@ If the captured main camera images are completed as following, then the installa
 
 |
 
+The script saves a second image, ``main_camera_from_buffer.png``. It is for debugging, and you can ignore it.
+
+By default the script tests the main camera, which is the camera behind the car.
+Add ``--camera rgb`` or ``--camera depth`` to test another camera.
+The image is then named ``rgb_camera_from_observation.png`` or ``depth_camera_from_observation.png``.
+
+If the script stops with ``Could not open window``, see :ref:`troubleshooting`.
+
+
+Optional: the old gym API
+#########################
+
+MetaDrive follows `Gymnasium <https://gymnasium.farama.org/>`_, the standard interface for RL environments.
+With Gymnasium, ``env.step`` returns five values.
+Some older training code expects the earlier ``gym`` package, where ``env.step`` returns four values.
+For that code, install ``gym`` together with MetaDrive. Run this inside the cloned folder::
+
+    pip install -e ".[gym]"
+
+Then wrap the environment as shown in :ref:`getting_start`.
+
+
 .. _install_render_cuda:
 
-Install MetaDrive with advanced offscreen rendering
-#####################################################
+Optional: keep camera images on the GPU
+#######################################
 
-Generally, the default installation method supports getting rendered image. In this case, images will be returned as numpy array, which is retrieved from GPU and costs latency. We provide an advanced function to allow accessing images on GPU directly,
-so that you can read them by **Torch** or **Tensorflow**. With such a treatment, the image-based data sampling can be **10x** faster! See: https://github.com/metadriverse/metadrive/issues/306
+By default, MetaDrive copies each camera image from the GPU to main memory and returns it as a NumPy array.
+The copy is slow. With the setting ``image_on_cuda``, the image stays on the GPU,
+and your code can pass it to PyTorch without a copy.
+Reading camera images becomes several times faster, and in some setups more than ten times faster.
+`Issue 306 <https://github.com/metadriverse/metadrive/issues/306>`_ has the measurements.
+
+This setting helps only if your own training code reads the image on the GPU.
+Libraries that convert observations to NumPy arrays, such as stable-baselines3, gain nothing from it.
 
 Requirements:
 
-* CUDA Runtime >= 12.0
-* Windows or Linux
+* Linux or Windows
+* An NVIDIA GPU with CUDA 12
+* OpenGL 4.3 or newer
 
-Installation:
+Steps:
 
-#. After cloning the repo, use ``pip install -e .[cuda]`` to install, or ``pip install -e metadrive-simulator[cuda]`` if you are using pip.
-#. Install Torch::
+#. Install the extra packages. Run this inside the cloned folder::
 
-    conda install pytorch==1.12.1 torchvision==0.13.1 torchaudio==0.12.1 cudatoolkit=11.6 -c pytorch -c conda-forge
+    pip install -e ".[cuda]"
 
-#. Install CuPy: ``pip install cupy-cuda11x``
-#. Install Cuda-Python: ``conda install -c nvidia cuda-python``
-#. For verifying your installation, cd ``metadrive/examples`` and run::
+#. Install `PyTorch <https://pytorch.org/get-started/locally/>`_ and `CuPy <https://docs.cupy.dev/en/stable/install.html>`_.
+   Choose the builds that match your CUDA version.
 
+#. Check the result::
+
+    cd metadrive/examples
     python verify_image_observation.py --cuda
 
+The script takes a while. If it ends with a line that starts with ``Test Successful``, the setting works.
+The line ``FPS:`` above it shows the speed.
+Add ``--render`` to see the images in a window.
+Remove ``--cuda`` to measure the speed without this setting.
+Use ``--camera`` to choose the sensor: ``main`` (the default), ``rgb``, ``depth`` or ``semantic``.
 
-After running the script, if no error messages, then congratulations! It works.
-You can also use ``python verify_image_observation.py --cuda --render`` to visualize the image observations.
-Besides, removing ``--cuda`` flag enables benchmarking the original image collection pipeline as a comparison.
-And ``--camera`` argument is for choosing sensors from [``rgb``, ``depth``, ``semantic``, ``main`` (default)].
+To use the setting in your own code, add ``image_on_cuda=True`` next to ``image_observation=True``
+when you create the environment. `Observation <obs.html>`_ explains image observations.
 
+On a server, you can also test this setting with ``python -m metadrive.examples.verify_headless_installation --cuda``.
 
-Known Issues
-######################
-
-
-* Pygame 1.9.6 causes blank visualization window in Mac with M1 chip. Upgrading to pygame==2.0.0 solves.
-* If you are using cuda feature on Windows and encounter compiling issue when install  PyOpenGL-accelerate, lower the Python version to i.e. 3.8
-* To use cuda feature, you need OpenGL >= 4.3, which has the compute shader support
+.. note:: On Windows, the package ``PyOpenGL-accelerate`` sometimes fails to compile during the first step.
+  Users have reported that an older Python version avoids the problem. Try 3.10, the oldest version we test.

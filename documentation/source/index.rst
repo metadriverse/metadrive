@@ -12,19 +12,22 @@ MetaDrive Documentation
 
 
 Welcome to the MetaDrive documentation!
-MetaDrive is an efficient and compositional driving simulator with the following key features:
+MetaDrive is a driving simulator for research on reinforcement learning (RL) and autonomous driving.
+You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
-* Compositional: It supports generating infinite scenes with various road maps and traffic settings for the research of generalizable RL.
-* Lightweight: It is easy to install and run. It can run up to 1,500 FPS on a standard PC.
-* Realistic: Accurate physics simulation and multiple sensory input including Lidar, RGB images, top-down semantic map and first-person view images.
+* **Compositional**: MetaDrive builds an unlimited number of driving scenarios from road blocks. A scenario is one road map plus the traffic on it. It can also replay real driving recordings from the nuScenes and Waymo datasets. Single-agent, safety and multi-agent environments are built in.
+* **Lightweight**: three commands install it on Linux, Windows or macOS. With graphics turned off, it runs about 800 to 1,500 simulation steps per second on a desktop CPU.
+* **Realistic**: a physics engine moves every vehicle and detects collisions. Sensors include Lidar and color, depth and semantic cameras. MetaDrive can also draw a 2D top-down view, a simple picture of the road from above.
 
+Where to start
+##############
 
-This documentation brings you the information on installation, usages and more of MetaDrive!
+* New to MetaDrive? Read :ref:`install`, then :ref:`getting_start`.
+* Something does not work? Read :ref:`troubleshooting`.
+* Looking for a topic? Use the menu on the left.
 
-You can also visit the `GitHub repo <https://github.com/metadriverse/metadrive>`_ of MetaDrive.
-Please feel free to contact us if you have any suggestions or ideas!
-
-
+The source code is in the `GitHub repository <https://github.com/metadriverse/metadrive>`_.
+Questions and suggestions are welcome in the `issue tracker <https://github.com/metadriverse/metadrive/issues>`_.
 
 
 .. toctree::
@@ -35,6 +38,7 @@ Please feel free to contact us if you have any suggestions or ideas!
    install.rst
    get_start.rst
    before_reading.ipynb
+   troubleshooting.rst
 
 .. toctree::
    :hidden:
@@ -50,8 +54,8 @@ Please feel free to contact us if you have any suggestions or ideas!
    multigoal_intersection.ipynb
 
 .. toctree::
-   :includehidden:
-   :maxdepth: 1
+   :hidden:
+   :maxdepth: 2
    :caption: Concepts and Customization
 
    new_env.ipynb
@@ -103,12 +107,11 @@ Please feel free to contact us if you have any suggestions or ideas!
     <br><br>
 
 
-We also make a video to benchmark the FPS of MetaDrive in different platforms. It can run at +2000FPS at MacBook Pro. Please checkout the
-`YouTube video <https://youtu.be/8P4jKAvq_54>`_.
+The video above shows MetaDrive running. A second video on `YouTube <https://youtu.be/8P4jKAvq_54>`_ shows its speed on different machines.
 
 
-Relevant Projects
-#################
+Related Projects
+################
 
 .. raw:: html
 
@@ -152,9 +155,9 @@ And more:
 
 * Quanyi Li, Zhenghao Peng, Haibin Wu, Lan Feng, Bolei Zhou. "Human-AI Shared Control via Policy Dissection." (**NeurIPS 2022**)
 
-* Yang, Yujie, Yuxuan Jiang, Yichen Liu, Jianyu Chen, and Shengbo Eben Li. "Model-Free Safe Reinforcement Learning through Neural Barrier Certificate." IEEE Robotics and Automation Letters (2023).
+* Yujie Yang, Yuxuan Jiang, Yichen Liu, Jianyu Chen, Shengbo Eben Li. "Model-Free Safe Reinforcement Learning through Neural Barrier Certificate." (**IEEE Robotics and Automation Letters 2023**)
 
-* Feng, Lan, Quanyi Li, Zhenghao Peng, Shuhan Tan, and Bolei Zhou. "TrafficGen: Learning to Generate Diverse and Realistic Traffic Scenarios." (**ICRA 2023**)
+* Lan Feng, Quanyi Li, Zhenghao Peng, Shuhan Tan, Bolei Zhou. "TrafficGen: Learning to Generate Diverse and Realistic Traffic Scenarios." (**ICRA 2023**)
 
 * Zhenghai Xue, Zhenghao Peng, Quanyi Li, Zhihan Liu, Bolei Zhou. "Guarded Policy Optimization with Imperfect Online Demonstrations." (**ICLR 2023**)
 
@@ -164,14 +167,13 @@ And more:
 Citation
 ########
 
-You can read `our white paper <https://arxiv.org/pdf/2109.12674.pdf>`_ describing the details of MetaDrive! If you use MetaDrive in your own work, please cite:
+The `MetaDrive paper <https://arxiv.org/pdf/2109.12674.pdf>`_ describes the design in detail. If you use MetaDrive in your work, please cite:
 
 .. code-block:: latex
 
-    @article{li2021metadrive,
-      title={MetaDrive: Composing Diverse Driving Scenarios for Generalizable Reinforcement Learning},
-      author={Li, Quanyi and Peng, Zhenghao and Xue, Zhenghai and Zhang, Qihang and Zhou, Bolei},
-      journal={arXiv preprint arXiv:2109.12674},
-      year={2021}
+    @article{li2022metadrive,
+      title={Metadrive: Composing diverse driving scenarios for generalizable reinforcement learning},
+      author={Li, Quanyi and Peng, Zhenghao and Feng, Lan and Zhang, Qihang and Xue, Zhenghai and Zhou, Bolei},
+      journal={IEEE Transactions on Pattern Analysis and Machine Intelligence},
+      year={2022}
     }
-
