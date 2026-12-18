@@ -639,7 +639,7 @@ class ScenarioDescription(dict):
         """
         sdc_id = scenario[ScenarioDescription.METADATA][ScenarioDescription.SDC_ID]
         initial_pos = np.array(scenario[ScenarioDescription.TRACKS][sdc_id]["state"]["position"][0], copy=True)[:2]
-        if abs(np.sum(initial_pos)) < 1e-3:
+        if np.abs(initial_pos).max() < 1e-3:
             return scenario
         return ScenarioDescription.offset_scenario_with_new_origin(scenario, initial_pos)
 

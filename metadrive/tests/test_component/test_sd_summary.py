@@ -1,5 +1,7 @@
 import os
 
+import numpy as np
+
 from metadrive.engine.asset_loader import AssetLoader
 from metadrive.scenario.scenario_description import ScenarioDescription as SD
 from metadrive.scenario.utils import read_scenario_data, read_dataset_summary
@@ -63,6 +65,25 @@ def test_repeated_key_check():
 
     _check_dict_variable(SD)
     _check_dict_variable(SD.SUMMARY)
+
+
+def test_centralize_when_ego_x_and_y_cancel():
+    """
+    The scenario is moved to the ego car's first position also when the x and y of that position sum to zero.
+    """
+    nuscenes = AssetLoader.file_path("nuscenes", unix_style=False)
+    summary, scenarios, mapping = read_dataset_summary(nuscenes)
+    data = read_scenario_data(os.path.join(nuscenes, mapping[scenarios[0]], scenarios[0]), centralize=True)
+    sdc_id = data[SD.METADATA][SD.SDC_ID]
+    np.testing.assert_allclose(data[SD.TRACKS][sdc_id]["state"]["position"][0][:2], [0, 0], atol=1e-6)
+
+    # Move the origin so that the ego car starts at (5, -5).
+    data = SD.offset_scenario_with_new_origin(data, np.array([-5., 5.]))
+    np.testing.assert_allclose(data[SD.TRACKS][sdc_id]["state"]["position"][0][:2], [5, -5], atol=1e-6)
+
+    data = SD.centralize_to_ego_car_initial_position(data)
+    np.testing.assert_allclose(data[SD.TRACKS][sdc_id]["state"]["position"][0][:2], [0, 0], atol=1e-6)
+    np.testing.assert_allclose(data[SD.METADATA][SD.OLD_ORIGIN_IN_CURRENT_COORDINATE], [-5, 5], atol=1e-6)
 
 
 if __name__ == '__main__':
