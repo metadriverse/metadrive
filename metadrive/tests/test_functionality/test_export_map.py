@@ -41,7 +41,7 @@ def test_metadrive_map_export(render=False):
 def test_draw_map_draws_road_boundaries(monkeypatch):
     """
     draw_map() draws the lanes in a colour chosen by matplotlib and the road boundaries in black.
-    Other map features are not drawn.
+    A feature whose type is the string "road_edge" counts as a road boundary. Other map features are not drawn.
     """
     calls = []
     monkeypatch.setattr(scenario_utils.plt, "scatter", lambda *args, **kwargs: calls.append(kwargs))
@@ -59,6 +59,10 @@ def test_draw_map_draws_road_boundaries(monkeypatch):
             "type": MetaDriveType.BOUNDARY_MEDIAN,
             "polyline": polyline
         },
+        "road_edge": {
+            "type": "road_edge",
+            "polyline": polyline
+        },
         "line": {
             "type": MetaDriveType.LINE_SOLID_SINGLE_WHITE,
             "polyline": polyline
@@ -66,8 +70,8 @@ def test_draw_map_draws_road_boundaries(monkeypatch):
     }
     draw_map(map_features, show=False)
     scenario_utils.plt.close("all")
-    assert len(calls) == 3
-    assert [kwargs.get("c") for kwargs in calls] == [None, (0, 0, 0), (0, 0, 0)]
+    assert len(calls) == 4
+    assert [kwargs.get("c") for kwargs in calls] == [None, (0, 0, 0), (0, 0, 0), (0, 0, 0)]
 
 
 if __name__ == "__main__":
