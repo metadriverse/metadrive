@@ -18,7 +18,7 @@ They are:
 
 * IDMPolicy(BasePolicy): A heuristic rule-based policy.
 
-* ManualControllableIDMPolicy(IDMPolicy): The vehicle that the main camera tracks is driven by the manual controller. All other vehicles use the IDM policy.
+* ManualControllableIDMPolicy(IDMPolicy): The vehicle that the main camera tracks is controlled by a ManualControlPolicy. All other vehicles use the IDM policy.
 
 * TrajectoryIDMPolicy(IDMPolicy): An IDM policy that follows a given trajectory. ScenarioEnv uses it for traffic vehicles when `reactive_traffic=True`. It can also drive the ego car in ScenarioEnv.
 

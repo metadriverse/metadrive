@@ -542,7 +542,8 @@ class BaseEnv(gym.Env):
         "replay_episode" instead of passing data here.
         :param seed: The index of the scenario to load. It must be in [start, start + num_scenarios), where start is
             the config key start_seed in MetaDriveEnv and start_scenario_index in ScenarioEnv.
-            If None, an index is drawn at random from that range.
+            If None, an index is drawn at random from that range. In ScenarioEnv with the config
+            sequential_seed=True, the next index in order is taken instead.
         :return: (observation, info)
         """
         if self.logger is None:

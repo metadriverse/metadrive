@@ -95,8 +95,8 @@ SCENARIO_ENV_CONFIG = dict(
     # ===== Termination Scheme =====
     # Being out of road always ends the episode in this env. There is no out_of_road_done key.
     #
-    # out_of_route_done is only read when relax_out_of_road_done is False. If it is True, a lateral distance of
-    # more than 10 m to the reference trajectory also counts as out of road.
+    # out_of_route_done is only read when relax_out_of_road_done is False. If out_of_route_done is True, a
+    # lateral distance of more than 10 m to the reference trajectory also counts as out of road.
     out_of_route_done=False,
     crash_vehicle_done=False,
     # If True, a crash with an object or with a building ends the episode
