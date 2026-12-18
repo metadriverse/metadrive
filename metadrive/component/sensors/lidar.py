@@ -75,8 +75,9 @@ class Lidar(DistanceDetector):
             A plain tuple (cloud_points, detected_objects). This differs from DistanceDetector.perceive().
             cloud_points: a list of num_lasers floats in [0, 1]. Each one is the distance to the first hit divided by
                 distance. 1.0 means that nothing is hit within distance.
-            detected_objects: the set of all objects that touch a cylinder of radius distance around the vehicle,
-                returned by get_surrounding_objects(). An object is in this set whether a ray hits it or not.
+            detected_objects: the set of objects of the dynamic physics world, except lanes and the vehicle itself,
+                that touch a cylinder of radius distance around the vehicle. It is returned by
+                get_surrounding_objects(). An object is in this set whether a ray hits it or not.
         """
         res = self._get_lidar_mask(base_vehicle, num_lasers, distance)
         if self.enable_mask:

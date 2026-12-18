@@ -168,7 +168,8 @@ class BaseMap(BaseRunnable, ABC):
             interval: the distance in meters between two sampled points of a polyline
 
         Returns: a dict mapping the id of each map feature to its description. It contains the lanes of the road
-            network, the boundary lines, the sidewalks and the crosswalks.
+            network, the lane lines returned by get_boundary_line_vector(), and the entries of self.sidewalks and
+            self.crosswalks. These two dicts are empty on a PGMap.
 
         """
         map_features = self.road_network.get_map_features(interval)
@@ -296,7 +297,8 @@ class BaseMap(BaseRunnable, ABC):
         :param extension: If > 1, the returned height map's drivable region will be enlarged.
         :param height: height of drivable area.
         :return: heightfield image, a float64 array in the shape (size*pixels_per_meter, size*pixels_per_meter, 1).
-            The value is height inside the lanes and sidewalks and 0 elsewhere.
+            The value is height inside the lanes and the polygons of self.sidewalks, enlarged when extension > 1,
+            and 0 elsewhere.
         """
         center_p = center_point
 

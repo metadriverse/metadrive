@@ -100,9 +100,9 @@ def CreateRoadFrom(
         toward_smaller_lane_index: see above.
         ignore_start: start node of the one road that is skipped in the check.
         ignore_end: end node of the one road that is skipped in the check.
-        center_line_type: line type of the left line of the leftmost lane, used when toward_smaller_lane_index=True.
-            None means PGLineType.CONTINUOUS.
-        detect_one_side: if False, the leftmost lane is checked too.
+        center_line_type: line type of the left line of the leftmost lane. It is applied when
+            toward_smaller_lane_index=True or when lane_num is 1. None means PGLineType.CONTINUOUS.
+        detect_one_side: if False, the left side of the lane with index 0 is checked too.
         side_lane_line_type: line type of the right line of the rightmost lane. None means PGLineType.SIDE.
         inner_lane_line_type: line type of the lines between the lanes. None means PGLineType.BROKEN.
         center_line_color: color of the left line of the leftmost lane. None means PGLineColor.YELLOW.
@@ -110,8 +110,10 @@ def CreateRoadFrom(
         metadrive_lane_type: if not None, the MetaDriveType set on every new lane.
 
     Return:
-        True when the new lanes do not overlap the lanes of roadnet_to_check_cross, and False when they do.
-        The lanes are added to roadnet_to_add_lanes in both cases.
+        False when the tested lane lies on a lane of roadnet_to_check_cross, and True otherwise. Only the given
+        lane is tested, plus the left side of the lane with index 0 when detect_one_side is False.
+        When ignore_intersection_checking is True, nothing is tested and the return value is always False.
+        The lanes are added to roadnet_to_add_lanes in every case.
     """
     center_line_type = center_line_type or PGLineType.CONTINUOUS
     side_lane_line_type = side_lane_line_type or PGLineType.SIDE
@@ -251,8 +253,7 @@ def CreateAdverseRoad(
         metadrive_lane_type:
 
     Returns:
-        The return value of CreateRoadFrom(): True when the new lanes do not overlap the lanes of
-        roadnet_to_check_cross. The lanes are added in both cases.
+        The return value of CreateRoadFrom(), see there. The lanes are added in every case.
     """
     center_line_type = center_line_type or PGLineType.CONTINUOUS
     side_lane_line_type = side_lane_line_type or PGLineType.SIDE
@@ -325,7 +326,7 @@ def CreateTwoWayRoad(
     <--------->
     <--------->
     As a result, vehicles can drive in both direction
-    :return: the return value of CreateRoadFrom(): True when the new lanes do not overlap existing lanes
+    :return: the return value of CreateRoadFrom(), see there
     """
     adverse_road = Road(road_to_change.end_node, road_to_change.start_node) if new_road_name is None else new_road_name
     lanes = get_lanes_on_road(road_to_change, roadnet_to_get_road)

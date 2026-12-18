@@ -49,8 +49,8 @@ class Roundabout(PGBlock):
                               angle: float) -> (str, str, StraightLane, bool):
         """
         Create a part of roundabout according to a straight road.
-        Returns (the exit Road of this part, True when the new lanes do not overlap existing lanes), despite the
-        return annotation.
+        Returns (the exit Road of this part, the combined return values of CreateRoadFrom()), despite the return
+        annotation.
         """
         none_cross = True
         self.set_part_idx(part_idx)

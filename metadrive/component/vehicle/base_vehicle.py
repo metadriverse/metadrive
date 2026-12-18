@@ -249,7 +249,8 @@ class BaseVehicle(BaseObject, BaseVehicleState):
                 navigation.navi_arrow_dir, which holds two lane headings in radians. The command is "forward" when
                 the two headings differ by less than 10 degrees. A navigation module that leaves navi_arrow_dir at
                 its initial value [0, 0] always gives "forward". TrajectoryNavigation never updates it, and
-                EdgeNetworkNavigation only updates it when there is an on-screen window.
+                EdgeNetworkNavigation only updates it when there is an on-screen window and debug_physics_world
+                is off.
         """
         if self.navigation and self.config["navigation_module"]:
             self.navigation.update_localization(self)
@@ -777,9 +778,10 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         This function will query the map about the spawn position and destination of current vehicle,
         and update the navigation module by feeding the information of spawn point and destination.
 
-        The navigation module localizes the vehicle by itself. It takes config["spawn_lane_index"] as the
-        current lane only if that lane is among the lanes found under the vehicle. Otherwise it takes the first lane
-        found under the vehicle.
+        NodeNetworkNavigation and EdgeNetworkNavigation localize the vehicle by themselves. They take
+        config["spawn_lane_index"] as the current lane only if that lane is among the lanes found under the spawn
+        position. Otherwise they take the first lane found there. TrajectoryNavigation uses the reference
+        trajectory as the current lane.
         """
         if self.navigation is not None and self.config["navigation_module"]:
             self.navigation.reset(self)

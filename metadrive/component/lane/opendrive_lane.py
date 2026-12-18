@@ -48,7 +48,7 @@ class OpenDriveLane(PointLane):
                     # not last geo
                     points.pop()
             else:
-                raise ValueError("Only Line is supported and Arc is skipped, currently")
+                raise ValueError("Unsupported geometry type. Only Line is converted. Arc is skipped.")
         super(OpenDriveLane, self).__init__(points, self.width)
 
     def _arc_interpolate(self, radius, length, start_position, start_phase):

@@ -68,9 +68,9 @@ class BIG:
     def generate(self, generate_method: str, parameter: Union[str, int]):
         """
         Generate the blocks by calling big_helper_func() in a loop until it returns True, and return the global road
-        network. parameter is the number of blocks when generate_method is BigGenerateMethod.BLOCK_NUM. It is the
-        block sequence, a str of block IDs or a list of block classes, when generate_method is
-        BigGenerateMethod.BLOCK_SEQUENCE.
+        network. When generate_method is BigGenerateMethod.BLOCK_NUM, parameter is the number of blocks after the
+        first block. When generate_method is BigGenerateMethod.BLOCK_SEQUENCE, parameter is the block sequence, a str
+        of block IDs or a list of block classes.
         """
         if generate_method == BigGenerateMethod.BLOCK_NUM:
             assert isinstance(parameter, int), "When generating map by assigning block num, the parameter should be int"

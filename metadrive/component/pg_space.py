@@ -297,8 +297,10 @@ class BlockParameterSpace:
         Parameter.decrease_increase: DiscreteSpace(min=0, max=1)  # 0, decrease, 1 increase
     }
     ROUNDABOUT = {
-        # radius_exit is the radius [m] of the bends that enter and leave the ring. The radius of the ring bends is
-        # radius_inner plus (2 * lane number - 1) lane widths. angle is in degrees.
+        # radius_exit is the radius [m] of the bends that enter and leave the ring, measured on the rightmost lane.
+        # The ring bend that follows an entry has the radius radius_inner + (2 * lane number - 1) * lane width on
+        # its outermost lane. The ring bend that passes an arm has another radius, computed from radius_exit and
+        # angle. angle is in degrees.
         Parameter.radius_exit: BoxSpace(min=5, max=15),
         Parameter.radius_inner: BoxSpace(min=15, max=45),
         Parameter.angle: ConstantSpace(60)

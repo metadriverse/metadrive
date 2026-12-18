@@ -15,7 +15,7 @@ class EdgeNetworkNavigation(BaseNavigation):
 
     update_localization() calls _update_current_lane(), which assigns to self.current_lane. BaseNavigation defines
     current_lane as a property without a setter, so this assignment raises AttributeError.
-    self.navi_arrow_dir is only updated when there is an on-screen window.
+    self.navi_arrow_dir is only updated when there is an on-screen window and debug_physics_world is off.
     """
     def __init__(
         self,
@@ -91,11 +91,11 @@ class EdgeNetworkNavigation(BaseNavigation):
         lane, lane_index = self._update_current_lane(ego_vehicle)
         need_update = self._update_target_checkpoints(lane_index)
 
-        # current_ref_lanes are the lanes beside the lane the vehicle is driving on.
+        # current_ref_lanes are the current checkpoint lane of the route and its left and right neighbors.
         if need_update:
             self.current_ref_lanes = self.map.road_network.get_peer_lanes_from_index(self.current_checkpoint_lane_index)
 
-            # next_ref_lanes are the lanes beside the next lane of the route.
+            # next_ref_lanes are the next checkpoint lane of the route and its left and right neighbors.
             self.next_ref_lanes = self.map.road_network.get_peer_lanes_from_index(self.next_checkpoint_lane_index)
 
             if self.current_checkpoint_lane_index == self.next_checkpoint_lane_index:

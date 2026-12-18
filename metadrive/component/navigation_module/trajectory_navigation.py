@@ -18,10 +18,11 @@ class TrajectoryNavigation(BaseNavigation):
 
     The reference trajectory is cut into checkpoints, one every DISCRETE_LEN meters.
     The navigation info has NUM_WAY_POINT * CHECK_POINT_INFO_DIM + 2 = 22 values in [0, 1]:
-        indices 0 to 17: nine checkpoints ahead of the vehicle, two slots each. Both slots of a checkpoint hold the
-            same number: the position of the checkpoint along the heading of the vehicle, which is 0.5 for a
-            checkpoint beside the vehicle and 1 for a checkpoint NAVI_POINT_DIST ahead. The sideways position of the
-            checkpoint is computed but not stored.
+        indices 0 to 17: the second to the tenth checkpoint ahead of the vehicle, two slots each. Near the end of
+            the trajectory the last checkpoint is repeated. Both slots of a checkpoint hold the same number: the
+            position of the checkpoint along the heading of the vehicle, which is 0.5 for a checkpoint beside the
+            vehicle and 1 for a checkpoint NAVI_POINT_DIST ahead. The sideways position of the checkpoint is
+            computed but not stored.
         index 18: the lateral offset of the vehicle from the reference trajectory, positive to the right,
             as (offset / max_lateral_dist + 1) / 2. max_lateral_dist is a key of the environment config.
         index 19: the heading of the reference trajectory minus the heading of the vehicle, as (diff / pi + 1) / 2.

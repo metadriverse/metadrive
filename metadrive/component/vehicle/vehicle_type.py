@@ -315,7 +315,7 @@ class VaryingDynamicsBoundingBoxVehicle(VaryingDynamicsVehicle):
             show_contour = self.config["show_contour"] if "show_contour" in self.config else False
             if show_contour:
                 # ========== Draw the contour of the bounding box ==========
-                # Draw the rectangle in the plane y = +l first
+                # Draw the face of the box at y = +LENGTH / 2 first
                 line_seg = LineSegs("bounding_box_contour1")
                 zoffset = car_model.getZ()
                 line_seg.setThickness(2)
