@@ -36,10 +36,9 @@
 
 [English](README.md) | 中文
 
-MetaDrive 是一个驾驶模拟器，用于强化学习（reinforcement learning，简称 RL）和自动驾驶的研究。
-你写一个开车的程序，MetaDrive 负责模拟道路、车流和这辆车。
+MetaDrive 是一个驾驶模拟器，用于强化学习（reinforcement learning，简称 RL）和自动驾驶的研究。你写一个开车的程序，MetaDrive 负责模拟道路、车流和你的车。
 
-- **Compositional（可组合）**：MetaDrive 用路块拼出无限多个驾驶场景。一个场景就是一张地图加上地图上的车流。它也可以回放 nuScenes 和 Waymo 数据集里的真实驾驶记录。单智能体环境、安全驾驶环境和多智能体环境都是内置的。
+- **Compositional（可组合）**：MetaDrive 用路块（block）拼出无限多个驾驶场景。路块是一小段道路，比如一段直路或一个环岛。一个场景就是一张地图加上地图上的车流。它也可以回放 nuScenes 和 Waymo 数据集里的真实驾驶记录。单智能体环境、安全驾驶环境和多智能体环境都是内置的。
 - **Lightweight（轻量）**：在 Linux、Windows 或 macOS 上，三条命令就能装好。不渲染画面时，它在台式机的 CPU 上每秒大约运行 800 到 1,500 个仿真步。
 - **Realistic（真实）**：物理引擎驱动每一辆车，并检测碰撞。传感器包括 Lidar（激光雷达），以及彩色、深度、语义三种相机。MetaDrive 还能画出 2D 俯视图，也就是从正上方看道路的一张简单的图。
 
@@ -80,13 +79,13 @@ python -m metadrive.examples.profile_metadrive
 
 下面四个例子都会打开一个 3D 窗口。它们需要一台有显示器和 GPU 的机器。如果你用的是服务器，请直接跳到[在你的代码里使用](#-在你的代码里使用)。
 
-**在生成的场景里开车。** 一开始，车自己开。按 `T` 改为自己开，然后用 `W`、`A`、`S`、`D` 控制。按 `H` 查看其他按键，按 `Esc` 退出。
+**在生成的场景里开车。** 一开始，车会自己开。按 `T` 可以改成由你来开，然后用 `W`、`A`、`S`、`D` 控制。按 `H` 查看其他按键，按 `Esc` 退出。
 
 ```bash
 python -m metadrive.examples.drive_in_single_agent_env
 ```
 
-**在安全驾驶场景里开车。** 路上有障碍物，比如交通锥和停着的车。每次碰撞都会让一个数字增加，这个数字叫作 cost（代价）。开出道路也会让它增加。窗口里会显示 cost 的总和。
+**在安全驾驶场景里开车。** 路上有障碍物，比如交通锥和停着的车。每次碰撞都会让一个数增加，这个数叫作 cost（代价）。开出道路也会让它增加。窗口里会显示 cost 的总和。
 
 ```bash
 python -m metadrive.examples.drive_in_safe_metadrive_env
@@ -163,7 +162,7 @@ MetaDrive 构建在游戏引擎 [Panda3D](https://www.panda3d.org/) 之上。没
 - panda3d-simplepbr: https://github.com/Moguri/panda3d-simplepbr
 - panda3d-gltf: https://github.com/Moguri/panda3d-gltf
 - RenderPipeline (RP): https://github.com/tobspr/RenderPipeline
-- RenderPipeline 的水面效果: https://github.com/kergalym/RenderPipeline
+- RenderPipeline 的水面效果：https://github.com/kergalym/RenderPipeline
 - procedural_panda3d_model_primitives: https://github.com/Epihaius/procedural_panda3d_model_primitives
-- DiamondSquare（用于生成地形）: https://github.com/buckinha/DiamondSquare
+- DiamondSquare（用于生成地形）：https://github.com/buckinha/DiamondSquare
 - KITSUNETSUKI-Asset-Tools: https://github.com/kitsune-ONE-team/KITSUNETSUKI-Asset-Tools
