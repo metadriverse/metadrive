@@ -82,7 +82,8 @@ class NodeNetworkNavigation(BaseNavigation):
             # choose first block when born on negative road
             block = map.blocks[0] if current_road_negative else map.blocks[-1]
             sockets = block.get_socket_list()
-            socket = get_np_random(random_seed).choice(sockets)
+            np_random = get_np_random(random_seed)
+            socket = np_random.choice(sockets)
             while True:
                 if not socket.is_socket_node(start_road_node) or len(sockets) == 1:
                     break
@@ -90,7 +91,7 @@ class NodeNetworkNavigation(BaseNavigation):
                     sockets.remove(socket)
                     if len(sockets) == 0:
                         raise ValueError("Can not set a destination!")
-                    socket = get_np_random(random_seed).choice(sockets)
+                    socket = np_random.choice(sockets)
             # choose negative road end node when current road is negative road
             final_road_node = socket.negative_road.end_node if current_road_negative else socket.positive_road.end_node
         return final_road_node

@@ -95,9 +95,12 @@ def test_navigation(vis=False):
 
 def test_auto_assign_task_from_socket_of_last_block():
     """
-    When a vehicle starts on a socket road of the last block and has no destination, auto_assign_task picks the end
-    of another socket of that block. It does not raise and it does not pick the road the vehicle starts on.
+    When a vehicle has no destination and starts on a road of the last block that begins at a node of one of its
+    sockets, auto_assign_task picks the end of another socket of that block. It does not raise and it does not pick
+    the socket the vehicle starts at. Over many seeds both remaining sockets of a three-socket block are picked.
     """
+    # One inner road per map. It begins where the incoming road of socket 0 ends.
+    inner_lanes = {"X": ("-1X0_0_", "1X2_0_", 0), "O": ("-1O0_2_", "1O1_0_", 0), "T": ("-1T0_0_", "1T1_0_", 0)}
     for map_string in ["X", "O", "T"]:
         env = MetaDriveEnv({"map": map_string, "num_scenarios": 1, "traffic_density": 0.0, "log_level": 50})
         try:
@@ -105,14 +108,17 @@ def test_auto_assign_task_from_socket_of_last_block():
             current_map = env.current_map
             sockets = current_map.blocks[-1].get_socket_list()
             assert len(sockets) >= 2
-            for socket in sockets:
-                start_road = socket.positive_road
-                other_ends = [s.positive_road.end_node for s in sockets if s is not socket]
-                for seed in range(10):
-                    destination = NodeNetworkNavigation.auto_assign_task(
-                        current_map, (start_road.start_node, start_road.end_node, 0), None, seed
-                    )
+            starts = [(s, (s.positive_road.start_node, s.positive_road.end_node, 0)) for s in sockets]
+            assert current_map.road_network.get_lane(inner_lanes[map_string]) is not None
+            starts.append((sockets[0], inner_lanes[map_string]))
+            for start_socket, start_lane_index in starts:
+                other_ends = [s.positive_road.end_node for s in sockets if s is not start_socket]
+                destinations = set()
+                for seed in range(60):
+                    destination = NodeNetworkNavigation.auto_assign_task(current_map, start_lane_index, None, seed)
                     assert destination in other_ends
+                    destinations.add(destination)
+                assert destinations == set(other_ends)
         finally:
             env.close()
 
