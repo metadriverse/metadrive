@@ -262,7 +262,7 @@ BASE_DEFAULT_CONFIG = dict(
 
     # ===== Record/Replay Metadata =====
     # Please see Documentation: Record and Replay for more details
-    # When replay_episode is True, the episode metadata will be recorded
+    # When record_episode is True, the episode metadata will be recorded
     record_episode=False,
     # The value should be None or the log data. If it is the later one, the simulator will replay logged scenario
     replay_episode=None,
@@ -290,7 +290,14 @@ class BaseEnv(gym.Env):
             config = {}
         self.logger = get_logger()
         set_log_level(config.get("log_level", logging.DEBUG if config.get("debug", False) else logging.INFO))
+        # The recording is a dict while the default is None, so it can not go through the type-checked update.
+        replay_episode = None
+        if isinstance(config, dict) and config.get("replay_episode", None) is not None:
+            config = dict(config)
+            replay_episode = config.pop("replay_episode")
         merged_config = self.default_config().update(config, False, ["agent_configs", "sensors"])
+        if replay_episode is not None:
+            merged_config["replay_episode"] = replay_episode
         global_config = self._post_process_config(merged_config)
 
         self.config = global_config
@@ -843,13 +850,16 @@ class BaseEnv(gym.Env):
         self.config["record_episode"] = True
         done_info = {}
         for index in scenario_index:
-            obs = self.reset(seed=index)
+            obs, _ = self.reset(seed=index)
             done = False
             count = 0
             info = None
             while not done:
                 obs, reward, terminated, truncated, info = self.step(_act(obs))
-                done = terminated or truncated
+                if self.is_multi_agent:
+                    done = terminated["__all__"] or truncated["__all__"]
+                else:
+                    done = terminated or truncated
                 count += 1
                 if max_episode_length is not None and count > max_episode_length:
                     done = True

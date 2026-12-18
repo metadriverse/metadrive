@@ -25,6 +25,9 @@ class ReplayManager(BaseManager):
         self.current_frames = None
         self.current_frame = None
         self.replay_done = False
+        self._remaining_frames = []
+        self._own_map = None
+        self._objects_owned_by_other_managers = False
         self.record_name_to_current_name = dict()
         self.current_name_to_record_name = dict()
         self.observation = self.get_observation()
@@ -33,7 +36,8 @@ class ReplayManager(BaseManager):
         """
         Clean generated objects
         """
-        if self.engine.only_reset_when_replay:
+        # What to clean depends on the mode of the episode that just ended, not on the mode of the next one.
+        if self._objects_owned_by_other_managers:
             for name in self.spawned_objects.keys():
                 assert name not in self.engine._spawned_objects, \
                     "Other Managers failed to clean objects loaded by ReplayManager"
@@ -41,6 +45,13 @@ class ReplayManager(BaseManager):
             assert len(self.engine._object_policies) == 0, "Policy should be cleaned for reducing memory usage"
         else:
             self.clear_objects([name for name in self.spawned_objects])
+        self._objects_owned_by_other_managers = False
+        if self._own_map is not None:
+            # No other manager knows the map spawned for a full replay, so it has to be removed here.
+            self.engine._spawned_objects.pop(self._own_map.id, None)
+            self._own_map.detach_from_world()
+            self._own_map.destroy()
+            self._own_map = None
         self.replay_done = False
 
     def spawn_object(self, object_class, **kwargs):
@@ -60,11 +71,18 @@ class ReplayManager(BaseManager):
         self.record_name_to_current_name = dict()
         self.current_name_to_record_name = dict()
         self.restore_episode_info = self.engine.global_config["replay_episode"]
-        self.restore_episode_info["frame"].reverse()
+        # Work on copies of the frame lists, so the recording stays intact and can be replayed again.
+        self._remaining_frames = [list(frames) for frames in reversed(self.restore_episode_info["frame"])]
         # Since in episode data map data only contains one map, values()[0] is the map_parameters
         map_data = self.restore_episode_info["map_data"]
         assert len(map_data) > 0, "Can not find map info in episode data"
 
+        if "map_config" not in map_data or "block_sequence" not in map_data:
+            raise NotImplementedError(
+                "This recording has a map of type {}. Only recordings with a PG map can be replayed. To replay "
+                "an episode recorded in ScenarioEnv, export it with env.export_scenarios() and load the "
+                "exported scenario in ScenarioEnv.".format(map_data.get("map_type", "unknown"))
+            )
         map_config = copy.deepcopy(map_data["map_config"])
         map_config[BaseMap.GENERATE_TYPE] = MapGenerateMethod.PG_MAP_FILE
         map_config[BaseMap.GENERATE_CONFIG] = map_data["block_sequence"]
@@ -78,7 +96,9 @@ class ReplayManager(BaseManager):
             self.current_map = self.spawn_object(
                 PGMap, map_config=map_config, auto_fill_random_seed=False, force_spawn=True
             )
-        self.current_frames = self.restore_episode_info["frame"].pop()
+            if not self.engine.only_reset_when_replay:
+                self._own_map = self.current_map
+        self.current_frames = self._remaining_frames.pop()
         self.replay_frame()
         if self.engine.only_reset_when_replay:
             # do not replay full trajectory! set state for managers for interaction
@@ -86,6 +106,7 @@ class ReplayManager(BaseManager):
             # Do special treatment to map manager
             self.engine.map_manager.current_map = self.current_map
             self.engine.map_manager.maps[self.engine.global_seed] = self.current_map
+            self._objects_owned_by_other_managers = True
 
     def restore_policy_states(self, policy_spawn_infos):
         # restore agent policy
@@ -116,11 +137,22 @@ class ReplayManager(BaseManager):
         # Note: Update object state must be written in step, because the simulator will step 5 times for each RL step.
         # We need to record the intermediate states.
         if self.engine.replay_episode and not self.engine.only_reset_when_replay:
-            self.replay_frame()
+            if self.replay_done and len(self.current_frames) == 0:
+                self._hold_last_frame()
+            else:
+                self.replay_frame()
+
+    def _hold_last_frame(self):
+        """
+        Keep every object at its last recorded state when the environment is stepped after the replay is done.
+        """
+        for name, state in self.current_frame.step_info.items():
+            if name in self.record_name_to_current_name:
+                self.spawned_objects[self.record_name_to_current_name[name]].set_state(state)
 
     def after_step(self, *args, **kwargs):
         if self.engine.replay_episode and not self.engine.only_reset_when_replay:
-            if len(self.restore_episode_info["frame"]) == 0:
+            if len(self._remaining_frames) == 0:
                 self.replay_done = True
             return self.engine.agent_manager.for_each_active_agents(lambda v: {REPLAY_DONE: self.replay_done})
         else:
@@ -130,6 +162,8 @@ class ReplayManager(BaseManager):
         self.record_name_to_current_name = dict()
         self.current_name_to_record_name = dict()
         self.restore_episode_info = None
+        self._remaining_frames = []
+        self._own_map = None
         self.current_map = None
 
     def replay_frame(self):
@@ -195,6 +229,9 @@ class ReplayManager(BaseManager):
     def before_step(self, *args, **kwargs) -> dict:
         super(ReplayManager, self).before_step()
         if self.engine.replay_episode and not self.engine.only_reset_when_replay:
-            self.current_frames = self.restore_episode_info["frame"].pop()
+            if len(self._remaining_frames) == 0:
+                # The recording is used up. Keep the last frame instead of failing.
+                return {}
+            self.current_frames = self._remaining_frames.pop()
             self.current_frames.reverse()
         return {}

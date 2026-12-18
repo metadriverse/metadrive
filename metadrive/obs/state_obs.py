@@ -48,8 +48,8 @@ class StateObservation(BaseObservation):
                     Projection of distance between ego vehicle and checkpoint on ego vehicle's heading direction,
                     Projection of distance between ego vehicle and checkpoint on ego vehicle's side direction,
                     Radius of the lane whose end node is the checkpoint (0 if this lane is straight),
-                    Clockwise (1) or anticlockwise (0) (0 if lane is straight),
-                    Angle of the lane (0 if lane is straight)
+                    Clockwise (1) or anticlockwise (0) (0.5 if lane is straight),
+                    Angle of the lane (0.5 if lane is straight)
                    ] * 2, dim = 10
         Since agent observes current lane info and next lane info, and two checkpoints exist, the dimension of navi info
         is 10.
