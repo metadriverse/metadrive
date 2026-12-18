@@ -1,0 +1,226 @@
+name: release
+
+# Builds the wheel, the source distribution and assets.zip in a clean checkout and checks them.
+# A pull request that touches the packaging files only runs the build and the checks.
+# To publish, run this workflow by hand on the branch releases/x.y.z with "publish" checked.
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - setup.py
+      - MANIFEST.in
+      - metadrive/version.py
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload to PyPI and publish the GitHub release. Leave unchecked to only build and check."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read the version
+        id: version
+        run: |
+          version=$(python -c "import runpy; print(runpy.run_path('metadrive/version.py')['VERSION'])")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+      - name: Build the wheel and the source distribution
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+          ls -l dist
+      - name: Check the content of the wheel
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python - <<'EOF'
+          import glob, os, sys, zipfile
+          version = os.environ["VERSION"]
+          wheels = glob.glob("dist/*.whl")
+          assert len(wheels) == 1, wheels
+          expected = "dist/metadrive_simulator-{}-py3-none-any.whl".format(version)
+          assert wheels[0] == expected, "Expect {}, got {}".format(expected, wheels[0])
+          names = zipfile.ZipFile(wheels[0]).namelist()
+          allowed = {"metadrive", "metadrive_simulator-{}.dist-info".format(version)}
+          errors = []
+          top = {n.split("/")[0] for n in names}
+          if top != allowed:
+              errors.append("Unexpected top-level entries: {}".format(sorted(top - allowed)))
+          for n in names:
+              if n.endswith(".pyc") or "__pycache__" in n or ".ipynb_checkpoints" in n:
+                  errors.append("Cache file in wheel: " + n)
+              if n.startswith("metadrive/assets/"):
+                  errors.append("Asset file in wheel: " + n)
+          for required in ["metadrive/version.py", "metadrive/pull_asset.py", "metadrive/envs/metadrive_env.py",
+                           "metadrive/render_pipeline/rpcore/render_pipeline.py",
+                           "metadrive/examples/drive_in_single_agent_env.py"]:
+              if required not in names:
+                  errors.append("Missing file in wheel: " + required)
+          print("{} files in {}".format(len(names), wheels[0]))
+          if errors:
+              print("\n".join(errors[:50]))
+              sys.exit(1)
+          EOF
+      - name: Build assets.zip from the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir assets_build && cd assets_build
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern assets.zip
+          unzip -q assets.zip && rm assets.zip
+          if [ "$(ls -A)" != "assets" ]; then
+            echo "assets.zip must contain exactly one folder called assets. Found: $(ls -A)"
+            exit 1
+          fi
+          echo "Asset version of the latest release: $(cat assets/version.txt)"
+          echo "$VERSION" > assets/version.txt
+          zip -r -q ../assets.zip assets
+          cd .. && rm -rf assets_build
+          test "$(unzip -p assets.zip assets/version.txt)" = "$VERSION"
+          ls -l assets.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets
+          path: assets.zip
+          if-no-files-found: error
+
+  verify:
+    name: verify (${{ matrix.python-version }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@v4
+      - name: Install the wheel into a clean environment
+        run: |
+          pip install dist/*.whl
+          pip show metadrive-simulator
+      - name: Put the assets next to the installed package
+        run: |
+          package_dir=$(python -c "import metadrive, os; print(os.path.dirname(metadrive.__file__))")
+          unzip -q assets/assets.zip -d "$package_dir"
+          test -f "$package_dir/assets/version.txt"
+      - name: Drive in the installed package
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          python - <<'EOF'
+          import os
+          import metadrive
+          from metadrive.constants import VERSION
+          from metadrive.engine.asset_loader import AssetLoader
+          from metadrive.envs.metadrive_env import MetaDriveEnv
+          from metadrive.version import asset_version
+
+          assert "site-packages" in metadrive.__file__, metadrive.__file__
+          assert VERSION == os.environ["VERSION"], VERSION
+          assert asset_version() == VERSION, (asset_version(), VERSION)
+          assert not AssetLoader.should_update_asset()
+          env = MetaDriveEnv(dict(num_scenarios=2, start_seed=0))
+          for seed in range(2):
+              env.reset(seed=seed)
+              for _ in range(200):
+                  o, r, tm, tc, info = env.step([0, 1])
+                  if tm or tc:
+                      break
+          env.close()
+          print("MetaDrive {} runs from the wheel.".format(VERSION))
+          EOF
+
+  draft_release:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: [build, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+      TAG: MetaDrive-${{ needs.build.outputs.version }}
+    steps:
+      - name: Refuse a version that is already published
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" "https://pypi.org/pypi/metadrive-simulator/$VERSION/json")
+          if [ "$status" != "404" ]; then
+            echo "PyPI answers $status for metadrive-simulator $VERSION. Change VERSION in metadrive/version.py."
+            exit 1
+          fi
+          if draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" != "true" ]; then
+              echo "The release $TAG is already published."
+              exit 1
+            fi
+            echo "Delete the draft release left by an earlier run."
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
+          fi
+      - uses: actions/download-artifact@v4
+      - name: Create the draft release
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "$TAG" --generate-notes assets/assets.zip dist/*
+
+  publish_pypi:
+    needs: draft_release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The environment asks a maintainer to approve, and PyPI only trusts uploads from this environment.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/metadrive-simulator/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish_release:
+    needs: [build, publish_pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: MetaDrive-${{ needs.build.outputs.version }}
+    steps:
+      - name: Publish the GitHub release
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+      - name: Check that the assets can be downloaded
+        run: curl -sfIL "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/assets.zip" | grep -i "^content-length"
