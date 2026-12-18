@@ -3,9 +3,8 @@ Note (Zhenghao, Dec 27, 2020)
 
 This is a evaluation scripts to run RLLib agent in MetaDrive.
 Please install ray==1.0.0 first and prepare your trained agent.
-This script is put here for reference only. It cannot run as it is: the line `from metadrive import
-GeneralizationRacing` fails, because MetaDrive has no GeneralizationRacing, and the checkpoint that the script loads is
-not part of the package.
+This script is put here for reference only. It cannot run as it is: the checkpoint that the script
+loads is not part of the package.
 """
 import logging
 import os
@@ -22,7 +21,7 @@ from ray.rllib.evaluation import MultiAgentEpisode, RolloutWorker
 from ray.rllib.execution.rollout_ops import ParallelRollouts
 from ray.rllib.policy import Policy
 
-from metadrive import GeneralizationRacing
+from metadrive import MetaDriveEnv
 from metadrive.constants import TerminationState
 
 matplotlib.rcParams['pdf.fonttype'] = 42
@@ -122,7 +121,7 @@ def get_trainer(checkpoint_path=None, extra_config=None, num_workers=10):
         # explore=False,  # Add this line to only use mean for action.
 
         # Setup the correct environment
-        env=GeneralizationRacing,
+        env=MetaDriveEnv,
         env_config=dict(num_scenarios=10000)
     )
     if extra_config:
