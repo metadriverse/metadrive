@@ -42,5 +42,24 @@ def test_coordinates_shift():
         env.close()
 
 
+def test_convert_to_world_coordinates_with_3d_vector():
+    """
+    BaseVehicle.convert_to_world_coordinates accepts a vector of 3 elements (forward, left, up) and ignores the third
+    one. The result is the same as for the 2-element vector (forward, left).
+    """
+    env = MetaDriveEnv({"num_scenarios": 1, "traffic_density": 0., "map": "S", "use_render": False, "log_level": 50})
+    try:
+        env.reset()
+        vehicle = env.agent
+        vehicle.set_heading_theta(np.deg2rad(30))
+        for forward, left in [(10, 2), (-3, 0), (0, 4), (5, -6)]:
+            expected = vehicle.convert_to_world_coordinates([forward, left], vehicle.position)
+            for up in [0, 5, -1]:
+                result = vehicle.convert_to_world_coordinates([forward, left, up], vehicle.position)
+                np.testing.assert_allclose(result, expected, atol=1e-5)
+    finally:
+        env.close()
+
+
 if __name__ == "__main__":
     test_coordinates_shift()

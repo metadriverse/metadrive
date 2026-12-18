@@ -1034,7 +1034,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
     """------------------------------------------- overwrite -------------------------------------------------"""
 
     def convert_to_world_coordinates(self, vector, origin):
-        return super(BaseVehicle, self).convert_to_world_coordinates([-vector[-1], vector[0]], origin)
+        return super(BaseVehicle, self).convert_to_world_coordinates([-vector[1], vector[0]], origin)
 
     def convert_to_local_coordinates(self, vector, origin):
         ret = super(BaseVehicle, self).convert_to_local_coordinates(vector, origin)
