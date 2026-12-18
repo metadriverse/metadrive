@@ -11,8 +11,9 @@ class InterpolatingLine:
 
     The line does not keep every input point. A segment starts at one input point and ends at the first later point
     that is more than 1 meter away from it, or at the last input point. The input points in between are dropped.
-    If the input is a single point, or all points are at the same place, the line is one segment of length 0.1 meter
-    that starts at that point and runs in the +x direction with heading 0.
+    If no segment can be built, for example from a single point or from points that are all at the same place, the
+    line is one segment of length 0.1 meter that starts at the first point and runs in the +x direction with
+    heading 0.
     """
     def __init__(self, points):
         points = np.asarray(points)[..., :2]
@@ -29,7 +30,9 @@ class InterpolatingLine:
         The segment with the smallest distance to the point is selected. The longitudinal value is the total length
         of the segments before it, plus the projection of the point on the direction of the selected segment,
         measured from the start of that segment. The lateral value is the signed offset of the point from the
-        selected segment. A point on the right-hand side of the line direction has a positive lateral value.
+        selected segment. In a frame with x to the right and y up, a point on the right-hand side of the line
+        direction has a positive lateral value. The 0.1 meter segment of a line without real segments is the
+        exception: there the left-hand side is positive.
         The argument only_in_lane_point is not used.
         :param position: 2D point
         :return: (longitudinal, lateral)

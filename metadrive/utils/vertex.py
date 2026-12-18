@@ -86,11 +86,12 @@ def make_polygon_model(points, height, auto_anticlockwise=True, force_anticlockw
     """
     Given a polygon represented by a set of 2D points in x-y plane, return a 3D model by extruding along z-axis.
     Args:
-        points: a list of 2D points. The model is built from points in an order for which is_anticlockwise()
-            returns True.
+        points: a list of 2D points. With the default arguments they are reversed if needed, so that the model is
+            built from an order for which is_anticlockwise() returns True. With auto_anticlockwise=False and
+            force_anticlockwise=False the points are used in the given order.
         height: height to extrude. If set to 0, it will generate a card
-        force_anticlockwise: reorder the points with sort_points_anticlockwise(). It is helpful if your points have
-            no order. If it is True, auto_anticlockwise is not used.
+        force_anticlockwise: reorder the points with sort_points_anticlockwise(). It is helpful if the points of a
+            convex polygon have no order. If it is True, auto_anticlockwise is not used.
         auto_anticlockwise: if is_anticlockwise(points) returns False, reverse the points.
         texture_scale: change the uv coordinate to set the texture scale
 
@@ -183,6 +184,8 @@ def sort_points_anticlockwise(points):
     """
     Sort the points by their angle around their centroid, largest angle first. In a frame with x to the right and
     y up, the result goes clockwise. This is an order for which is_anticlockwise() returns True.
+    The polygon is the same as the input only if the input is convex. For a non-convex polygon the sorted points
+    describe a different shape.
     Args:
         points: list of 2D point
 

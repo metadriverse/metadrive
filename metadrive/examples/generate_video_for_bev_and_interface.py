@@ -67,7 +67,8 @@ if __name__ == '__main__':
             )
 
             if generate_video:
-                # Swap the row axis and the column axis of the top-down image.
+                # env.render() returns the image as (height, width, 3). This line swaps the two image axes, so the
+                # saved top-down video shows the scene with x and y exchanged.
                 img_bev = img_bev.swapaxes(0, 1)
                 video_bev.append(img_bev)
                 video_interface.append(img_interface)

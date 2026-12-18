@@ -122,7 +122,7 @@ def merge_dicts(old_dict, new_dict, allow_new_keys=False, without_copy=False):
         new_dict (dict): The dict with the new values.
         allow_new_keys (bool): If False, a key of new_dict that is not in old_dict raises Exception.
         without_copy (bool): If False, old_dict is deep-copied first and stays unchanged. If True, old_dict itself is
-            modified and returned.
+            modified and returned, unless it is empty: then a new dict is returned and old_dict stays empty.
 
     Returns:
          dict: The merged dict.

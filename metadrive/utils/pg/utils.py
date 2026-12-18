@@ -210,7 +210,6 @@ def ray_localization(
     if len(lane_index_dist) > 0:
         ret = sorted(lane_index_dist, key=lambda k: k[2])
 
-    # sorted() returns a new list. It does not sort in place.
     return (ret, on_lane) if return_on_lane else ret
     # else:
     #     if len(lane_index_dist) > 0:
@@ -274,7 +273,7 @@ def circle_region_detection(
 ):
     """
     Sweep an upright cylinder downwards and return the closest hit. The cylinder has the given radius and a height
-    of 5 m. Its center moves from z = height to z = -1 above the position.
+    of 5 m. Its center moves straight down from z = height to z = -1, at the x and y of the position.
 
     :param engine: BaseEngine class
     :param position: position in MetaDrive

@@ -70,8 +70,8 @@ def config_to_dict(config: Union[Any, dict, "Config"], serializable=False) -> di
 
 class Config:
     """
-    A nested dict whose items can also be read and written as attributes. A dict value given at construction is
-    stored as a Config object.
+    A wrapper around a nested dict. Its items can also be read and written as attributes. A dict value given at
+    construction is stored as a Config object.
 
     update(..., allow_add_new_key=False) rejects unknown keys and checks the type of each new value against the type
     of the existing value. A failed type check raises AssertionError. Replacing a nested dict with a value that is
@@ -81,7 +81,10 @@ class Config:
     For a key that accepts several types, call register_type(key, *types). MetaDriveEnv.default_config does this for
     "map" and for "config" in "map_config".
 
-    A config created with unchangeable=True, or locked with set_unchangeable(True), raises ValueError on any write.
+    A config created with unchangeable=True, or locked with set_unchangeable(True), raises ValueError when one of
+    its own items is set with config[key] = value, config.key = value or a non-empty update(). The lock does not
+    cover nested Config objects: config["a"]["b"] = value still works on a locked config. pop() is not blocked
+    either.
     """
     def __init__(self, config: Union["Config", dict], unchangeable=False):
         self._unchangeable = False
@@ -137,7 +140,8 @@ class Config:
         :param new_dict: extra configs
         :param allow_add_new_key: if True (default), unknown keys are added and value types are NOT checked. If False,
             an unknown key raises KeyError and each new value must match the type of the existing value. This also
-            applies to the keys and values of nested dicts.
+            applies to the keys and values of nested dicts. In both cases, giving a dict for an existing key whose
+            value is not a dict raises AssertionError.
         :param stop_recursive_update: a list of keys. The value of such a key is replaced as a whole instead of being
             merged key by key.
         :return: this config
@@ -152,9 +156,12 @@ class Config:
             new_keys = set(new_dict)
             diff = new_keys.difference(old_keys)
             if len(diff) > 0:
+                # This branch is reached only when the update does not accept new keys.
                 raise KeyError(
                     "'{}' does not exist in existing config. "
-                    "This update does not accept new keys. Existing keys: {}.".format(diff, self._config.keys())
+                    "Please use config.update(...) to update the config. Existing keys: {}.".format(
+                        diff, self._config.keys()
+                    )
                 )
         for k, v in new_dict.items():
             if k not in self:
@@ -265,7 +272,8 @@ class Config:
                 if None in self._types[key]:
                     type_correct = True
                 type_correct = type_correct or (type(value) in self._types[key])
-            assert type_correct, "The new value has a wrong type. Key: {}, new value: {}".format(key, value)
+            # A value of a wrong type raises AssertionError here. The message shows the key and the new value.
+            assert type_correct, "TypeError: {}:{}".format(key, value)
         self.__setitem__(key, value)
 
     def __setitem__(self, key, value):
@@ -294,9 +302,10 @@ class Config:
 
     def check_keys(self, new_dict):
         """
-        Check the first key of new_dict only. Return (False, key) if this config does not have it. Otherwise repeat
-        the check on the value of that key. A value that is not a dict gives (True, None). An empty dict gives None.
-        The other keys of new_dict are not checked.
+        Check the first key of new_dict only. Return (False, key) if this config does not have it. Otherwise, if
+        the value of that key is a dict, repeat the check with that dict. The repeated check looks up the first
+        nested key in this config again, not in the nested config. A value that is not a dict gives (True, None).
+        An empty dict gives None. The other keys of new_dict are not checked.
         """
         if isinstance(new_dict, (dict, Config)):
             for k, v in new_dict.items():
@@ -320,13 +329,16 @@ class Config:
         return self._config.get(key, *args)
 
     def force_update(self, new_config):
-        """Update the config even if it is locked. The config is locked afterwards in every case."""
+        """
+        Update the config even if it is locked. Afterwards the config is locked, also if it was not locked before.
+        If the update raises an error, the config is left unlocked.
+        """
         self._unchangeable = False
         self.update(new_config)
         self._unchangeable = True
 
     def force_set(self, key, value):
-        """Set one item even if the config is locked. The config is locked afterwards in every case."""
+        """Set one item even if the config is locked. Afterwards the config is locked, also if it was not before."""
         self._unchangeable = False
         self[key] = value
         self._unchangeable = True
