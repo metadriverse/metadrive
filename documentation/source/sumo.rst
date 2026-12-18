@@ -17,8 +17,8 @@ Install the SUMO Python library::
 
     pip install sumolib
 
-You also need a ``.net.xml`` file. If you do not have one, the next section makes one from a file that ships with MetaDrive.
-To make a ``.net.xml`` file yourself you also need the SUMO tool ``netconvert``. The next section shows how to install it.
+You also need a ``.net.xml`` file. If you do not have one, the next section shows how to make one from a map that ships with MetaDrive.
+This needs the SUMO tool ``netconvert``.
 
 Get a road network file
 #######################
@@ -53,13 +53,14 @@ Load the road network in MetaDrive
 A *manager* is the part of MetaDrive that creates one kind of thing in the scene. The map manager creates the map.
 To use a SUMO road network, write a small environment that registers ``SumoMapManager`` as its map manager.
 
-The script below does this. Run it in the folder that contains ``CARLA_town01.net.xml``. It needs no screen.
+The script below does this. Run it in the folder that contains ``CARLA_town01.net.xml``. It needs no display.
 
-The script controls the ego vehicle. The ego vehicle is the car that you control.
+The *ego vehicle* is the car that your code controls.
 MetaDrive needs a start position for the ego vehicle before the map is loaded, so the script first gives the position (0, 0).
 This point is not on a road. After ``env.reset()`` the script picks the longest lane of the map and moves the ego vehicle to the middle of that lane.
 It then drives the ego vehicle forward for 100 steps and saves a picture of the map.
 You can use the same lines to find a start position in your own map.
+Positions are in meters and headings are in radians.
 
 .. code-block:: python
 
@@ -136,10 +137,9 @@ What this does not do
 * ``SumoMapManager`` loads one map. It does not switch between several maps.
 * The environment above has no reward, no end condition and no observation.
   To add them, fill in ``reward_function``, ``done_function`` and ``get_single_observation``.
-  ``cost_function`` returns the cost, which is a penalty number used in safe reinforcement learning.
+  ``cost_function`` returns the cost, a penalty number used in Safe RL.
   See `Build New Env <new_env.html>`_ for how an environment is put together.
 * There is no navigation to a destination and no traffic. You place the ego vehicle yourself, as the script above does.
-  Positions are in meters and headings are in radians.
 * MetaDrive does not check whether the ego vehicle is on a road. A start position away from every road gives no error.
 
 Another example in the repository
