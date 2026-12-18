@@ -6,7 +6,8 @@ def _initialize_registry():
     global _metadrive_class_list
     _metadrive_class_list = []
 
-    # Register all PG blocks
+    # Register the PG blocks that are named in PGBlockDistConfig (metadrive/component/algorithm/blocks_prob_dist.py),
+    # and FirstPGBlock, InterSection, InterSectionWithUTurn and TInterSection.
     from metadrive.component.pgblock.bottleneck import Merge, Split
     from metadrive.component.pgblock.curve import Curve
     from metadrive.component.pgblock.first_block import FirstPGBlock

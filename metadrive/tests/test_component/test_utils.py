@@ -43,8 +43,8 @@ def test_create_seed_numpy_integer():
         assert create_seed(seed) == create_seed(5)
 
 
-def test_registry_has_every_pg_block():
-    """get_metadrive_class finds every PG block class by its class name."""
+def test_registry_has_first_block_and_plain_intersections():
+    """get_metadrive_class finds FirstPGBlock, InterSection, InterSectionWithUTurn and TInterSection by class name."""
     from metadrive.component.pgblock.first_block import FirstPGBlock
     from metadrive.component.pgblock.intersection import InterSection, InterSectionWithUTurn
     from metadrive.component.pgblock.t_intersection import TInterSection
@@ -59,4 +59,4 @@ if __name__ == '__main__':
     test_utils()
     test_get_np_random_seed()
     test_create_seed_numpy_integer()
-    test_registry_has_every_pg_block()
+    test_registry_has_first_block_and_plain_intersections()

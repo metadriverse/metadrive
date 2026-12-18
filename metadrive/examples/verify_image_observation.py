@@ -104,6 +104,6 @@ if __name__ == "__main__":
         assert torch_available, "You have to install torch to use CUDA"
     _test_rgb_camera_as_obs(args.render, image_on_cuda=args.cuda, debug=args.debug, camera=args.camera)
     print(
-        "Test Successful !! The FPS should go beyond 400 FPS, if you are using CUDA in offscreen mode "
-        "with GPUs better than RTX 3060."
+        "Test Successful !! The script ran without raising an error. "
+        "If a line starting with 'FPS:' is printed above, it is the measured speed."
     )

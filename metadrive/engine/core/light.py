@@ -6,7 +6,8 @@ from metadrive.constants import CamMask
 
 class Light(BaseObject):
     """
-    It is dynamic element since it will follow the camera
+    A directional light and an ambient light. The directional light is placed at direction_pos and points at the
+    origin. It is not moved afterwards.
     """
     direction_pos = (-100, 100, 100)
 

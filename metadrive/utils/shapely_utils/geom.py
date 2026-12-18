@@ -17,8 +17,7 @@ def cut_polygon_along_parallel_edges(polygon):
     Returns: polygon pieces, which forms the original polygon after being combined.
 
     """
-    # Your original polygon
-    # Make sure to replace this with your actual polygon
+    # The function always raises here. The code below is not reached.
     raise DeprecationWarning("Stop using this. Not robust enough")
     polygon = Polygon(polygon)
     # try:
@@ -63,7 +62,7 @@ def calculate_slope(p1, p2):
         p1: point 1
         p2: point 2
 
-    Returns:
+    Returns: dy / dx, or inf if the two points have the same x
 
     """
     # Handle the case of a vertical line segment
@@ -79,7 +78,7 @@ def length(edge):
     Args:
         edge: edge, two points
 
-    Returns:
+    Returns: the distance between the two points
 
     """
     p_1 = edge[0]
@@ -105,11 +104,14 @@ def size(edge):
 
 def find_longest_parallel_edges(polygon: Union[shapely.geometry.Polygon, list]):
     """
-    Find and return the longest parallel edges of a polygon. If it can not find, return the longest two edges instead.
+    Look at every pair of edges whose slopes (see calculate_slope) differ by less than 0.5. Among these pairs,
+    return the pair that contains the longest single edge. Two vertical edges both have slope inf and are never
+    paired, because inf - inf is nan. If no pair is found, return the two longest edges instead.
     Args:
         polygon: shapely.Polygon or list of 2D points representing a polygon
 
-    Returns:
+    Returns: a tuple (edge1, edge2) if a pair is found, otherwise a list with the two longest edges. An edge is a
+        tuple of two points.
 
     """
 
@@ -128,7 +130,7 @@ def find_longest_parallel_edges(polygon: Union[shapely.geometry.Polygon, list]):
         slope1 = calculate_slope(*edge1)
         slope2 = calculate_slope(*edge2)
 
-        # Check if the slopes are equal (or both are vertical)
+        # Check if the slopes differ by less than 0.5
         if abs(slope1 - slope2) < 0.5:
             max_len = max(length(edge1), length(edge2))
             if longest_parallel_edges is None or max_len > longest_parallel_edges[-1]:

@@ -36,7 +36,7 @@ class RecordManager(BaseManager):
     """
     Record the episode information for replay or reloading episode
     """
-    PRIORITY = 100  # lowest priority
+    PRIORITY = 100  # the largest PRIORITY, so the record manager is called after all other managers
 
     def __init__(self):
         super(RecordManager, self).__init__()
@@ -82,7 +82,7 @@ class RecordManager(BaseManager):
         ret = {}
         for manager in self.engine.managers.values():
             mgr_meta = manager.get_metadata()
-            assert mgr_meta is not None, "No return value for manager.get_state()"
+            assert mgr_meta is not None, "No return value for manager.get_metadata()"
             ret[manager.class_name] = mgr_meta
         self.episode_info["manager_metadata"] = ret
 
@@ -103,15 +103,18 @@ class RecordManager(BaseManager):
         return {}
 
     def step(self, *args, **kwargs):
-        # Note: Update object state must be written in step, because the simulator will step 5 times for each RL step.
-        # We need to record the intermediate states.
+        # The simulator steps decision_repeat times for each env.step(). The object states are collected here, after
+        # each of these steps, so that the intermediate states are recorded too.
         if self.engine.record_episode:
             self.collect_objects_states()
             self.collect_manager_states()
             self.current_frame_count += 1 if self.current_frame_count < len(self.current_frames) - 1 else 0
 
     def after_step(self, *args, **kwargs) -> dict:
-        # frame count ==0 is the reset frame, so don't append
+        # Nothing is appended when current_frame_count is 0. This happens in two cases.
+        # 1. env.reset() calls engine.after_step(). The reset frame is already stored in after_reset().
+        # 2. decision_repeat is 1. The engine then never calls step() of this manager between before_step() and
+        #    after_step(), so the count stays 0 and the frame of this env.step() is not stored.
         if self.engine.record_episode and self.current_frame_count:
             self.step()
             assert len(self.current_frames) == self.engine.global_config["decision_repeat"], "Number of Frame Mismatch!"
@@ -160,7 +163,8 @@ class RecordManager(BaseManager):
 
     def add_policy_info(self, name, policy_class, *args, **kwargs):
         """
-        Call when spawn new objects, ignore map related stuff
+        Called when a policy is added to an object. Store the policy class and its arguments in the current frame.
+        An argument that is a BaseObject instance is replaced by the class BaseObject.
         """
         filtered_args = []
         for arg in args:

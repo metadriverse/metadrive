@@ -98,10 +98,19 @@ class MetaDriveType:
 
     @classmethod
     def has_type(cls, type_string: str):
+        """
+        Return True if type_string is the name of an attribute of this class. The names are compared, not the type
+        strings. For most types the two are equal, for example VEHICLE = "VEHICLE". For the road lines and road
+        boundaries they differ, for example LINE_BROKEN_SINGLE_WHITE = "ROAD_LINE_BROKEN_SINGLE_WHITE". For these,
+        has_type() returns True for the name and False for the type string.
+        """
         return type_string in cls.__dict__
 
     @classmethod
     def from_waymo(cls, waymo_type_string: str):
+        """
+        Return waymo_type_string unchanged if it is the name of an attribute of this class. Otherwise raise KeyError.
+        """
         assert cls.__dict__[waymo_type_string]
         return waymo_type_string
 
@@ -115,7 +124,7 @@ class MetaDriveType:
     @classmethod
     def is_road_line(cls, line):
         """
-        This function relates to is_road_edge. We will have different processing when treating a line that
+        See also is_road_boundary_line. We will have different processing when treating a line that
         is in the boundary or not.
         """
         return line in [
@@ -208,7 +217,7 @@ class MetaDriveType:
     @classmethod
     def parse_light_status(cls, status: str, simplifying=True):
         """
-        Parse light status from ENUM to STR
+        With simplifying=True, return simplify_light_status(status). Otherwise return status unchanged.
         """
         # if data_source == "waymo":
         #     status = cls.LIGHT_ENUM_TO_STR[status]
@@ -220,7 +229,9 @@ class MetaDriveType:
     @classmethod
     def simplify_light_status(cls, status: str):
         """
-        Convert status to red/yellow/green/unknown
+        Convert a light state string to one of LIGHT_RED, LIGHT_YELLOW, LIGHT_GREEN and LIGHT_UNKNOWN.
+        LANE_STATE_FLASHING_CAUTION becomes yellow. LANE_STATE_FLASHING_STOP becomes unknown, not red.
+        A status that is not a light state of this class becomes unknown, and a warning is logged.
         """
         if status in [cls.LANE_STATE_UNKNOWN, cls.LANE_STATE_FLASHING_STOP, cls.LIGHT_UNKNOWN, None]:
             return cls.LIGHT_UNKNOWN

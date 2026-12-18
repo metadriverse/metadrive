@@ -10,6 +10,7 @@ import os
 os.environ['CUDA_VISIBLE_DEVICES'] = ""
 os.environ["METADRIVE_TEST_EXAMPLE"] = "1"
 
+# Only the example scripts in this list are run by this test.
 examples = [
     "draw_maps.py", ["drive_in_multi_agent_env.py", "--top_down"], ["drive_in_real_env.py", "--top_down"],
     ["drive_in_real_env.py", "--top_down",
@@ -31,10 +32,11 @@ for exp in examples:
 @pytest.mark.parametrize("script", scripts, ids=[i for i, _ in enumerate(examples)])
 def test_script(script, timeout=60):
     """
-    Run script in a subprocess and check its running time.
+    Run script in a subprocess. The test fails if the script exits with an error code or is ended by a signal
+    within `timeout` seconds.
     Args:
         script: the path to the script
-        timeout: script that can run over `timeout` seconds can pass the test
+        timeout: a script that is still running after `timeout` seconds is killed and passes the test
 
     Returns: None
 

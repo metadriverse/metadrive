@@ -19,7 +19,7 @@ if __name__ == '__main__':
         random_lane_width=True,
         random_lane_num=True,
         vehicle_config=dict(image_source="rgb_camera", rgb_camera=(W, H), stack_size=1),
-        map=4,  # seven block
+        map=4,  # the first block plus four generated blocks
         start_seed=0,
         window_size=(300, 200),
     )

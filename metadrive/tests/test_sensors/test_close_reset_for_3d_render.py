@@ -6,9 +6,11 @@ import psutil
 from metadrive.envs.metadrive_env import MetaDriveEnv
 
 
+# pytest does not collect this function, because its name does not start with `test`.
 def _test_close_reset_for_3d_render():
     """
-    The assets should be closed as well
+    Create an environment with a 3D window, run it for 50 steps and close it, 30 times. After each round the memory
+    use of the process is printed. Nothing is asserted.
     """
 
     for i in range(30):

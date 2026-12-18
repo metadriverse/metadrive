@@ -4,7 +4,8 @@ from metadrive.utils import recursive_equal, setup_logger
 
 def test_gen_map_alignment():
     """
-    For visualization check
+    Two environments with the same seeds must generate the same maps. Each dump of the maps is written to
+    test_alignment_maps.pickle in the working directory. The file is not removed afterwards.
     """
     env_num = 2
     step = 1000

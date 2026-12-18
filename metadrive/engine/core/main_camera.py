@@ -69,7 +69,7 @@ class MainCamera(BaseSensor):
         self.camera_smooth = engine.global_config["camera_smooth"]
         self.camera_smooth_buffer_size = engine.global_config["camera_smooth_buffer_size"]
         self.direction_running_mean = deque(maxlen=self.camera_smooth_buffer_size if self.camera_smooth else 1)
-        self.world_light = engine.world_light  # light chases the chase camera, when not using global light
+        self.world_light = engine.world_light  # the light of the scene. This class does not move it.
         self.inputs = InputState()
         self.current_track_agent = None
 
@@ -124,7 +124,9 @@ class MainCamera(BaseSensor):
         if "main_camera" in engine.global_config["sensors"]:
             self.engine.sensors["main_camera"] = self
         if self.enable_cuda:
-            assert _cuda_enable, "Can not enable cuda rendering pipeline, if you are on Windows, try 'pip install pypiwin32'"
+            assert _cuda_enable, \
+                "Can not enable image_on_cuda. It needs cupy, OpenGL.GL and cuda.cudart, " \
+                "and at least one of them could not be imported."
 
             # returned tensor property
             self.cuda_dtype = np.uint8
@@ -304,7 +306,7 @@ class MainCamera(BaseSensor):
         self.engine.interface.display()
         pos = None
         if self.FOLLOW_LANE:
-            pos = self._pos_on_lane(vehicle)  # Return None if routing system is not ready
+            pos = self._pos_on_lane(vehicle)  # raises ValueError if the vehicle has no reference lanes
         if pos is None:
             pos = vehicle.position
 
@@ -326,7 +328,10 @@ class MainCamera(BaseSensor):
         """
         Recalculate cam place
         :param vehicle: BaseVehicle
-        :return: position on the center lane
+        :return: (longitudinal, lateral) in the frame of the first reference lane of the vehicle, not in world
+            coordinates. longitudinal is the position of the vehicle along this lane. lateral is the offset from
+            the center of this lane to the middle of all reference lanes.
+            Raises ValueError if the vehicle has no reference lanes.
         """
         if vehicle.navigation.current_ref_lanes is None:
             raise ValueError("No routing module, I don't know which lane to follow")
@@ -462,8 +467,9 @@ class MainCamera(BaseSensor):
         render multiple times from different positions and poses.
 
         new_parent_node should be a NodePath like object.origin or vehicle.origin or self.engine.origin, which
-        means the world origin. When new_parent_node is set, both position and hpr have to be set as well. The position
-        and hpr are all 3-dim vector representing:
+        means the world origin. When new_parent_node is set, hpr has to be set as well: the call fails with hpr=None.
+        If position is None, constants.DEFAULT_SENSOR_OFFSET is used. The position and hpr are all 3-dim vector
+        representing:
             1) the relative position to the reparent node
             2) the heading/pitch/roll of the sensor
 
@@ -471,13 +477,13 @@ class MainCamera(BaseSensor):
             to_float: When to_float is set to False, the image will be represented by unit8 with component value ranging
                 from [0-255]. Otherwise, it will be float type with component value ranging from [0.-1.].
             new_parent_node: new_parent_node should be a NodePath like object.origin or vehicle.origin or
-                self.engine.origin, which means the world origin. When new_parent_node is set, both position and hpr
-                have to be set as well. The position and hpr are all 3-dim vector representing:
+                self.engine.origin, which means the world origin. When new_parent_node is set, hpr has to be set as
+                well.
             position: the relative position to the reparent node
             hpr: the heading/pitch/roll of the sensor
 
         Return:
-            Array representing the image.
+            Array of shape (height, width, 3) representing the image. The channels are in BGR order.
         """
 
         if new_parent_node:
@@ -494,8 +500,8 @@ class MainCamera(BaseSensor):
             # reparent to new parent node
             self.camera.reparentTo(new_parent_node)
             # relative position
-            assert len(position) == 3, "The first parameter of camera.perceive() should be a BaseObject instance " \
-                                       "or a 3-dim vector representing the (x,y,z) position."
+            assert len(position) == 3, "The position parameter of camera.perceive() should be a 3-dim vector " \
+                                       "representing the (x,y,z) position relative to new_parent_node."
             self.camera.setPos(Vec3(*position))
             assert len(hpr) == 3, "The hpr parameter of camera.perceive() should be  a 3-dim vector representing " \
                                   "the heading/pitch/roll."

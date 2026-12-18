@@ -40,13 +40,14 @@ class Terrain(BaseObject, ABC):
     def __init__(self, show_terrain, engine):
         super(Terrain, self).__init__(random_seed=0)
         self.origin.hide(CamMask.MiniMap | CamMask.Shadow)
-        # use plane terrain or mesh terrain， True by default.
+        # False by default: the collision shape of the ground is a flat plane.
+        # If True, a collision mesh is built from the height field.
         self.use_mesh_terrain = engine.global_config["use_mesh_terrain"]
         self.full_size_mesh = engine.global_config["full_size_mesh"]
 
         # collision mesh
         self.plane_collision_terrain = None  # a flat collision shape
-        self.mesh_collision_terrain = None  # a 3d mesh, Not available yet!
+        self.mesh_collision_terrain = None  # a 3d collision mesh, built when use_mesh_terrain is True
 
         # visualization mesh feature
         self._terrain_size = TerrainProperty.map_region_size  # [m]
@@ -55,8 +56,9 @@ class Terrain(BaseObject, ABC):
         # it should include the whole map. Otherwise, road will have no texture!
         self._heightmap_size = self._semantic_map_size = TerrainProperty.map_region_size  # [m]
         self._heightfield_start = int((self._terrain_size - self._heightmap_size) / 2)
-        self._semantic_map_pixel_per_meter = TerrainProperty.get_semantic_map_pixel_per_meter()  # [m]  pixels per meter
-        self._terrain_offset = 2048 - 1  # 1023/65536 * self._height_scale [m] warning: make it power 2 -1!
+        self._semantic_map_pixel_per_meter = TerrainProperty.get_semantic_map_pixel_per_meter()  # pixels per meter
+        # The 16-bit height value written into the drivable area of the height field. Keep it a power of 2 minus 1.
+        self._terrain_offset = 2048 - 1
         # pre calculate some variables
         self._elevation_texture_ratio = self._terrain_size / self._semantic_map_size  # for shader
 
@@ -175,7 +177,7 @@ class Terrain(BaseObject, ABC):
 
         """
         # Create once for lazy-reset
-        # If no render pipeline, we can only have 2d terrain. It will only be generated for once.
+        # The plane is used when use_mesh_terrain is False. It is generated only once.
         shape = BulletPlaneShape(Vec3(0, 0, 1), 0)
         node = BulletRigidBodyNode(MetaDriveType.GROUND)
         node.setFriction(.9)
@@ -197,12 +199,14 @@ class Terrain(BaseObject, ABC):
         engine=None,
     ):
         """
-        Given a height field map to generate terrain and an attribute_tex to texture terrain, so we can get road/grass
-        pixels_per_meter is determined by heightfield.size/size
-        lane line and so on.
-        :param size: [m] this terrain of the generated terrain
-        :param heightfield: terrain heightfield. It should be a 16-bit png and have a quadratic size of a power of two.
-        :param attribute_tex: doing texture splatting. r,g,b,a represent: grass/road/lane_line ratio respectively
+        Build the visible terrain mesh from a height field. The shader set here uses attribute_tex to decide where
+        to draw road, lane lines, crosswalks and grass.
+        The number of height field pixels per meter is heightfield.size / size.
+        :param size: [m] the side length of the generated terrain
+        :param heightfield: a Panda3D Texture holding the height field. It should be square, with a side length that
+            is a power of two.
+        :param attribute_tex: a Panda3D Texture with one channel. Each pixel holds the semantic code of the ground at
+            this place. The codes are defined in MapTerrainSemanticColor.
         :param target_triangle_width: For a value of 10.0 for example, the terrain will attempt to make every triangle 10 pixels wide on screen.
         :param engine: engine instance
         :return:
@@ -313,12 +317,12 @@ class Terrain(BaseObject, ABC):
 
     def _generate_collision_mesh(self, heightfield_img, height_scale):
         """
-        Work in Progress
+        Build a collision mesh from the height field and attach it. It is called when use_mesh_terrain is True.
         Args:
-            heightfield_img:
-            height_scale:
+            heightfield_img: the height field as an array
+            height_scale: the height scale of the terrain
 
-        Returns:
+        Returns: None. The mesh is stored in self.mesh_collision_terrain.
 
         """
         # clear previous mesh
@@ -624,7 +628,6 @@ class Terrain(BaseObject, ABC):
                 pixels_per_meter=self._semantic_map_pixel_per_meter,
                 white_line_thickness=2,
                 yellow_line_thickness=3,
-                # 1 when map_region_size == 2048, 2 for others
                 layer=layer
             )
         else:

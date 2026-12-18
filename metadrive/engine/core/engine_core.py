@@ -51,7 +51,7 @@ def _suppress_warning():
 def _free_warning():
     loadPrcFileData("", "notify-level-glgsg debug")
     # loadPrcFileData("", "notify-level-pgraph debug")  # press 4 to use toggle analyze to do this
-    loadPrcFileData("", "notify-level-display debug")  # press 4 to use toggle analyze to do this
+    loadPrcFileData("", "notify-level-display debug")
     loadPrcFileData("", "notify-level-pnmimage debug")
     loadPrcFileData("", "notify-level-thread debug")
 
@@ -149,8 +149,7 @@ class EngineCore(ShowBase.ShowBase):
         # Setup onscreen render
         if self.global_config["use_render"]:
             assert self.mode == RENDER_MODE_ONSCREEN, "Render mode error"
-            # Warning it may cause memory leak, Pand3d Official has fixed this in their master branch.
-            # You can enable it if your panda version is latest.
+            # multi_thread_render is True by default, so this branch is taken unless the render pipeline is used.
             if self.global_config["multi_thread_render"] and not self.use_render_pipeline:
                 # multi-thread render, accelerate simulation
                 loadPrcFileData("", "threading-model {}".format(self.global_config["multi_thread_render_mode"]))
@@ -371,7 +370,8 @@ class EngineCore(ShowBase.ShowBase):
 
     def _check_graphics_driver(self):
         """
-        Report the graphics driver in use, and warn when it can not render correctly or can only render slowly.
+        Log the name of the graphics driver and the OpenGL version it reports. Warn when the version is older than
+        3.3, and warn when the name of the driver is the name of a software renderer.
         """
         gsg = self.win.getGsg() if self.mode != RENDER_MODE_NONE and self.win is not None else None
         if gsg is None:
@@ -381,22 +381,24 @@ class EngineCore(ShowBase.ShowBase):
         logger.info("Graphics driver: {}, OpenGL version: {}.{}".format(renderer, major, minor))
         if (major, minor) < (3, 3):
             logger.warning(
-                "MetaDrive needs OpenGL 3.3 or newer, but only OpenGL {}.{} is available. The shaders will not work and "
-                "images will have wrong colors. This usually means the program is not using the GPU driver, "
-                "for example in a VNC or X-forwarding session or in WSL.".format(major, minor)
+                "The graphics driver reports OpenGL {}.{}, which is older than 3.3. "
+                "The terrain shaders of MetaDrive are written for OpenGL 3.3.".format(major, minor)
             )
         if any(name in renderer.lower() for name in ["llvmpipe", "softpipe", "swrast", "software"]):
             logger.warning(
-                "MetaDrive is rendering on the CPU ({}) instead of the GPU. Rendering will be very slow, "
-                "usually a few frames per second. Check the graphics driver and the headless rendering "
-                "section of the installation guide.".format(renderer)
+                "MetaDrive is rendering on the CPU ({}), not on a GPU, so rendering is slow. "
+                "This is expected when a virtual display is used. "
+                "See the section 'Servers and other machines without a display' of the installation guide: "
+                "https://metadrive-simulator.readthedocs.io/en/latest/install.html"
+                "#servers-and-other-machines-without-a-display".format(renderer)
             )
 
     def render_frame(self, text: Optional[Union[dict, str]] = None):
         """
         The real rendering is conducted by the igLoop task maintained by panda3d.
         Frame will be drawn and refresh, when taskMgr.step() is called.
-        This function is only used to pass the message that needed to be printed in the screen to underlying renderer.
+        This function does not draw. It passes the text to the on-screen message and advances the sky box by one
+        step.
         :param text: A dict containing key and values or a string.
         :return: None
         """
@@ -580,10 +582,10 @@ class EngineCore(ShowBase.ShowBase):
     def show_coordinates(self):
         if len(self.coordinate_line) > 0:
             return
-        # x direction = red
+        # x direction = red, 100 m long
         np_x = self._draw_line_3d(Vec3(0, 0, 0.1), Vec3(100, 0, 0.1), color=[1, 0, 0, 1], thickness=3)
         np_x.reparentTo(self.render)
-        # y direction = blue
+        # y direction = green, 50 m long
         np_y = self._draw_line_3d(Vec3(0, 0, 0.1), Vec3(0, 50, 0.1), color=[0, 1, 0, 1], thickness=3)
         np_y.reparentTo(self.render)
 

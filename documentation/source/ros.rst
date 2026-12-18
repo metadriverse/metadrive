@@ -15,7 +15,7 @@ images, LiDAR point clouds, and object 3D bounding boxes.
 Installation
 ================
 
-To install the bridge, first [install ROS2 **humble**](https://docs.ros.org/en/humble/Installation.html) and follow the scripts
+To install the bridge, first `install ROS2 humble <https://docs.ros.org/en/humble/Installation.html>`__ and follow the scripts
 below::
 
     cd bridges/ros_bridge

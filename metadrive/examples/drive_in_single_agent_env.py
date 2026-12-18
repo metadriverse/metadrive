@@ -32,7 +32,7 @@ if __name__ == "__main__":
         vehicle_config=dict(show_lidar=True, show_navi_mark=False, show_line_to_navi_mark=False),
         # debug=True,
         # debug_static_world=True,
-        map=4,  # seven block
+        map=4,  # the first block plus four generated blocks
         start_seed=10,
     )
     parser = argparse.ArgumentParser()
