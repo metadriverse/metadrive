@@ -20,7 +20,7 @@ Requirements
 
 The 3D window needs a display and a GPU.
 Camera sensors need a GPU. Without a GPU they can still run on a virtual display, but slowly.
-A virtual display is a program that imitates a screen. :ref:`install_headless` says more about it.
+A virtual display is a program that imitates a screen.
 See `Servers and other machines without a display`_.
 
 
@@ -183,7 +183,7 @@ Libraries that convert observations to NumPy arrays, such as stable-baselines3, 
 Requirements:
 
 * Linux or Windows
-* An NVIDIA GPU with CUDA 12
+* An NVIDIA GPU with CUDA 12. The extra packages in the first step include ``cuda-python`` 12.1.0.
 * OpenGL 4.3 or newer
 
 Steps:
