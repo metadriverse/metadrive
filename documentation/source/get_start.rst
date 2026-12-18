@@ -143,10 +143,10 @@ The default reward encourages the car to move forward quickly and safely.
 
 * At each step, the car earns 1 point for each meter it moves forward along its lane.
 * At each step, it also earns up to 0.1 point for speed. Driving at top speed earns the full 0.1.
-* Some steps do not earn the two rewards above. They earn one fixed value instead:
-  +10 when the car is at the destination, -5 when it is off the road, and -5 when it touches a vehicle or an object.
+* On a step where the car is at the destination, off the road, or touching a vehicle or an object, it does not earn the two rewards above.
+  It earns one fixed value instead: +10 at the destination, -5 off the road, and -5 when it touches a vehicle or an object.
 * In ``MetaDriveEnv`` each of these three cases also ends the episode, so the fixed value is the reward of the last step.
-  In an environment where a crash does not end the episode, such as ``SafeMetaDriveEnv``, every step of the contact earns -5.
+  In an environment where a crash does not end the episode, such as ``SafeMetaDriveEnv``, every step on which the car touches a vehicle or an object earns -5.
 * When the episode is truncated by the step limit, the last step is scored like any other step.
 
 You can change each number with a setting, for example ``success_reward`` and ``out_of_road_penalty``.
@@ -331,7 +331,7 @@ Their settings, observation size and reward differ. `Environments <rl_environmen
    * - ``MetaDriveEnv``
      - One car on generated maps. Use it to test how well an agent handles new roads.
    * - ``SafeMetaDriveEnv``
-     - Generated maps with obstacles on the road. A crash does not end the episode. It adds 1 to the cost on every step of the contact. Use it for Safe RL.
+     - Generated maps with obstacles on the road. Hitting a vehicle or an object does not end the episode. Every step on which the car touches a vehicle or an object adds 1 to the cost. Use it for Safe RL.
    * - ``MultiAgentRoundaboutEnv`` and five similar environments
      - Many cars, each one controlled separately. Actions, observations and rewards are dictionaries with one entry per car.
    * - ``ScenarioEnv``

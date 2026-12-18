@@ -84,7 +84,7 @@ The four examples below open a 3D window. They need a machine with a display and
 python -m metadrive.examples.drive_in_single_agent_env
 ```
 
-**Drive in a safety scenario.** The road has obstacles such as traffic cones and stopped cars. While the car touches an obstacle or is off the road, a number called the cost grows by 1 at every step. The window shows the total cost.
+**Drive in a safety scenario.** The road has obstacles such as traffic cones and stopped cars. While the car touches an obstacle, a number called the cost grows by 1 at every step. Leaving the road also adds 1. The window shows the total cost.
 
 ```bash
 python -m metadrive.examples.drive_in_safe_metadrive_env

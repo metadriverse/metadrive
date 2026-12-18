@@ -57,7 +57,8 @@ The script below does this. Run it in the folder that contains ``CARLA_town01.ne
 
 The *ego vehicle* is the car that your code controls.
 By default, MetaDrive places the ego vehicle on the lane named by the setting ``spawn_lane_index``.
-``BaseEnv`` does not set it, and a SUMO map has lane names of its own.
+The script builds its environment on ``BaseEnv``. ``BaseEnv`` gives ``spawn_lane_index`` no value.
+The lane names of the default maps would not help anyway, because a SUMO map has lane names of its own.
 So the script gives an explicit start position instead, the point (0, 0).
 This point is not on a road. After ``env.reset()`` the script picks the longest lane of the map and moves the ego vehicle to the middle of that lane.
 It then drives the ego vehicle forward for 100 steps and saves a picture of the map.

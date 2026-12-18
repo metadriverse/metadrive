@@ -100,7 +100,7 @@ The error appears with ``use_render=True`` and with camera sensors.
       export DISPLAY=:0
 
   The CPU then draws the images, so this is slow.
-  MetaDrive prints a warning that starts with ``MetaDrive is rendering on the CPU``. With a virtual display this warning is expected.
+  MetaDrive prints a warning that contains ``MetaDrive is rendering on the CPU``. With a virtual display this warning is expected.
 
 After you install the GPU driver or start a virtual display, run ``python -m metadrive.examples.verify_headless_installation`` to test camera sensors.
 
@@ -117,19 +117,19 @@ The 3D window or the camera images are very slow
 
 **What you see.** ``python -m metadrive.examples.profile_metadrive`` reports several hundred steps per second or more,
 but the 3D window or the camera images reach only a few frames per second.
-MetaDrive may also print a warning that starts with ``MetaDrive is rendering on the CPU``.
+MetaDrive may also print a warning that contains ``MetaDrive is rendering on the CPU``.
 
 **Cause.** The CPU is drawing the images, not the GPU.
 This is common on virtual machines, on remote desktops, and with virtual displays such as Xvfb.
 A virtual display cannot use a GPU, so with Xvfb the slow speed is expected.
 
 **Fix.** First find out what is drawing the images.
-When the 3D window or a camera sensor starts, MetaDrive prints a line that starts with ``Graphics driver:``.
-If the name in that line contains ``llvmpipe`` or ``softpipe``, the CPU is drawing.
-On Linux you can also run ``glxinfo | grep "OpenGL renderer"`` and look for the same two words.
+When the 3D window or a camera sensor starts, MetaDrive prints a line that contains ``Graphics driver:``.
+The line shows the name of the graphics driver. If that name contains ``llvmpipe``, ``softpipe``, ``swrast`` or ``software``, the CPU is drawing.
+On Linux you can also run ``glxinfo | grep "OpenGL renderer"`` and look for the same words.
 On Ubuntu, if the command is missing, install it with ``sudo apt-get install mesa-utils``.
 
-If the CPU is drawing, there are three ways out.
+If the CPU is drawing, you have three options.
 
 * For the 3D window, run MetaDrive on a machine with a GPU and a display.
 * For camera sensors, run MetaDrive on a machine with a GPU and its driver. See :ref:`install_headless`.
@@ -151,7 +151,8 @@ The sky looks folded or skewed on macOS
 =======================================
 
 **Cause.** The package on PyPI, version 0.4.3 from December 2024, has this bug.
-The code on GitHub has the fix. It still reports the version number 0.4.3.
+The code on GitHub has the fix, but it still reports the version number 0.4.3.
+So the version number does not tell you which one you have.
 
 **Fix.** Install from GitHub, as described in :ref:`install`.
 See `issue 872 <https://github.com/metadriverse/metadrive/issues/872>`_.

@@ -1,4 +1,4 @@
-.. 本页是 troubleshooting.rst 的中文版，对应 pull request #931 合并时的英文版。
+.. 本页是 troubleshooting.rst 的中文版，对应 pull request #945 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _troubleshooting_zh:
@@ -83,7 +83,7 @@
       Xvfb :0 -screen 0 1280x1024x24 &
       export DISPLAY=:0
 
-  我们的自动测试在 Ubuntu 上就是这样做的，没有在其他系统上测试过。这时画面由 CPU 渲染，所以很慢。MetaDrive 会打印一条以 ``MetaDrive is rendering on the CPU`` 开头的警告。使用虚拟显示器时，出现这条警告是正常的。
+  我们的自动测试在 Ubuntu 上就是这样做的，没有在其他系统上测试过。这时画面由 CPU 渲染，所以很慢。MetaDrive 会打印一条包含 ``MetaDrive is rendering on the CPU`` 的警告。使用虚拟显示器时，出现这条警告是正常的。
 
 装好 GPU 驱动或者启动虚拟显示器之后，请运行 ``python -m metadrive.examples.verify_headless_installation``，测试相机传感器能不能用。
 
@@ -96,11 +96,11 @@
 3D 窗口或相机图像非常慢
 ================================================================
 
-**现象。**\ ``python -m metadrive.examples.profile_metadrive`` 显示每秒几百步或者更多，但是 3D 窗口或相机图像每秒只有几帧。MetaDrive 可能还会打印一条以 ``MetaDrive is rendering on the CPU`` 开头的警告。
+**现象。**\ ``python -m metadrive.examples.profile_metadrive`` 显示每秒几百步或者更多，但是 3D 窗口或相机图像每秒只有几帧。MetaDrive 可能还会打印一条包含 ``MetaDrive is rendering on the CPU`` 的警告。
 
 **原因。**\ 渲染图像的是 CPU，不是 GPU。这在虚拟机上、远程桌面里，以及使用 Xvfb 这类虚拟显示器时很常见。虚拟显示器用不了 GPU，所以使用 Xvfb 时速度慢是正常的。
 
-**解决办法。**\ 先弄清楚是谁在渲染图像。3D 窗口或相机传感器启动时，MetaDrive 会打印以 ``Graphics driver:`` 开头的一行。如果这一行的名字里有 ``llvmpipe`` 或 ``softpipe``，说明是 CPU 在渲染。在 Linux 上，你也可以运行 ``glxinfo | grep "OpenGL renderer"``，看输出里有没有这两个词。在 Ubuntu 上，如果没有这条命令，用 ``sudo apt-get install mesa-utils`` 安装它。
+**解决办法。**\ 先弄清楚是谁在渲染图像。3D 窗口或相机传感器启动时，MetaDrive 会打印一行包含 ``Graphics driver:`` 的信息。这一行写着图形驱动的名字。如果名字里有 ``llvmpipe``、``softpipe``、``swrast`` 或 ``software``，说明是 CPU 在渲染。在 Linux 上，你也可以运行 ``glxinfo | grep "OpenGL renderer"``，看输出里有没有这几个词。在 Ubuntu 上，如果没有这条命令，用 ``sudo apt-get install mesa-utils`` 安装它。
 
 如果是 CPU 在渲染，有三种办法。
 
@@ -122,7 +122,7 @@
 在 macOS 上天空看起来折叠或歪斜
 ================================================================
 
-**原因。**\ PyPI 上的包是 2024 年 12 月的 0.4.3 版，它有这个 bug。GitHub 上的代码已经修好了，不过它报出的版本号仍然是 0.4.3。
+**原因。**\ PyPI 上的包是 2024 年 12 月的 0.4.3 版，它有这个 bug。GitHub 上的代码已经修好了，不过它报出的版本号仍然是 0.4.3。所以只看版本号，分不出你装的是哪一个。
 
 **解决办法。**\ 按\ :ref:`安装页面 <install_zh>`\ 的方法从 GitHub 安装。见 `issue 872 <https://github.com/metadriverse/metadrive/issues/872>`_。
 

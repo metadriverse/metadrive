@@ -11,7 +11,7 @@ Most readers need only Requirements, Install MetaDrive and Check the installatio
 Requirements
 ############
 
-* **Python 3.10 to 3.12.** Our automated tests run on 3.10 and 3.12.
+* **Python 3.10 to 3.12.** Our automated tests run on 3.10 and 3.12. Other versions are not tested.
 * **Linux, Windows or macOS.**
 * **git**, to download the source code.
 * **About 1 GB of free disk space.**
@@ -63,7 +63,7 @@ Every 100 steps it prints a line like this::
 
 The last line reports the total time and the average FPS. Here FPS means simulation steps per second.
 It counts only the time spent in ``env.step``. The time that ``env.reset`` needs to load a new scenario is left out.
-This is why ``Time elapse`` in the line above is longer than 100 steps at 808 FPS would take.
+At 808 FPS, 100 steps take about 0.12 seconds. ``Time elapse`` in the line above shows 0.26 seconds, because it also includes the resets.
 A training run also pays for the resets, so it is slower than this number.
 A value of several hundred or more is normal.
 If you see these lines, MetaDrive is installed correctly. If you do not, see :ref:`troubleshooting`.
@@ -141,9 +141,9 @@ There are two ways to do it, and their speed is very different.
   A virtual display cannot use a GPU, so the CPU draws every image. This is slow.
   Use it to check that your code runs, not to train.
 
-When a camera sensor or the 3D window starts, MetaDrive prints a line that starts with ``Graphics driver:``.
-The line names what draws the images. If the name contains ``llvmpipe`` or ``softpipe``, the CPU is drawing.
-MetaDrive then also prints a warning that starts with ``MetaDrive is rendering on the CPU``.
+When a camera sensor or the 3D window starts, MetaDrive prints a line that contains ``Graphics driver:``.
+The line shows the name of the graphics driver. If that name contains ``llvmpipe``, ``softpipe``, ``swrast`` or ``software``, the CPU is drawing.
+MetaDrive then also prints a warning that contains ``MetaDrive is rendering on the CPU``.
 With a virtual display this warning is expected. To get fast images, use a machine with a GPU and its driver.
 
 To check whether camera sensors work on your machine, run::

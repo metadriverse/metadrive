@@ -1,4 +1,4 @@
-.. 本页是 get_start.rst 的中文版，对应 pull request #931 合并时的英文版。
+.. 本页是 get_start.rst 的中文版，对应 pull request #945 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _getting_start_zh:
@@ -134,8 +134,8 @@ MetaDrive 也可以把相机图像或 2D 俯视图作为观测返回。见 `Obse
 
 * 每一步，车沿着车道每前进一米，就得 1 分。
 * 每一步，车还会因为速度得到最多 0.1 分。以最高速度行驶时拿满 0.1 分。
-* 有些步得不到上面两项奖励，而是得到一个固定的值：车在终点时是 +10，车在道路外面时是 -5，车碰着车辆或物体时是 -5。
-* 在 ``MetaDriveEnv`` 里，这三种情况都会结束 episode，所以这个固定的值就是最后一步的奖励。有些环境里碰撞不会结束 episode，比如 ``SafeMetaDriveEnv``。在这样的环境里，只要车还碰着，每一步都得 -5。
+* 如果车在这一步到了终点、开出了道路、或者碰到了车辆或物体，这一步就得不到上面两项奖励，而是得到一个固定的值：到终点是 +10，开出道路是 -5，碰到车辆或物体是 -5。
+* 在 ``MetaDriveEnv`` 里，这三种情况都会结束 episode，所以这个固定的值就是最后一步的奖励。有些环境里碰撞不会结束 episode，比如 ``SafeMetaDriveEnv``。在这样的环境里，只要车还和车辆或物体接触，每一步都得 -5。
 * 如果 episode 是因为达到步数上限而以 ``truncated`` 结束的，最后一步和其他步一样计分。
 
 每个数都可以用一个配置项来修改，比如 ``success_reward`` 和 ``out_of_road_penalty``。见 `Reward, Cost, Termination and Step Information <../reward_cost_done.html>`_。
@@ -173,7 +173,7 @@ episode 达到步数上限时，``truncated`` 变成 ``True``。上限是 1,000 
    * - ``info["max_step"]``
      - episode 达到步数上限时是 ``True``
    * - ``info["cost"]``
-     - 只要车在道路外面，或者碰着车辆或物体，每一步都是 1，否则是 0。这个数叫作 cost（代价）。Safe RL（安全强化学习）是一类训练方法，它们的目标是让这个数尽量小。
+     - 车在道路外面，或者碰到车辆或物体时，这一步的值是 1，否则是 0。这个数叫作 cost（代价）。Safe RL（安全强化学习）是一类训练方法，它们的目标是让这个数尽量小。
    * - ``info["velocity"]``
      - 车的速度，单位是米每秒
    * - ``info["route_completion"]``
@@ -297,7 +297,7 @@ MetaDrive 内置了好几个环境，``MetaDriveEnv`` 只是其中之一。它�
    * - ``MetaDriveEnv``
      - 一辆车在生成的地图上行驶。用它来测试 agent 应对新道路的能力。
    * - ``SafeMetaDriveEnv``
-     - 生成的地图，路上有障碍物。碰撞不会结束 episode。只要车还碰着，每一步都让 cost 加 1。用它来做 Safe RL。
+     - 生成的地图，路上有障碍物。撞到车辆或物体不会结束 episode。只要车还和车辆或物体接触，每一步都让 cost 加 1。用它来做 Safe RL。
    * - ``MultiAgentRoundaboutEnv`` 和另外五个类似的环境
      - 很多辆车，每辆车单独控制。动作、观测和奖励都是字典，每辆车占一项。
    * - ``ScenarioEnv``

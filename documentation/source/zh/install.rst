@@ -1,4 +1,4 @@
-.. 本页是 install.rst 的中文版，对应 pull request #931 合并时的英文版。
+.. 本页是 install.rst 的中文版，对应 pull request #945 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _install_zh:
@@ -15,7 +15,7 @@
 安装要求
 ################################
 
-* **Python 3.10 到 3.12。**\ 我们的自动测试在 3.10 和 3.12 上运行。
+* **Python 3.10 到 3.12。**\ 我们的自动测试在 3.10 和 3.12 上运行。其他版本没有测试过。
 * **Linux、Windows 或 macOS。**
 * **git**，用来下载源代码。
 * **大约 1 GB 的空闲磁盘空间。**
@@ -56,7 +56,7 @@
 
     Finish 100/10000 simulation steps. Time elapse: 0.2588. Average FPS: 808.1542, Average number of vehicles: 4.0000
 
-最后一行给出总用时和平均 FPS。这里的 FPS 指每秒运行多少个仿真步。它只计算 ``env.step`` 花的时间，不包括 ``env.reset`` 加载新场景的时间。所以上面那一行里的 ``Time elapse``，比按 808 FPS 跑 100 步需要的时间长。训练时还要算上 reset 的时间，所以训练的速度比这个数慢。这个数是几百或者更高，都算正常。如果你看到了这些行，MetaDrive 就装好了。如果没有看到，请看\ :ref:`常见问题排查 <troubleshooting_zh>`。
+最后一行给出总用时和平均 FPS。这里的 FPS 指每秒运行多少个仿真步。它只计算 ``env.step`` 花的时间，不包括 ``env.reset`` 加载新场景的时间。按 808 FPS 算，100 步大约需要 0.12 秒。上面那一行里的 ``Time elapse`` 是 0.26 秒，因为它还包括 reset 的时间。训练时还要算上 reset 的时间，所以训练的速度比这个数慢。这个数是几百或者更高，都算正常。如果你看到了这些行，MetaDrive 就装好了。如果没有看到，请看\ :ref:`常见问题排查 <troubleshooting_zh>`。
 
 .. warning:: 请留意你当前所在的文件夹。假设你是在 ``~/code`` 里运行 ``git clone`` 的。那么克隆文件夹就是 ``~/code/metadrive``。
 
@@ -118,7 +118,7 @@
 * **有 GPU。**\ 图像由 GPU 渲染。这是快的做法。在装有 NVIDIA GPU 的机器上，运行 ``nvidia-smi`` 可以检查驱动有没有装好。
 * **没有 GPU。**\ 启动一个虚拟显示器，比如 Xvfb。:ref:`常见问题排查 <troubleshooting_zh>`\ 讲了怎么启动它。虚拟显示器用不了 GPU，所以每张图像都由 CPU 渲染。这样很慢。可以用它来检查你的代码能不能跑通，不要用它来训练。
 
-相机传感器或 3D 窗口启动时，MetaDrive 会打印以 ``Graphics driver:`` 开头的一行。这一行写的是由谁来渲染图像。如果名字里有 ``llvmpipe`` 或 ``softpipe``，说明是 CPU 在渲染。这时 MetaDrive 还会打印一条以 ``MetaDrive is rendering on the CPU`` 开头的警告。使用虚拟显示器时，出现这条警告是正常的。想让图像变快，请换一台有 GPU 并且装好了驱动的机器。
+相机传感器或 3D 窗口启动时，MetaDrive 会打印一行包含 ``Graphics driver:`` 的信息。这一行写着图形驱动的名字。如果名字里有 ``llvmpipe``、``softpipe``、``swrast`` 或 ``software``，说明是 CPU 在渲染。这时 MetaDrive 还会打印一条包含 ``MetaDrive is rendering on the CPU`` 的警告。使用虚拟显示器时，出现这条警告是正常的。想让图像变快，请换一台有 GPU 并且装好了驱动的机器。
 
 要检查相机传感器在你的机器上能不能用，请运行： ::
 
@@ -181,6 +181,6 @@ MetaDrive 遵循 `Gymnasium <https://gymnasium.farama.org/>`_，它是 RL 环境
 
 要在自己的代码里使用这个配置项，请在创建环境时同时传入 ``image_observation=True`` 和 ``image_on_cuda=True``。`Observation <../obs.html>`_ 页面讲解了图像观测。
 
-在服务器上，你也可以用 ``python -m metadrive.examples.verify_headless_installation --cuda`` 来测试这个配置项。加上 ``--cuda`` 时，保存的图片的名字以 ``_cuda`` 结尾，比如 ``main_camera_from_observation_cuda.png``。
+在服务器上，你也可以用 ``python -m metadrive.examples.verify_headless_installation --cuda`` 来测试这个配置项。加上 ``--cuda`` 时，保存的图片文件名以 ``_cuda`` 结尾，比如 ``main_camera_from_observation_cuda.png``。
 
 .. note:: 在 Windows 上，执行第一步时，``PyOpenGL-accelerate`` 这个包有时会编译失败。有用户反馈，换用较旧的 Python 版本可以避开这个问题。维护者没有验证过这个办法。

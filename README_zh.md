@@ -1,4 +1,4 @@
-<!-- 本文件是 README.md 的中文版，对应 pull request #931 合并时的英文版。英文版有改动时，请同步修改本文件，并把这里改成那个 pull request 的编号。 -->
+<!-- 本文件是 README.md 的中文版，对应 pull request #945 合并时的英文版。英文版有改动时，请同步修改本文件，并把这里改成那个 pull request 的编号。 -->
 
 <br>
 
@@ -85,7 +85,7 @@ python -m metadrive.examples.profile_metadrive
 python -m metadrive.examples.drive_in_single_agent_env
 ```
 
-**在安全驾驶场景里开车。** 路上有障碍物，比如交通锥和停着的车。只要车碰着障碍物，或者在道路外面，每一步都会让一个数加 1。这个数叫作 cost（代价）。窗口里会显示 cost 的总和。
+**在安全驾驶场景里开车。** 路上有障碍物，比如交通锥和停着的车。只要车碰到障碍物，每一步都会让一个数加 1。这个数叫作 cost（代价）。开出道路也会让它加 1。窗口里会显示 cost 的总和。
 
 ```bash
 python -m metadrive.examples.drive_in_safe_metadrive_env
@@ -139,7 +139,7 @@ agent 是负责选择动作的程序。要训练一个会开车的 agent，请�
 
 完整的文档在 https://metadrive-simulator.readthedocs.io 。
 
-大多数页面是 Jupyter notebook，也就是文字和可运行代码混在一起的页面。每个 notebook 页面都有一个 "Open in Colab" 按钮，点它就能在 Colab 里打开这一页。Colab 里没有安装 MetaDrive。在那里运行页面之前，请在最上面加一个代码格，写上 `%pip install git+https://github.com/metadriverse/metadrive.git` 这一行并运行它。notebook 文件放在 [documentation/source](https://github.com/metadriverse/metadrive/tree/main/documentation/source)。
+大多数页面是 Jupyter notebook，也就是文字和可运行代码混在一起的页面。每个 notebook 页面都有一个 "Open in Colab" 按钮，点它就能在 Colab 里打开这一页。Colab 里没有安装 MetaDrive。在那里运行页面之前，请在最上面加一个代码单元格，写上 `%pip install git+https://github.com/metadriverse/metadrive.git` 这一行并运行它。notebook 文件放在 [documentation/source](https://github.com/metadriverse/metadrive/tree/main/documentation/source)。
 
 目前只有安装、快速上手和常见问题排查这三页有中文版。其他页面只有英文版。
 
