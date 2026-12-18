@@ -161,8 +161,8 @@ class ScenarioDescription(dict):
     METADRIVE_PROCESSED = "metadrive_processed"
     TIMESTEP = "ts"
     COORDINATE = "coordinate"
-    SDC_ID = "sdc_id"  # Not necessary, but can be stored in metadata.
-    METADATA_KEYS = {METADRIVE_PROCESSED, COORDINATE, TIMESTEP}
+    SDC_ID = "sdc_id"  # The ID of the ego car. It is a key of tracks. ScenarioEnv needs it to reset.
+    METADATA_KEYS = {METADRIVE_PROCESSED, COORDINATE, TIMESTEP, SDC_ID}
     OLD_ORIGIN_IN_CURRENT_COORDINATE = "old_origin_in_current_coordinate"
 
     ALLOW_TYPES = (int, float, str, np.ndarray, dict, list, tuple, type(None), set)
@@ -205,7 +205,8 @@ class ScenarioDescription(dict):
         For each object, the tracks[obj_id] should at least contain type, state, metadata.
         For each object, the tracks[obj_id]['state'] should at least contain position, heading.
         For each lane in map_features, map_feature[map_feat_id] should at least contain polyline.
-        For metadata, it should at least contain metadrive_processed, coordinate and timestep.
+        For metadata, it should at least contain metadrive_processed, coordinate, timestep and sdc_id.
+        The sdc_id should be the ID of one object in tracks.
         We have more checks to ensure the consistency of the data.
 
         Args:
@@ -256,6 +257,10 @@ class ScenarioDescription(dict):
                 cls.METADATA_KEYS.difference(set(scenario_dict[cls.METADATA].keys()))
             )
         assert scenario_dict[cls.METADATA][cls.TIMESTEP].shape == (scenario_length, )
+        assert str(scenario_dict[cls.METADATA][cls.SDC_ID]) in scenario_dict[cls.TRACKS], \
+            "The sdc_id in metadata is not the ID of an object in tracks: {}".format(
+                scenario_dict[cls.METADATA][cls.SDC_ID]
+            )
 
     @classmethod
     def _check_map_features(cls, map_feature):
