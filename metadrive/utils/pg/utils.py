@@ -47,7 +47,7 @@ def check_lane_on_road(
     """
     assert ignore_intersection_checking is not None
     if ignore_intersection_checking:
-        return True
+        return False
     graph = road_network.graph
     for _from, to_dict in graph.items():
         for _to, lanes in to_dict.items():
