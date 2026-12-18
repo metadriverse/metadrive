@@ -4,7 +4,7 @@
 OpenDRIVE maps
 ################
 
-`OpenDRIVE <https://www.asam.net/standards/detail/opendrive/>`_ is a file format for road maps. The files end with ``.xodr``.
+`OpenDRIVE <https://www.asam.net/standards/detail/opendrive/>`__ is a file format for road maps. The files end with ``.xodr``.
 The CARLA simulator uses this format for its towns.
 
 MetaDrive cannot load an ``.xodr`` file directly. You can convert the file to a SUMO road network and load that.
@@ -13,7 +13,7 @@ MetaDrive also contains an OpenDRIVE parser of its own, but it is unfinished.
 Convert the file to a SUMO road network
 #######################################
 
-`SUMO <https://eclipse.dev/sumo/>`_ is an open-source traffic simulator. Its tool ``netconvert`` converts an ``.xodr`` file to a SUMO road network.
+`SUMO <https://eclipse.dev/sumo/>`__ is an open-source traffic simulator. Its tool ``netconvert`` converts an ``.xodr`` file to a SUMO road network.
 Convert the file with this command::
 
     netconvert --opendrive-files my_map.xodr -o my_map.net.xml
