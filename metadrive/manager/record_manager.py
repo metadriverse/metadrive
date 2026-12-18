@@ -111,8 +111,8 @@ class RecordManager(BaseManager):
             self.current_frame_count += 1 if self.current_frame_count < len(self.current_frames) - 1 else 0
 
     def after_step(self, *args, **kwargs) -> dict:
-        # frame count ==0 is the reset frame, so don't append
-        if self.engine.record_episode and self.current_frame_count:
+        # current_frames is None in the after_step() that follows a reset. The reset frame is stored in after_reset().
+        if self.engine.record_episode and self.current_frames is not None:
             self.step()
             assert len(self.current_frames) == self.engine.global_config["decision_repeat"], "Number of Frame Mismatch!"
             self.episode_info["frame"].append(self.current_frames)

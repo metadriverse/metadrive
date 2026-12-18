@@ -209,3 +209,25 @@ def test_unknown_destination_only_warns():
         assert navigation.checkpoints == checkpoints
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("decision_repeat", [1, 2, 5])
+def test_record_every_step_for_any_decision_repeat(decision_repeat):
+    """A recording holds the reset frame and one group of decision_repeat frames for each env.step()."""
+    num_steps = 10
+    env = MetaDriveEnv(dict(map="SS", traffic_density=0.1, decision_repeat=decision_repeat, log_level=50))
+    try:
+        env.config["record_episode"] = True
+        env.reset(seed=0)
+        for _ in range(num_steps):
+            env.step([0, 1])
+        episode = env.engine.dump_episode()
+        recorded = np.array(env.agent.position)
+        assert len(episode["frame"]) == num_steps + 1
+        assert all(len(frames) == decision_repeat for frames in episode["frame"][1:])
+
+        positions = _replay(env, episode)
+        assert len(positions) == num_steps
+        np.testing.assert_allclose(np.array(env.agent.position), recorded, atol=1e-2)
+    finally:
+        env.close()
