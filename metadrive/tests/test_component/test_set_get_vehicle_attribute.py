@@ -1,4 +1,5 @@
 import numpy as np
+from metadrive.component.static_object.traffic_object import TrafficCone
 from metadrive.component.traffic_participants.pedestrian import Pedestrian
 from metadrive.utils.math import wrap_to_pi
 
@@ -307,20 +308,24 @@ def test_set_angular_v_and_set_v_no_friction_pedestrian(render=False):
 
 
 def test_set_state_keeps_roll_and_pitch():
-    """An object that is tilted keeps its roll and pitch when its own state is written back with set_state()."""
+    """
+    An object that is tilted keeps its roll and pitch when its own state is written back with set_state().
+    A vehicle and a traffic cone are checked, because BaseVehicle has its own roll and pitch accessors.
+    """
     env = MetaDriveEnv({"num_scenarios": 1, "traffic_density": 0., "map": "S"})
     try:
         env.reset()
-        vehicle = env.agent
-        # set_roll() and set_pitch() take degrees. The properties roll and pitch return radians.
-        vehicle.set_roll(10)
-        vehicle.set_pitch(-4)
-        assert np.isclose(vehicle.roll, np.deg2rad(10), atol=1e-5)
-        assert np.isclose(vehicle.pitch, np.deg2rad(-4), atol=1e-5)
-        state = vehicle.get_state()
-        vehicle.set_state(state)
-        assert np.isclose(vehicle.roll, np.deg2rad(10), atol=1e-5)
-        assert np.isclose(vehicle.pitch, np.deg2rad(-4), atol=1e-5)
+        cone = env.engine.spawn_object(TrafficCone, position=[20, 0], heading_theta=0)
+        for obj in [env.agent, cone]:
+            # set_roll() and set_pitch() take degrees. The properties roll and pitch return radians.
+            obj.set_roll(10)
+            obj.set_pitch(-4)
+            assert np.isclose(obj.roll, np.deg2rad(10), atol=1e-5)
+            assert np.isclose(obj.pitch, np.deg2rad(-4), atol=1e-5)
+            state = obj.get_state()
+            obj.set_state(state)
+            assert np.isclose(obj.roll, np.deg2rad(10), atol=1e-5)
+            assert np.isclose(obj.pitch, np.deg2rad(-4), atol=1e-5)
     finally:
         env.close()
 
