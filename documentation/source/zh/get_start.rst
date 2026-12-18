@@ -1,4 +1,4 @@
-.. 本页是 get_start.rst 的中文版，对应 pull request #908 合并时的英文版。
+.. 本页是 get_start.rst 的中文版，对应 pull request #945 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _getting_start_zh:
@@ -21,7 +21,7 @@ MetaDrive 快速上手
 
     python -m metadrive.examples.drive_in_single_agent_env
 
-这时会打开一个窗口，车开始自己行驶。这时是一个训练好的神经网络在开车。我们把这叫作 *auto-drive* 模式。
+窗口打开后，车开始自己行驶。开车的是一个训练好的神经网络。我们把这叫作 *auto-drive* 模式。
 
 .. list-table::
    :header-rows: 1
@@ -38,7 +38,7 @@ MetaDrive 快速上手
    * - ``Q``
      - 切换到车后方的相机
    * - ``B``
-     - 切换到地图上方的相机
+     - 切换到地图上方的相机。在这个视角下，``W`` ``A`` ``S`` ``D`` 移动的是相机，不是车。按 ``Q`` 可以切回去。
    * - ``H``
      - 显示按键列表
    * - ``Esc``
@@ -134,7 +134,8 @@ MetaDrive 也可以把相机图像或 2D 俯视图作为观测返回。见 `Obse
 
 * 每一步，车沿着车道每前进一米，就得 1 分。
 * 每一步，车还会因为速度得到最多 0.1 分。以最高速度行驶时拿满 0.1 分。
-* 如果 episode 以 ``terminated`` 结束，最后一步不再得到上面两项奖励，而是得到一个固定的值：到达终点是 +10，开出道路是 -5，撞到车辆或物体是 -5。
+* 如果车在这一步到了终点、开出了道路、或者碰到了车辆或物体，这一步就得不到上面两项奖励，而是得到一个固定的值：到终点是 +10，开出道路是 -5，碰到车辆或物体是 -5。
+* 在 ``MetaDriveEnv`` 里，这三种情况都会结束 episode，所以这个固定的值就是最后一步的奖励。有些环境里碰撞不会结束 episode，比如 ``SafeMetaDriveEnv``。在这样的环境里，只要车还和车辆或物体接触，每一步都得 -5。
 * 如果 episode 是因为达到步数上限而以 ``truncated`` 结束的，最后一步和其他步一样计分。
 
 每个数都可以用一个配置项来修改，比如 ``success_reward`` 和 ``out_of_road_penalty``。见 `Reward, Cost, Termination and Step Information <../reward_cost_done.html>`_。
@@ -148,6 +149,8 @@ episode 怎么结束
 * 车到达终点。
 * 车开出道路。压过实线也算开出道路。
 * 车撞到另一辆车、交通锥之类的物体、建筑物，或者行人。
+
+撞到建筑物或行人会结束 episode，但不会改变这一步的奖励和 cost。
 
 episode 达到步数上限时，``truncated`` 变成 ``True``。上限是 1,000 步，相当于行驶 100 秒。``horizon`` 这个配置项可以修改它。
 
@@ -170,7 +173,7 @@ episode 达到步数上限时，``truncated`` 变成 ``True``。上限是 1,000 
    * - ``info["max_step"]``
      - episode 达到步数上限时是 ``True``
    * - ``info["cost"]``
-     - 车在这一步发生碰撞或开出道路时是 1，否则是 0。这个数叫作 cost（代价）。Safe RL（安全强化学习）是一类训练方法，它们的目标是让这个数尽量小。
+     - 车在道路外面，或者碰到车辆或物体时，这一步的值是 1，否则是 0。这个数叫作 cost（代价）。Safe RL（安全强化学习）是一类训练方法，它们的目标是让这个数尽量小。
    * - ``info["velocity"]``
      - 车的速度，单位是米每秒
    * - ``info["route_completion"]``
@@ -239,7 +242,7 @@ episode 达到步数上限时，``truncated`` 变成 ``True``。上限是 1,000 
      - 含义
    * - ``map``
      - ``3``
-     - 一张地图由一串\ *路块*\ （block）连成。一个路块是一段道路，比如一段直路或一个环岛。填整数时，它表示地图有多少个路块。填字符串时，每个字母代表一个路块。比如 ``"SCO"`` 表示先是一段直路，然后是一个弯道，最后是一个环岛。`Environments <../rl_environments.html>`_\ 列出了所有字母。
+     - 一张地图由一串\ *路块*\ （block）连成。一个路块是一段道路，比如一段直路或一个环岛。填整数时，它表示地图有多少个路块。填字符串时，每个字母代表一个路块。比如 ``"SCO"`` 表示先是一段直路，然后是一个弯道，最后是一个环岛。`Environments <../rl_environments.html>`_ 列出了所有字母。
    * - ``traffic_density``
      - ``0.1``
      - 车流有多密。0 表示没有其他车。车的数量还和地图有关。使用默认设置时，0.1 对应 12 辆其他车，0.3 对应 38 辆。
@@ -277,13 +280,13 @@ episode 达到步数上限时，``truncated`` 变成 ``True``。上限是 1,000 
 要使用多个环境，有两种办法：
 
 * **先关掉一个，再用下一个。**\ 先对第一个环境调用 ``close``，再对第二个环境调用 ``reset``。之后想回到第一个环境，就关掉第二个，再对第一个调用 ``reset``。
-* **让每个环境在自己的进程里运行。** RL 库会替你做这件事，比如 stable-baselines3 的 ``SubprocVecEnv`` 和 RLlib 的 worker。`Training <../training.html>`_\ 里有一个完整的例子。
+* **让每个环境在自己的进程里运行。**\ RL 库会替你做这件事，比如 stable-baselines3 的 ``SubprocVecEnv`` 和 RLlib 的 worker。`Training <../training.html>`_ 里有一个完整的例子。
 
 
 内置的环境
 ################################
 
-MetaDrive 内置了好几个环境，``MetaDriveEnv`` 只是其中之一。它们的 ``reset`` 和 ``step`` 用法相同。它们的设置、观测的大小和奖励各不相同。`Environments <../rl_environments.html>`_\ 逐个介绍了它们。
+MetaDrive 内置了好几个环境，``MetaDriveEnv`` 只是其中之一。它们的 ``reset`` 和 ``step`` 用法相同。它们的设置、观测的大小和奖励各不相同。`Environments <../rl_environments.html>`_ 逐个介绍了它们。
 
 .. list-table::
    :header-rows: 1
@@ -294,7 +297,7 @@ MetaDrive 内置了好几个环境，``MetaDriveEnv`` 只是其中之一。它�
    * - ``MetaDriveEnv``
      - 一辆车在生成的地图上行驶。用它来测试 agent 应对新道路的能力。
    * - ``SafeMetaDriveEnv``
-     - 生成的地图，路上有障碍物。碰撞会增加 cost，但不会结束 episode。用它来做 Safe RL。
+     - 生成的地图，路上有障碍物。撞到车辆或物体不会结束 episode。只要车还和车辆或物体接触，每一步都让 cost 加 1。用它来做 Safe RL。
    * - ``MultiAgentRoundaboutEnv`` 和另外五个类似的环境
      - 很多辆车，每辆车单独控制。动作、观测和奖励都是字典，每辆车占一项。
    * - ``ScenarioEnv``
@@ -326,7 +329,7 @@ MetaDrive 内置了好几个环境，``MetaDriveEnv`` 只是其中之一。它�
 ################################
 
 * 要训练 agent，请读 `Training <../training.html>`_。
-* 要使用相机图像，请读 `Observation <../obs.html>`_\ 和 `Sensors <../sensors.html>`_。
+* 要使用相机图像，请读 `Observation <../obs.html>`_ 和 `Sensors <../sensors.html>`_。
 * 要使用真实驾驶数据，请读 `Scenario Description <../scenario_description.html>`_。
 * 要搭建你自己的环境，请读 `Build New Env <../new_env.html>`_。
 * 如果遇到问题，请读\ :ref:`常见问题排查 <troubleshooting_zh>`。

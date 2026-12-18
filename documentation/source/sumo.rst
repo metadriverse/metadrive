@@ -56,7 +56,10 @@ To use a SUMO road network, write a small environment that registers ``SumoMapMa
 The script below does this. Run it in the folder that contains ``CARLA_town01.net.xml``. It needs no display.
 
 The *ego vehicle* is the car that your code controls.
-MetaDrive needs a start position for the ego vehicle before the map is loaded, so the script first gives the position (0, 0).
+By default, MetaDrive places the ego vehicle on the lane named by the setting ``spawn_lane_index``.
+The script builds its environment on ``BaseEnv``. ``BaseEnv`` gives ``spawn_lane_index`` no value.
+The lane names of the default maps would not help anyway, because a SUMO map has lane names of its own.
+So the script gives an explicit start position instead, the point (0, 0).
 This point is not on a road. After ``env.reset()`` the script picks the longest lane of the map and moves the ego vehicle to the middle of that lane.
 It then drives the ego vehicle forward for 100 steps and saves a picture of the map.
 You can use the same lines to find a start position in your own map.
@@ -93,7 +96,7 @@ Positions are in meters and headings are in radians.
             return DummyObservation()
 
 
-    # The ego vehicle needs a start position before the map is loaded. We move it onto a road below.
+    # Give the ego vehicle an explicit start position. We move it onto a road below.
     env = SumoMapEnv(dict(vehicle_config=dict(spawn_position_heading=[(0, 0), 0]), log_level=50))
     try:
         env.reset()
@@ -113,7 +116,7 @@ Positions are in meters and headings are in radians.
         print("after 100 steps: x={:.1f}, y={:.1f}".format(*env.agent.position))
         longitudinal, lateral = lane.local_coordinates(env.agent.position)
         print("distance from the center line of the lane: {:.1f} m".format(abs(lateral)))
-        plt.imsave("sumo_map.png", draw_top_down_map(env.current_map), cmap="bone")
+        plt.imsave("sumo_map.png", draw_top_down_map(env.current_map))
     finally:
         env.close()
 
