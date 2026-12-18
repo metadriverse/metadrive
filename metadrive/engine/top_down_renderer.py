@@ -389,8 +389,11 @@ class TopDownRenderer:
         font2 = pygame.font.SysFont('didot.ttc', 25)
         # pygame do not support multiline text render
         count = 0
-        for key, value in text.items():
-            line = str(key) + ":" + str(value)
+        if isinstance(text, str) and not hasattr(text, "items"):
+            lines = [text]
+        else:
+            lines = (str(key) + ":" + str(value) for key, value in text.items())
+        for line in lines:
             img2 = font2.render(line, True, (0, 0, 0))
             this_line_pos = copy.copy(self._text_render_pos)
             this_line_pos[-1] += count * self._text_render_interval

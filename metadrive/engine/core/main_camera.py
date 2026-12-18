@@ -467,8 +467,8 @@ class MainCamera(BaseSensor):
         render multiple times from different positions and poses.
 
         new_parent_node should be a NodePath like object.origin or vehicle.origin or self.engine.origin, which
-        means the world origin. When new_parent_node is set, hpr has to be set as well: the call fails with hpr=None.
-        If position is None, constants.DEFAULT_SENSOR_OFFSET is used. The position and hpr are all 3-dim vector
+        means the world origin. If position is None, constants.DEFAULT_SENSOR_OFFSET is used. If hpr is None,
+        constants.DEFAULT_SENSOR_HPR is used. The position and hpr are all 3-dim vector
         representing:
             1) the relative position to the reparent node
             2) the heading/pitch/roll of the sensor
@@ -477,8 +477,7 @@ class MainCamera(BaseSensor):
             to_float: When to_float is set to False, the image will be represented by unit8 with component value ranging
                 from [0-255]. Otherwise, it will be float type with component value ranging from [0.-1.].
             new_parent_node: new_parent_node should be a NodePath like object.origin or vehicle.origin or
-                self.engine.origin, which means the world origin. When new_parent_node is set, hpr has to be set as
-                well.
+                self.engine.origin, which means the world origin.
             position: the relative position to the reparent node
             hpr: the heading/pitch/roll of the sensor
 
@@ -490,7 +489,7 @@ class MainCamera(BaseSensor):
             if position is None:
                 position = constants.DEFAULT_SENSOR_OFFSET
             if hpr is None:
-                position = constants.DEFAULT_SENSOR_HPR
+                hpr = constants.DEFAULT_SENSOR_HPR
 
             # return camera to original state
             original_object = self.camera.getParent()

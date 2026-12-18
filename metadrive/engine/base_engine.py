@@ -711,7 +711,9 @@ class BaseEngine(EngineCore, Randomizable):
     def render_topdown(self, text, *args, **kwargs):
         if self.top_down_renderer is None:
             from metadrive.engine.top_down_renderer import TopDownRenderer
-            self.top_down_renderer = TopDownRenderer(*args, **kwargs)
+            # to_image is an argument of TopDownRenderer.render() only.
+            init_kwargs = {k: v for k, v in kwargs.items() if k != "to_image"}
+            self.top_down_renderer = TopDownRenderer(*args, **init_kwargs)
         return self.top_down_renderer.render(text, *args, **kwargs)
 
     def _get_window_image(self, return_bytes=False):
