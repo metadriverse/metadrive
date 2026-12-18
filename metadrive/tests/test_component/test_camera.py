@@ -4,6 +4,8 @@ import cv2
 from metadrive import MetaDriveEnv
 
 
+# pytest does not collect this function, because its name does not start with `test`.
+# It uses image observation, which needs the 3D renderer.
 def _test_main_camera_as_obs(render):
     try:
         env = MetaDriveEnv(
@@ -44,6 +46,8 @@ def _test_main_camera_as_obs(render):
         env.close()
 
 
+# pytest does not collect this function, because its name does not start with `test`.
+# It uses image observation, which needs the 3D renderer.
 def _test_rgb_camera_as_obs():
     try:
         env = MetaDriveEnv(

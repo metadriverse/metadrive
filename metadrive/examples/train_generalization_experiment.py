@@ -2,7 +2,7 @@
 This script demonstrates how to train a set of policies under different number of training scenarios and test them
 in the same test set using rllib.
 
-We verified this script with ray==2.2.0. Please report to use if you find newer version of ray is not compatible with
+We verified this script with ray==2.2.0. Please tell us if you find that a newer version of ray is not compatible with
 this script. Installation guide:
 
     pip install ray[rllib]==2.2.0
@@ -31,7 +31,7 @@ try:
     from ray.rllib.policy import Policy
 except ImportError:
     ray = None
-    raise ValueError("Please install ray through 'pip install ray'.")
+    raise ValueError("Please install ray through 'pip install ray[rllib]==2.2.0'.")
 
 
 class DrivingCallbacks(DefaultCallbacks):

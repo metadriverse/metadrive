@@ -3,8 +3,9 @@ Note (Zhenghao, Dec 27, 2020)
 
 This is a evaluation scripts to run RLLib agent in MetaDrive.
 Please install ray==1.0.0 first and prepare your trained agent.
-This script is put here for reference only.
-Future replacement for the expert might use this script.
+This script is put here for reference only. It cannot run as it is: the line `from metadrive import
+GeneralizationRacing` fails, because MetaDrive has no GeneralizationRacing, and the checkpoint that the script loads is
+not part of the package.
 """
 import logging
 import os

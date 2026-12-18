@@ -12,12 +12,13 @@ import numpy as np
 
 def get_np_random(seed=None, return_seed=False):
     """
-    Generating a numpy.RandomState give a seed
+    Create a numpy.random.RandomState from a seed
     Args:
-        seed: seed for thr random number generator (rng)
-        return_seed: return the seed for seeding the rgg
+        seed: None, or a non-negative int or NumPy integer. Any other value raises ValueError. With None, a random
+            seed is drawn from the operating system.
+        return_seed: if True, also return the seed that was used
 
-    Returns: rng (with seed)
+    Returns: the random number generator, or (random number generator, seed) if return_seed is True
 
     """
     if isinstance(seed, np.integer):
@@ -63,12 +64,13 @@ def hash_seed(seed=None, max_bytes=8):
 
 
 def create_seed(a=None, max_bytes=8):
-    """Create a strong random seed. Otherwise, Python 2 would seed using
-    the system time, which might be non-robust especially in the
-    presence of concurrency.
+    """Create an integer seed that fits in max_bytes bytes.
 
     Args:
-        a (Optional[int, str]): None seeds from an operating system specific randomness source.
+        a (Optional[int, str]): None seeds from an operating system specific randomness source. A str is encoded
+            as UTF-8, its SHA-512 digest is appended, and the first max_bytes bytes of the result become the seed.
+            Two strings that share their first max_bytes bytes therefore give the same seed. An int is reduced
+            modulo 2 ** (8 * max_bytes). Any other type, including NumPy integers, raises TypeError.
         max_bytes: Maximum number of bytes to use in the seed.
     """
     # Adapted from https://svn.python.org/projects/python/tags/r32/Lib/random.py

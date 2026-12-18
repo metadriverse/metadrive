@@ -13,6 +13,8 @@ def predict(current_state, actions, model):
     return model.state
 
 
+# pytest does not collect this function, because its name does not start with `test`.
+# It opens a 3D window (use_render=True) and has no assertion.
 def _test_bicycle_model():
     horizon = 10
     setup_logger(True)

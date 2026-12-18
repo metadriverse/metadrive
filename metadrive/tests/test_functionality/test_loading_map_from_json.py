@@ -5,6 +5,8 @@ from metadrive.utils import recursive_equal
 from metadrive.utils.pg.generate_maps import generate_maps
 
 
+# pytest does not collect this function, because its name does not start with `test`.
+# It raises DeprecationWarning at its first line, so the rest of it does not run.
 def _test_loaded_map_alignment():
     raise DeprecationWarning("We do not generate maps from file now!")
     # Generate the second round

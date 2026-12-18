@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-This script defines a custom environment with single block: inramp.
+This script defines a custom environment whose map is the first block followed by one in-ramp block.
 """
 import random
 
@@ -15,7 +15,7 @@ if __name__ == "__main__":
         start_seed=random.randint(0, 1000),
 
         # Solution 1: use easy config to customize the map
-        # map="r",  # seven block
+        # map="r",  # the first block plus one in-ramp block
 
         # Solution 2: you can define more complex map config
         map_config=dict(lane_num=1, type="block_sequence", config="r")

@@ -1,4 +1,4 @@
-# This test is broken for some reasons. Just remove it from CI temporarily.
+# pytest does not collect this file, because its name does not start with `test_`.
 
 
 def _test_remote_metadrive_env():

@@ -1,4 +1,7 @@
-"""use netconvert --opendrive-files CARLA_town01.net.xml first"""
+"""
+This script loads CARLA_town01.net.xml from the folder metadrive/assets/carla. Create this file first with:
+netconvert --opendrive-files CARLA_town01.xodr -o CARLA_town01.net.xml
+"""
 import logging
 
 import numpy as np
