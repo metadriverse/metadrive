@@ -46,10 +46,11 @@ class BaseCamera(ImageBuffer, BaseSensor):
         height = self.BUFFER_H
         if (width > 100 or height > 100) and not self.enable_cuda:
             # Too large height or width will cause corruption in Mac.
+            # Copying a large image from the graphics card to memory at every step is slow.
             self.logger.warning(
-                "You are using a large buffer! The height is {}, and width is {}. "
-                "Copying a large image from the graphics card to memory at every step is slow. Consider reducing the "
-                "buffer size or keeping the image on the GPU by setting image_on_cuda=True.".format(height, width)
+                "You are using too large buffer! The height is {}, and width is {}. "
+                "It may lower the sample efficiency! Consider reducing buffer size or use cuda image by"
+                " set [image_on_cuda=True].".format(height, width)
             )
         self.cuda_graphics_resource = None
         if self.enable_cuda:
