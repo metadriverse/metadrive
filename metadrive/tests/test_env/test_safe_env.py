@@ -27,5 +27,13 @@ def test_safe_env(vis=False):
         env.close()
 
 
+def test_safe_env_default_config_from_class():
+    """default_config can be called on the class, as it can on MetaDriveEnv, and gives the SafeMetaDriveEnv values."""
+    config = SafeMetaDriveEnv.default_config()
+    assert config["accident_prob"] == 0.8
+    assert config["crash_vehicle_done"] is False
+    assert config["horizon"] == 1000
+
+
 if __name__ == '__main__':
     test_safe_env(vis=True)

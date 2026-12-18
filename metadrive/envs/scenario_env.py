@@ -415,6 +415,7 @@ class ScenarioOnlineEnv(ScenarioEnv):
     """
     This environment allow the user to pass in scenario data directly.
     """
+    @classmethod
     def default_config(cls):
         config = super(ScenarioOnlineEnv, cls).default_config()
         config.update({
