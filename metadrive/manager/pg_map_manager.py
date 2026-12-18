@@ -96,7 +96,7 @@ class PGMapManager(BaseManager):
         if file_name is None:
             start_seed = self.engine.global_config["start_seed"]
             end_seed = start_seed + self.engine.global_config["num_scenarios"]
-            file_name = "{}_{}_{}.json".format(start_seed, end_seed, get_time_str())
+            file_name = "{}_{}_{}.pkl".format(start_seed, end_seed, get_time_str())
         self.generate_all_maps()
         ret = {}
         for seed, map in tqdm(self.maps.items(), desc="Dump maps"):

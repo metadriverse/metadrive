@@ -1,3 +1,4 @@
+import os
 import pickle
 
 import tqdm
@@ -41,6 +42,25 @@ def test_gen_map_read():
             for i in range(10):
                 env.step(env.action_space.sample())
         # print("Finish!")
+    finally:
+        env.close()
+
+
+def test_dump_all_maps_default_file_name(tmp_path, monkeypatch):
+    """
+    Without a file name, dump_all_maps() writes one pickle file, and the file name ends with .pkl.
+    """
+    monkeypatch.chdir(tmp_path)
+    env = MetaDriveEnv({"num_scenarios": 2, "start_seed": 0, "log_level": 50})
+    try:
+        env.reset()
+        data = env.engine.map_manager.dump_all_maps()
+        files = os.listdir(tmp_path)
+        assert len(files) == 1
+        assert files[0].startswith("0_2_") and files[0].endswith(".pkl")
+        with open(files[0], "rb") as f:
+            restored_data = pickle.load(f)
+        assert set(restored_data.keys()) == set(data.keys()) == {0, 1}
     finally:
         env.close()
 
