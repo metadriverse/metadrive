@@ -25,7 +25,7 @@ colcon build
 source install/setup.bash
 ```
 
-`rosdep install` installs only the packages that `src/metadrive_example_bridge/package.xml` declares. These are
+`rosdep install` reads the dependencies from `src/metadrive_example_bridge/package.xml`. That file declares only
 `vision_msgs` and `vision_msgs_rviz_plugins`. The nodes and the launch file also use the ROS packages `rclpy`,
 `sensor_msgs`, `geometry_msgs`, `std_msgs`, `builtin_interfaces`, `cv_bridge`, `launch`, `launch_ros`,
 `ament_index_python` and `rviz2`, and the Python packages `numpy`, `cv2` (OpenCV) and `zmq`. If your ROS2
@@ -50,7 +50,9 @@ replays one nuScenes scenario from the MetaDrive assets. It stops when the episo
 ## What is published
 
 After every environment step, the socket server sends one image, one lidar scan and one object list to the nodes.
-Each node publishes the newest data it has received, on a timer with a period of 0.05 seconds.
+Each node has a timer with a period of 0.05 seconds. On each tick the node waits for the next message from the
+socket server and publishes it once. If several messages are waiting, the node keeps only the newest one. A node
+publishes nothing while the socket server is not running.
 
 | Topic | Message type | Content |
 | --- | --- | --- |
@@ -68,4 +70,4 @@ The header of all three messages has `frame_id` set to `map`.
 ## Known Issues
 * If you are using the `conda`, it is very likely that the interpreter will not match the system interpreter 
 and will be incompatible with ROS 2 binaries.
-* The bridge is tested with ROS2 humble only. Other ROS2 distributions are not tested.
+* The bridge is tested with ROS2 humble only.

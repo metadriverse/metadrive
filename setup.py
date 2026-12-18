@@ -108,17 +108,17 @@ hand: the workflow also checks the content of the wheel, and it produces the ass
 
 2. Run the workflow "release" on that branch with "publish" checked.
    The workflow does not check the branch name. It publishes the VERSION of the branch it runs on.
-   It stops if PyPI already has this version, or if a published GitHub release called MetaDrive-x.y.z exists.
    It builds the wheel and the source distribution from the checkout and prepares assets.zip as described below.
-   It checks the file list of the wheel, installs the wheel on Python 3.10 and 3.12, and drives a short time with it.
-   Then it creates a draft GitHub release with the tag MetaDrive-x.y.z and attaches the three files.
+   It checks the file list of the wheel, installs the wheel on Python 3.10 and 3.12, and drives for a short time
+   with it.
+   Then it stops if PyPI already has this version, or if a published GitHub release called MetaDrive-x.y.z exists.
+   Otherwise it creates a draft GitHub release with the tag MetaDrive-x.y.z and attaches the three files.
 
-3. The job "publish_pypi" uses the GitHub environment "pypi". If that environment has required reviewers, approve it
-   in the workflow run. The workflow uploads the wheel and the source distribution to PyPI and then publishes the
+3. The job "publish_pypi" uploads the wheel and the source distribution to PyPI. Then the workflow publishes the
    GitHub release as the latest release.
-   Two settings outside this repository are needed. The environment "pypi" needs required reviewers; without them
-   the upload starts without an approval. The PyPI project needs a trusted publisher for this workflow; without it
-   PyPI rejects the upload.
+   Two settings outside this repository are needed. The GitHub environment "pypi" needs required reviewers. With
+   them, the job waits until a reviewer approves it in the workflow run. Without them, the upload starts without
+   an approval. The PyPI project needs a trusted publisher for this workflow. Without it, PyPI rejects the upload.
 
 4. Re-run the tests of the pull request and merge it.
    The tag MetaDrive-x.y.z points to the head commit of the branch at the time of step 2. A squash merge puts a new

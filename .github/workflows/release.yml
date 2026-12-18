@@ -1,7 +1,7 @@
 name: release
 
 # Builds the wheel and the source distribution from the checkout. Checks the metadata of both with twine, checks
-# the file list of the wheel, and drives a short time, without rendering, with the wheel installed.
+# the file list of the wheel, and drives for a short time, without rendering, with the wheel installed.
 # assets.zip is not built from the checkout: it is the assets.zip of the latest GitHub release, with
 # assets/version.txt rewritten to the new version.
 # A pull request that touches the packaging files only runs the build and the checks.
