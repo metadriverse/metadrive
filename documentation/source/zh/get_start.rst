@@ -1,4 +1,4 @@
-.. 本页是 get_start.rst 的中文版，对应 pull request #945 合并时的英文版。
+.. 本页是 get_start.rst 的中文版，对应 pull request #958 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _getting_start_zh:
@@ -60,7 +60,7 @@ MetaDrive 快速上手
 
 MetaDrive 遵循 `Gymnasium <https://gymnasium.farama.org/>`_。Gymnasium 是强化学习（RL）环境的一套 Python 标准。它规定了 ``reset`` 和 ``step`` 这类函数的名字和返回值。所以大多数 RL 库可以直接使用 MetaDrive。
 
-把下面的脚本存成 ``first_script.py``，放在克隆文件夹里，然后运行 ``python first_script.py``。它不需要显示器，也不需要 GPU。
+把下面的脚本存成 ``first_script.py``，放在克隆文件夹里，然后运行 ``python first_script.py``。如果你装的是 PyPI 上的发布版，放在任何文件夹里都可以。它不需要显示器，也不需要 GPU。
 
 .. code-block:: python
 

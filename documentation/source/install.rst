@@ -13,7 +13,7 @@ Requirements
 
 * **Python 3.10 to 3.12.** Our automated tests run on 3.10 and 3.12. Other versions are not tested.
 * **Linux, Windows or macOS.**
-* **git**, to download the source code.
+* **git**, if you install from GitHub.
 * **About 1 GB of free disk space.**
 * **A GPU and a display are not needed** for the simulation, the default observation and the 2D top-down view.
   The observation is the data that your program receives about the car.
@@ -44,8 +44,21 @@ Then run these three commands::
 
 The first command creates a folder named ``metadrive``. This documentation calls it the *cloned folder*.
 
-.. note:: Do not use ``pip install metadrive-simulator``. The newest release on PyPI is 0.4.3 from December 2024,
-  so it gives you older code. Many problems that users report are already fixed on GitHub.
+.. note:: You can also install the latest release from PyPI with ``pip install metadrive-simulator``.
+  Release 0.5.0 was published in December 2026.
+
+  * Choose the release if you want a version that does not change, and you do not plan to change MetaDrive's code.
+    To install exactly this version, run ``pip install metadrive-simulator==0.5.0``.
+  * Choose the three commands above if you want the newest code. This documentation describes that code.
+    Some fixes on GitHub may not be in the release yet.
+
+  With the release there is no cloned folder. You can run the commands on this page from any folder.
+  A few steps below say "inside the cloned folder". With the release, use these commands for them instead:
+  ``pip install "metadrive-simulator[gym]"``, ``pip install "metadrive-simulator[cuda]"``
+  and ``python -m metadrive.examples.verify_image_observation --cuda``.
+
+  With the release, MetaDrive keeps the assets in the folder ``metadrive/assets`` inside the installed package.
+  The line ``Location:`` in the output of ``pip show metadrive-simulator`` shows where that package is.
 
 
 Check the installation
@@ -84,6 +97,7 @@ They are not part of the source code.
 MetaDrive downloads them from the `GitHub release page <https://github.com/metadriverse/metadrive/releases>`_
 the first time you run any MetaDrive program.
 The download is about 130 MB. It unpacks to about 170 MB in the folder ``metadrive/assets`` inside the cloned folder.
+With the release from PyPI, the folder is ``metadrive/assets`` inside the installed package.
 
 You can also download the assets yourself::
 
@@ -151,6 +165,7 @@ To check whether camera sensors work on your machine, run::
     python -m metadrive.examples.verify_headless_installation
 
 The script saves the image ``main_camera_from_observation.png`` in the folder ``metadrive/examples`` inside the cloned folder.
+The script prints the folder where it saved the image.
 This is the image that your training code would receive.
 If it looks like the image below, camera sensors work.
 
