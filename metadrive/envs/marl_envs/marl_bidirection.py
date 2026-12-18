@@ -99,10 +99,10 @@ class MultiAgentBidirectionEnv(MultiAgentMetaDrive):
         that the vehicle moved since the last step, measured along its lane, or along the first lane of the current
         route section when the vehicle is not on a lane of that section.
         The speed term is speed_reward times the ratio of the current speed to the maximum speed.
-        This function reads the config key "use_lateral" to decide whether
+        The config key "use_lateral_reward", which is False by default, decides whether
         the driving term is scaled by a factor that is 1 at the lane center and falls linearly to 0 at half a lane
-        width away from it. The default config of this env does not contain the key "use_lateral", so this function
-        raises KeyError with the default config.
+        width away from it. If the config also has a key "use_lateral", for example one that a subclass adds, that
+        key decides instead.
 
         If the vehicle arrives at the destination, the reward of this step is replaced by success_reward. Otherwise,
         if it is out of road, crashes into a vehicle or crashes into an object, the reward is replaced by the negative
@@ -125,7 +125,9 @@ class MultiAgentBidirectionEnv(MultiAgentMetaDrive):
 
         # With the factor on, the driving term is scaled by a value that is 1 at the lane center and falls linearly
         # to 0 at half a lane width away from it. Without it the factor is 1.
-        if self.config["use_lateral"]:
+        # A subclass may define its own "use_lateral" key. That key was the one read here before.
+        use_lateral = self.config["use_lateral" if "use_lateral" in self.config else "use_lateral_reward"]
+        if use_lateral:
             lateral_factor = clip(1 - 2 * abs(lateral_now) / vehicle.navigation.get_current_lane_width(), 0.0, 1.0)
         else:
             lateral_factor = 1.0

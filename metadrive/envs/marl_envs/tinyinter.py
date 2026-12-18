@@ -19,14 +19,16 @@ class CommunicationObservation(LidarStateObservation):
                 and self.config["vehicle_config"]["lidar"]["distance"] > 0:
             # Number of lidar rays and distance should be positive!
             lidar_dim = self.config["vehicle_config"]["lidar"]["num_lasers"]
-            lidar_dim += self.env.num_agents * (5 + (4 if self.config["lidar"]["add_others_navi"] else 0))
+            lidar_dim += self.env.num_agents * (
+                5 + (4 if self.config["vehicle_config"]["lidar"]["add_others_navi"] else 0)
+            )
             shape[0] += lidar_dim
         return gym.spaces.Box(-0.0, 1.0, shape=tuple(shape), dtype=np.float32)
 
     def __init__(self, vehicle_config, env):
         # Restore this to default since we add all others info into obs
-        assert vehicle_config["lidar"]["num_others"] == 0
-        super(CommunicationObservation, self).__init__(vehicle_config=vehicle_config)
+        assert vehicle_config["vehicle_config"]["lidar"]["num_others"] == 0
+        super(CommunicationObservation, self).__init__(vehicle_config)
         self.env = env
 
         self.agent_name_index_mapping = {}
@@ -180,8 +182,8 @@ class CommunicationObservation(LidarStateObservation):
                 res[slot_index * res_size + 5] = clip((relative_ckpt1[0] / perceive_distance + 1) / 2, 0.0, 1.0)
                 res[slot_index * res_size + 6] = clip((relative_ckpt1[1] / perceive_distance + 1) / 2, 0.0, 1.0)
 
-                relative_ckpt2 = ego_vehicle.lidar._project_to_vehicle_system(ckpt2, ego_vehicle)
-                relative_ckpt2 = self._process_norm(relative_ckpt2, perceive_distance, perceive_distance)
+                relative_ckpt2 = ego_vehicle.lidar._project_to_vehicle_system(ckpt2, ego_vehicle, perceive_distance)
+                relative_ckpt2 = self._process_norm(relative_ckpt2, perceive_distance)
                 res[slot_index * res_size + 7] = clip((relative_ckpt2[0] / perceive_distance + 1) / 2, 0.0, 1.0)
                 res[slot_index * res_size + 8] = clip((relative_ckpt2[1] / perceive_distance + 1) / 2, 0.0, 1.0)
 
