@@ -88,16 +88,12 @@ class BaseManager(Randomizable):
         Clear objects with engine.clear_objects(), then remove the cleared objects from self.spawned_objects.
         Return the ids of the cleared objects.
 
-        filter: a list of object ids, or a function f(obj) -> bool. The function is called once for each object
-        that this manager spawned, and the objects for which it returns True are cleared. Objects of other managers
-        are not touched. engine.clear_objects() calls the function for every object in the engine instead.
+        filter: a list of object ids, or a function f(obj) -> bool. The function is called once for every object in
+        the engine. Only objects spawned by this manager are cleared. engine.clear_objects() clears the matching
+        objects of all managers.
         """
         if callable(filter):
-            function = filter
-            filter = [
-                obj_id for obj_id, obj in self.engine.get_objects().items()
-                if obj_id in self.spawned_objects and function(obj)
-            ]
+            filter = [obj_id for obj_id in self.engine.get_objects(filter) if obj_id in self.spawned_objects]
         exclude_objects = self.engine.clear_objects(filter, *args, **kwargs)
         for obj in exclude_objects:
             self.spawned_objects.pop(obj)

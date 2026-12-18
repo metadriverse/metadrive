@@ -151,25 +151,30 @@ class PGTrafficManager(BaseManager):
 
     def get_global_states(self) -> Dict:
         """
-        Return the states of all traffic vehicles, driving or waiting, and of all agent vehicles, active or dying.
-        :return: a dict with four entries: the states of the traffic vehicles keyed by object name, the states of
-        the agent vehicles keyed by object name, the map from object name to agent id, and the map from agent id to
-        object name
+        This function can not be used: it always raises AttributeError. It reads attributes that do not exist
+        (vehicle.index, agent_manager._pending_objects). In Trigger and Hybrid mode it also calls get_state() on the
+        waiting vehicles, which are stored as names (strings).
+        :return: nothing
         """
         states = dict()
         traffic_states = dict()
         for vehicle in self._traffic_vehicles:
-            traffic_states[vehicle.name] = vehicle.get_state()
+            traffic_states[vehicle.index] = vehicle.get_state()
 
         # collect other vehicles
         if self.mode in {TrafficMode.Trigger, TrafficMode.Hybrid}:
             for v_b in self.block_triggered_vehicles:
-                for vehicle in self.get_objects(v_b.vehicles).values():
-                    traffic_states[vehicle.name] = vehicle.get_state()
+                for vehicle in v_b.vehicles:
+                    traffic_states[vehicle.index] = vehicle.get_state()
         states[TRAFFIC_VEHICLES] = traffic_states
         active_obj = copy.copy(self.engine.agent_manager._active_objects)
+        pending_obj = copy.copy(self.engine.agent_manager._pending_objects)
         dying_obj = copy.copy(self.engine.agent_manager._dying_objects)
         states[TARGET_VEHICLES] = {k: v.get_state() for k, v in active_obj.items()}
+        states[TARGET_VEHICLES] = merge_dicts(
+            states[TARGET_VEHICLES], {k: v.get_state()
+                                      for k, v in pending_obj.items()}, allow_new_keys=True
+        )
         states[TARGET_VEHICLES] = merge_dicts(
             states[TARGET_VEHICLES], {k: v_count[0].get_state()
                                       for k, v_count in dying_obj.items()},
@@ -182,25 +187,28 @@ class PGTrafficManager(BaseManager):
 
     def get_global_init_states(self) -> Dict:
         """
-        Return the state of every traffic vehicle, driving or waiting. Each state also holds the object name under
-        the key "index" and the class name under the key "type".
-        :return: a dict from object name to state. It is empty when there is no traffic vehicle
+        This function can not be used. It raises AttributeError as soon as there is one traffic vehicle, driving or
+        waiting: it reads vehicle.index and vehicle.enable_respawn, which do not exist, and in Trigger and Hybrid mode
+        it calls get_state() on the waiting vehicles, which are stored as names (strings).
+        :return: an empty dict when there is no traffic vehicle
         """
         vehicles = dict()
         for vehicle in self._traffic_vehicles:
             init_state = vehicle.get_state()
-            init_state["index"] = vehicle.name
+            init_state["index"] = vehicle.index
             init_state["type"] = vehicle.class_name
-            vehicles[vehicle.name] = init_state
+            init_state["enable_respawn"] = vehicle.enable_respawn
+            vehicles[vehicle.index] = init_state
 
         # collect other vehicles
         if self.mode in {TrafficMode.Trigger, TrafficMode.Hybrid}:
             for v_b in self.block_triggered_vehicles:
-                for vehicle in self.get_objects(v_b.vehicles).values():
+                for vehicle in v_b.vehicles:
                     init_state = vehicle.get_state()
                     init_state["type"] = vehicle.class_name
-                    init_state["index"] = vehicle.name
-                    vehicles[vehicle.name] = init_state
+                    init_state["index"] = vehicle.index
+                    init_state["enable_respawn"] = vehicle.enable_respawn
+                    vehicles[vehicle.index] = init_state
         return vehicles
 
     def _propose_vehicle_configs(self, lane: AbstractLane):

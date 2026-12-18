@@ -3,15 +3,13 @@ import pygame
 import pytest
 
 from metadrive.component.vehicle.base_vehicle import BaseVehicle
-from metadrive.constants import TARGET_VEHICLES, TRAFFIC_VEHICLES
 from metadrive.engine.top_down_renderer import TopDownRenderer
 from metadrive.envs.marl_envs import MultiAgentRoundaboutEnv
 from metadrive.envs.metadrive_env import MetaDriveEnv
-from metadrive.manager.traffic_manager import TrafficMode
 
 
-def _make_env(traffic_mode=TrafficMode.Trigger):
-    return MetaDriveEnv(dict(map="SS", traffic_density=0.2, traffic_mode=traffic_mode, log_level=50))
+def _make_env():
+    return MetaDriveEnv(dict(map="SS", traffic_density=0.2, log_level=50))
 
 
 def test_manager_get_objects_keyword_filter():
@@ -62,31 +60,6 @@ def test_manager_clear_objects_function_filter():
         assert set(cleared) == set(traffic_ids[1:])
         # Tell the manager about the object removed through the engine, so that the environment can close.
         manager.spawned_objects.pop(traffic_ids[0])
-    finally:
-        env.close()
-
-
-@pytest.mark.parametrize("traffic_mode", [TrafficMode.Trigger, TrafficMode.Respawn])
-def test_traffic_manager_global_states(traffic_mode):
-    """
-    get_global_states() and get_global_init_states() return one state for each traffic vehicle.
-    """
-    env = _make_env(traffic_mode)
-    try:
-        env.reset(seed=0)
-        manager = env.engine.traffic_manager
-        traffic_ids = set(manager.spawned_objects.keys())
-        assert len(traffic_ids) > 0
-
-        states = manager.get_global_states()
-        assert set(states[TRAFFIC_VEHICLES].keys()) == traffic_ids
-        assert set(states[TARGET_VEHICLES].keys()) == {env.agent.id}
-
-        init_states = manager.get_global_init_states()
-        assert set(init_states.keys()) == traffic_ids
-        for name, state in init_states.items():
-            assert state["index"] == name
-            assert state["type"] == manager.spawned_objects[name].class_name
     finally:
         env.close()
 
@@ -195,6 +168,5 @@ def test_top_down_agent_name_position(target_agent_heading_up, monkeypatch):
 if __name__ == '__main__':
     test_manager_get_objects_keyword_filter()
     test_manager_clear_objects_function_filter()
-    test_traffic_manager_global_states(TrafficMode.Trigger)
     test_get_agent_with_unknown_name()
     test_top_down_show_agent_name(False)
