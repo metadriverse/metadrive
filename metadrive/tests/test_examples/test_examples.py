@@ -40,7 +40,7 @@ def test_script(script, timeout=60):
 
     """
     # Run your script using subprocess
-    process = subprocess.Popen(['python'] + script if isinstance(script, list) else [script])
+    process = subprocess.Popen(['python'] + (script if isinstance(script, list) else [script]))
 
     # Wait for the script to finish or timeout after 60 seconds
     killed = False
