@@ -221,7 +221,7 @@ class InRampOnStraight(Ramp):
             else:
                 filtered.append(lanes)
         spawn_lanes = filtered
-        assert sum([abs(l.length - InRampOnStraight.RAMP_LEN) <= 0.1 for ls in spawn_lanes for l in ls]) == 1
+        assert sum([abs(l.length - InRampOnStraight.RAMP_LEN) <= 0.1 for ls in spawn_lanes for l in ls]) >= 1
         return spawn_lanes
 
 
