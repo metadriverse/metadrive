@@ -20,7 +20,7 @@ and supports the `Carla <http://carla.org>`_ and `MetaDrive <https://metadrivers
     :align: center
 
 **DI-drive** provides tutorials for training agents in **MetaDrive** and shares well-trained models.
-DI-drive is a separate project that is maintained by OpenDILab, not by the MetaDrive team.
+DI-drive is a separate project under OpenDILab.
 Please check its documentation for the MetaDrive version that it works with.
 For more information, please refer to the following resources:
 
