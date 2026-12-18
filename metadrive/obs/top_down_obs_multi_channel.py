@@ -177,10 +177,13 @@ class TopDownMultiChannel(TopDownObservation):
         for p_index in self._get_stack_indices(len(self.stack_past_pos)):
             p_old = self.stack_past_pos[p_index]
             diff = p_old - raw_pos
-            # Project onto the ego frame. In the heading-up image, forward is up and left is left.
-            forward = (diff[0] * np.cos(ego_heading) + diff[1] * np.sin(ego_heading)) * self.scaling
-            left = (-diff[0] * np.sin(ego_heading) + diff[1] * np.cos(ego_heading)) * self.scaling
-            p = (-left, -forward)
+            diff = (diff[0] * self.scaling, diff[1] * self.scaling)
+            # p = (p_old[0] - pos[0], p_old[1] - pos[1])
+            diff = (diff[1], diff[0])
+            p = pygame.math.Vector2(tuple(diff))
+            # p = pygame.math.Vector2(p)
+            p = p.rotate(np.rad2deg(ego_heading) + 90)
+            p = (p[1], p[0])
             p = (
                 clip(p[0] + self.resolution[0] / 2, -self.resolution[0],
                      self.resolution[0]), clip(p[1] + self.resolution[1] / 2, -self.resolution[1], self.resolution[1])
