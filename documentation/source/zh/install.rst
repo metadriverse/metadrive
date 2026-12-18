@@ -1,4 +1,4 @@
-.. 本页是 install.rst 的中文版，对应 pull request #908 合并时的英文版。
+.. 本页是 install.rst 的中文版，对应 pull request #931 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _install_zh:
@@ -15,7 +15,7 @@
 安装要求
 ################################
 
-* **Python 3.10 到 3.12。**\ 我们的自动测试在 3.10 和 3.12 上运行。Python 3.9 也许还能用，但已经不再测试。
+* **Python 3.10 到 3.12。**\ 我们的自动测试在 3.10 和 3.12 上运行。
 * **Linux、Windows 或 macOS。**
 * **git**，用来下载源代码。
 * **大约 1 GB 的空闲磁盘空间。**
@@ -42,7 +42,7 @@
 
 第一条命令会创建一个名叫 ``metadrive`` 的文件夹。本文档把它叫作\ *克隆文件夹*。
 
-.. note:: 不要用 ``pip install metadrive-simulator``。PyPI 上的这个包很少更新，所以你装到的是旧代码。用户报告的很多问题在 GitHub 上已经修好了。
+.. note:: 不要用 ``pip install metadrive-simulator``。PyPI 上最新的版本是 2024 年 12 月的 0.4.3，所以你装到的是旧代码。用户报告的很多问题在 GitHub 上已经修好了。
 
 
 检查安装
@@ -56,7 +56,7 @@
 
     Finish 100/10000 simulation steps. Time elapse: 0.2588. Average FPS: 808.1542, Average number of vehicles: 4.0000
 
-最后一行给出总用时和平均 FPS。这里的 FPS 指每秒运行多少个仿真步。这个数是几百或者更高，都算正常。如果你看到了这些行，MetaDrive 就装好了。如果没有看到，请看\ :ref:`常见问题排查 <troubleshooting_zh>`。
+最后一行给出总用时和平均 FPS。这里的 FPS 指每秒运行多少个仿真步。它只计算 ``env.step`` 花的时间，不包括 ``env.reset`` 加载新场景的时间。所以上面那一行里的 ``Time elapse``，比按 808 FPS 跑 100 步需要的时间长。训练时还要算上 reset 的时间，所以训练的速度比这个数慢。这个数是几百或者更高，都算正常。如果你看到了这些行，MetaDrive 就装好了。如果没有看到，请看\ :ref:`常见问题排查 <troubleshooting_zh>`。
 
 .. warning:: 请留意你当前所在的文件夹。假设你是在 ``~/code`` 里运行 ``git clone`` 的。那么克隆文件夹就是 ``~/code/metadrive``。
 
@@ -111,7 +111,16 @@
 
 不渲染画面时，观测是一个由数字组成的向量。agent 是负责选择动作的程序。用这种观测就可以训练强化学习（RL）的 agent。2D 俯视图是从正上方画出的道路和车辆。:ref:`快速上手 <getting_start_zh>`\ 讲了怎么把它存成 GIF。
 
-相机传感器需要 OpenGL。OpenGL 是程序渲染 3D 图形时使用的标准接口。实际上，这要求机器有 GPU，并且装好了 GPU 的驱动。没有 GPU 时，可以启动一个虚拟显示器。这时图像由 CPU 渲染，所以很慢。:ref:`常见问题排查 <troubleshooting_zh>`\ 讲了怎么启动它。要检查相机传感器在你的机器上能不能用，请运行： ::
+相机传感器需要 OpenGL。OpenGL 是程序渲染 3D 图形时使用的标准接口。
+
+在没有显示器的机器上渲染相机图像，叫作 *headless rendering*。有两种做法，它们的速度差别很大。
+
+* **有 GPU。**\ 图像由 GPU 渲染。这是快的做法。在装有 NVIDIA GPU 的机器上，运行 ``nvidia-smi`` 可以检查驱动有没有装好。
+* **没有 GPU。**\ 启动一个虚拟显示器，比如 Xvfb。:ref:`常见问题排查 <troubleshooting_zh>`\ 讲了怎么启动它。虚拟显示器用不了 GPU，所以每张图像都由 CPU 渲染。这样很慢。可以用它来检查你的代码能不能跑通，不要用它来训练。
+
+相机传感器或 3D 窗口启动时，MetaDrive 会打印以 ``Graphics driver:`` 开头的一行。这一行写的是由谁来渲染图像。如果名字里有 ``llvmpipe`` 或 ``softpipe``，说明是 CPU 在渲染。这时 MetaDrive 还会打印一条以 ``MetaDrive is rendering on the CPU`` 开头的警告。使用虚拟显示器时，出现这条警告是正常的。想让图像变快，请换一台有 GPU 并且装好了驱动的机器。
+
+要检查相机传感器在你的机器上能不能用，请运行： ::
 
     python -m metadrive.examples.verify_headless_installation
 
@@ -145,9 +154,9 @@ MetaDrive 遵循 `Gymnasium <https://gymnasium.farama.org/>`_，它是 RL 环境
 可选：让相机图像留在 GPU 上
 ########################################################
 
-默认情况下，MetaDrive 把每张相机图像从 GPU 拷贝到内存，再以 NumPy 数组的形式返回。这次拷贝很慢。打开 ``image_on_cuda`` 这个配置项后，图像会留在 GPU 上，你的代码可以直接把它交给 PyTorch，不需要拷贝。读取相机图像会快好几倍。在有些机器上，能快十倍以上。`Issue 306 <https://github.com/metadriverse/metadrive/issues/306>`_\ 里有实测数据。
+默认情况下，MetaDrive 把每张相机图像从 GPU 拷贝到内存，再以 NumPy 数组的形式返回。这次拷贝很慢。打开 ``image_on_cuda`` 这个配置项后，图像会留在 GPU 上，你的代码可以直接把它交给 PyTorch，不需要拷贝。读取相机图像会快好几倍。在有些机器上，能快十倍以上。`Issue 306 <https://github.com/metadriverse/metadrive/issues/306>`_ 里有实测数据。
 
-只有当你自己的训练代码在 GPU 上读取图像时，这个配置项才有用。有些库会把观测转成 NumPy 数组，比如 stable-baselines3。用这类库时，打开这个配置项没有好处。
+只有当你自己的训练代码在 GPU 上读取图像时，这个配置项才有用。这时观测里的图像是 CuPy 数组，不是 NumPy 数组。有些库只接受 NumPy 格式的观测，比如 stable-baselines3。用这类库时，需要你自己写额外的代码。
 
 要求：
 
@@ -161,7 +170,7 @@ MetaDrive 遵循 `Gymnasium <https://gymnasium.farama.org/>`_，它是 RL 环境
 
     pip install -e ".[cuda]"
 
-#. 安装 `PyTorch <https://pytorch.org/get-started/locally/>`_\ 和 `CuPy <https://docs.cupy.dev/en/stable/install.html>`_。请选择和你的 CUDA 版本匹配的安装包。
+#. 安装 `PyTorch <https://pytorch.org/get-started/locally/>`_ 和 `CuPy <https://docs.cupy.dev/en/stable/install.html>`_。请选择和你的 CUDA 版本匹配的安装包。
 
 #. 检查结果： ::
 
@@ -170,8 +179,8 @@ MetaDrive 遵循 `Gymnasium <https://gymnasium.farama.org/>`_，它是 RL 环境
 
 脚本要运行一段时间。如果最后有一行以 ``Test Successful`` 开头，这个配置项就能用。它上面以 ``FPS:`` 开头的那一行给出了速度。加上 ``--render`` 可以在窗口里看到图像。去掉 ``--cuda`` 可以测出不用这个配置项时的速度。用 ``--camera`` 选择传感器：``main``、``rgb``、``depth`` 或 ``semantic``。默认值是 ``main``。
 
-要在自己的代码里使用这个配置项，请在创建环境时同时传入 ``image_observation=True`` 和 ``image_on_cuda=True``。`Observation <../obs.html>`_\ 页面讲解了图像观测。
+要在自己的代码里使用这个配置项，请在创建环境时同时传入 ``image_observation=True`` 和 ``image_on_cuda=True``。`Observation <../obs.html>`_ 页面讲解了图像观测。
 
-在服务器上，你也可以用 ``python -m metadrive.examples.verify_headless_installation --cuda`` 来测试这个配置项。
+在服务器上，你也可以用 ``python -m metadrive.examples.verify_headless_installation --cuda`` 来测试这个配置项。加上 ``--cuda`` 时，保存的图片的名字以 ``_cuda`` 结尾，比如 ``main_camera_from_observation_cuda.png``。
 
-.. note:: 在 Windows 上，执行第一步时，``PyOpenGL-accelerate`` 这个包有时会编译失败。有用户反馈，换用较旧的 Python 版本可以避开这个问题。可以试试 3.10，这是我们测试的最旧版本。
+.. note:: 在 Windows 上，执行第一步时，``PyOpenGL-accelerate`` 这个包有时会编译失败。有用户反馈，换用较旧的 Python 版本可以避开这个问题。维护者没有验证过这个办法。

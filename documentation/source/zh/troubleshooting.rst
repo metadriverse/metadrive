@@ -1,4 +1,4 @@
-.. 本页是 troubleshooting.rst 的中文版，对应 pull request #908 合并时的英文版。
+.. 本页是 troubleshooting.rst 的中文版，对应 pull request #931 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _troubleshooting_zh:
@@ -22,7 +22,7 @@
 ``ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)``
 ======================================================================================
 
-**原因。**\ 你在克隆文件夹的上一级文件夹里运行了命令，或者你的脚本保存在那里。在那个文件夹里，Python 会找到克隆文件夹，并把它错当成 MetaDrive 这个包。
+**原因。**\ 你在克隆文件夹的上一级文件夹里运行了命令，或者你的脚本保存在那里。在那个文件夹里，Python 会找到克隆文件夹，并把它错当成 MetaDrive 这个包。使用本文档的 ``pip install -e .`` 安装方式时会出现这个问题。
 
 **解决办法。**\ 请在克隆文件夹里运行命令和保存脚本。换到一个和 MetaDrive 无关的文件夹也可以。
 
@@ -32,7 +32,7 @@
 
 **现象。**\ 运行本文档里的例子时，Python 找不到它们，或者它们运行失败。也可能是 ``pip install metadrive-simulator`` 下载的是 0.2.6.0 版。
 
-**原因。** PyPI 上的 ``metadrive-simulator`` 这个包很少更新。而且从 0.3 版起，它的每个版本都声明自己需要 3.12 以下的 Python。在 Python 3.12 或更新的版本上，``pip`` 会跳过这些版本，装上 2022 年的 0.2.6.0。
+**原因。**\ PyPI 上的 ``metadrive-simulator`` 这个包很少更新。而且从 0.3 版起，它的每个版本都声明自己需要 3.12 以下的 Python。在 Python 3.12 或更新的版本上，``pip`` 会跳过这些版本，装上 2022 年的 0.2.6.0。
 
 **解决办法。**\ 运行 ``pip uninstall metadrive-simulator``。然后按\ :ref:`安装页面 <install_zh>`\ 的方法从 GitHub 安装。
 
@@ -40,13 +40,20 @@
 素材下载不下来
 ================================================================
 
-**现象。**\ 程序在下载素材时停住，或者反复打印 ``Assets not pulled yet. Waiting for 10 seconds...``。
+**现象。**\ 出现下面两种情况之一。
 
-**原因。** MetaDrive 从 GitHub 下载素材。你的机器连不上 GitHub 时，下载就会失败。另外，如果你在下载过程中停掉了程序，素材就只下载了一部分。
+* 程序在下载素材时因为网络错误而停止。
+* 程序反复打印 ``Assets not pulled yet. Waiting for 10 seconds...``。
 
-**解决办法。**\ 先重新下载一次： ::
+**原因。**\ MetaDrive 从 GitHub 下载素材。第一种情况说明你的机器连不上 GitHub，或者下载被中断了。
+
+第二种情况出现在素材还不存在、而你同时启动了好几个 MetaDrive 程序的时候。其中一个程序负责下载素材。其他程序都会打印这条消息，一直等到素材出现。如果下载失败，其他程序就会永远等下去。
+
+**解决办法。**\ 停掉所有 MetaDrive 程序。然后只用一个程序把素材下载一次： ::
 
     python -m metadrive.pull_asset --update
+
+等这条命令运行结束，再重新启动你的程序。
 
 如果你的机器连不上 GitHub，就手动拷贝素材：
 
@@ -64,7 +71,7 @@
 ``Exception: Could not open window.``
 =====================================
 
-**原因。** MetaDrive 想渲染 3D 画面，但是机器做不到。机器没有装 GPU 驱动，或者程序连不上显示器时，就会出现这个错误。这两种情况在服务器上、Docker 容器里和 SSH 会话里都很常见。使用 ``use_render=True`` 或者相机传感器时会出现这个错误。
+**原因。**\ MetaDrive 想渲染 3D 画面，但是机器做不到。机器没有装 GPU 驱动，或者程序连不上显示器时，就会出现这个错误。这两种情况在服务器上、Docker 容器里和 SSH 会话里都很常见。使用 ``use_render=True`` 或者相机传感器时会出现这个错误。
 
 **解决办法。**\ 根据你的目标，选择对应的情况。
 
@@ -76,24 +83,32 @@
       Xvfb :0 -screen 0 1280x1024x24 &
       export DISPLAY=:0
 
-  我们的自动测试在 Ubuntu 上就是这样做的，没有在其他系统上测试过。这时画面由 CPU 渲染，所以很慢。
+  我们的自动测试在 Ubuntu 上就是这样做的，没有在其他系统上测试过。这时画面由 CPU 渲染，所以很慢。MetaDrive 会打印一条以 ``MetaDrive is rendering on the CPU`` 开头的警告。使用虚拟显示器时，出现这条警告是正常的。
 
 装好 GPU 驱动或者启动虚拟显示器之后，请运行 ``python -m metadrive.examples.verify_headless_installation``，测试相机传感器能不能用。
 
 其他用户还报告过两个相关的错误。维护者没有验证过这些解决办法。
 
-* ``libGL error: failed to open swrast``：系统找不到它的软件图形库。`Issue 654 <https://github.com/metadriverse/metadrive/issues/654>`_\ 里有一位用户用来解决它的命令。
+* ``libGL error: failed to open swrast``：系统找不到它的软件图形库。`Issue 654 <https://github.com/metadriverse/metadrive/issues/654>`_ 里有一位用户用来解决它的命令。
 * 在服务器上使用相机传感器时出现 ``tonemap_quad is None``：见 `issue 632 <https://github.com/metadriverse/metadrive/issues/632>`_。
 
 
-3D 窗口只有 1 到 2 FPS
+3D 窗口或相机图像非常慢
 ================================================================
 
-**现象。** ``python -m metadrive.examples.profile_metadrive`` 显示每秒几百步或者更多，但是 3D 窗口非常慢。
+**现象。**\ ``python -m metadrive.examples.profile_metadrive`` 显示每秒几百步或者更多，但是 3D 窗口或相机图像每秒只有几帧。MetaDrive 可能还会打印一条以 ``MetaDrive is rendering on the CPU`` 开头的警告。
 
-**原因。**\ 渲染 3D 窗口的是 CPU，不是 GPU。这在虚拟机上、远程桌面里，以及使用 Xvfb 这类虚拟显示器时很常见。
+**原因。**\ 渲染图像的是 CPU，不是 GPU。这在虚拟机上、远程桌面里，以及使用 Xvfb 这类虚拟显示器时很常见。虚拟显示器用不了 GPU，所以使用 Xvfb 时速度慢是正常的。
 
-**解决办法。**\ 在 Linux 上运行 ``glxinfo | grep "OpenGL renderer"``。在 Ubuntu 上，如果没有这条命令，用 ``sudo apt-get install mesa-utils`` 安装它。如果输出的那一行里有 ``llvmpipe`` 或 ``softpipe``，说明是 CPU 在渲染。这时请换一台有真实 GPU 和显示器的机器来运行 MetaDrive，或者改用 2D 俯视图。`Issue 803 <https://github.com/metadriverse/metadrive/issues/803>`_\ 里有一个例子。
+**解决办法。**\ 先弄清楚是谁在渲染图像。3D 窗口或相机传感器启动时，MetaDrive 会打印以 ``Graphics driver:`` 开头的一行。如果这一行的名字里有 ``llvmpipe`` 或 ``softpipe``，说明是 CPU 在渲染。在 Linux 上，你也可以运行 ``glxinfo | grep "OpenGL renderer"``，看输出里有没有这两个词。在 Ubuntu 上，如果没有这条命令，用 ``sudo apt-get install mesa-utils`` 安装它。
+
+如果是 CPU 在渲染，有三种办法。
+
+* 要用 3D 窗口，请换一台有 GPU 和显示器的机器来运行 MetaDrive。
+* 要用相机传感器，请换一台有 GPU 并且装好了驱动的机器。见\ :ref:`install_headless_zh`。
+* 如果只是想看车是怎么开的，请改用 2D 俯视图。
+
+`Issue 803 <https://github.com/metadriverse/metadrive/issues/803>`_ 里有一个例子。
 
 
 在 Windows 上路面是灰色的
@@ -107,7 +122,7 @@
 在 macOS 上天空看起来折叠或歪斜
 ================================================================
 
-**原因。**\ 这是 PyPI 上 0.4.3 版的一个 bug。GitHub 上的版本已经修好了。
+**原因。**\ PyPI 上的包是 2024 年 12 月的 0.4.3 版，它有这个 bug。GitHub 上的代码已经修好了，不过它报出的版本号仍然是 0.4.3。
 
 **解决办法。**\ 按\ :ref:`安装页面 <install_zh>`\ 的方法从 GitHub 安装。见 `issue 872 <https://github.com/metadriverse/metadrive/issues/872>`_。
 
@@ -150,7 +165,7 @@
 ``ValueError: Cannot import GymWrapper``
 ========================================
 
-**原因。** ``createGymWrapper`` 需要 ``gym`` 这个包，而 MetaDrive 默认不安装它。
+**原因。**\ ``createGymWrapper`` 需要 ``gym`` 这个包，而 MetaDrive 默认不安装它。
 
 **解决办法。**\ 在克隆文件夹里运行 ``pip install -e ".[gym]"``。
 
@@ -158,7 +173,7 @@
 ``zsh: no matches found: .[gym]``
 =================================
 
-**原因。** zsh 是 macOS 默认的 shell。它把方括号当作文件名匹配的符号。
+**原因。**\ zsh 是 macOS 默认的 shell。它把方括号当作文件名匹配的符号。
 
 **解决办法。**\ 给参数加上引号：``pip install -e ".[gym]"``。
 
