@@ -14,12 +14,24 @@ from metadrive.utils.math import wrap_to_pi
 
 class TrajectoryNavigation(BaseNavigation):
     """
-    This module enabling follow a given reference trajectory given a map
+    This module makes the vehicle follow a given reference trajectory, self.reference_trajectory.
+
+    The reference trajectory is cut into checkpoints, one every DISCRETE_LEN meters.
+    The navigation info has NUM_WAY_POINT * CHECK_POINT_INFO_DIM + 2 = 22 values in [0, 1]:
+        indices 0 to 17: nine checkpoints ahead of the vehicle, two slots each. Both slots of a checkpoint hold the
+            same number: the position of the checkpoint along the heading of the vehicle, which is 0.5 for a
+            checkpoint beside the vehicle and 1 for a checkpoint NAVI_POINT_DIST ahead. The sideways position of the
+            checkpoint is computed but not stored.
+        index 18: the lateral offset of the vehicle from the reference trajectory, positive to the right,
+            as (offset / max_lateral_dist + 1) / 2. max_lateral_dist is a key of the environment config.
+        index 19: the heading of the reference trajectory minus the heading of the vehicle, as (diff / pi + 1) / 2.
+        indices 20 and 21: always 0.
+    self.navi_arrow_dir is never updated and stays [0, 0].
     """
     DISCRETE_LEN = 2  # m
     CHECK_POINT_INFO_DIM = 2
     NUM_WAY_POINT = 10
-    NAVI_POINT_DIST = 30  # m, used to clip value, should be greater than DISCRETE_LEN * MAX_NUM_WAY_POINT
+    NAVI_POINT_DIST = 30  # m, used to clip value, should be greater than DISCRETE_LEN * NUM_WAY_POINT
 
     def __init__(
         self,
@@ -126,7 +138,9 @@ class TrajectoryNavigation(BaseNavigation):
         if diff > 0:
             ckpts += [self.checkpoints[-1] for _ in range(diff)]
 
-        # target_road_1 is the road segment the vehicle is driving on.
+        # ckpts[1:] holds NUM_WAY_POINT - 1 checkpoints. _get_info_for_checkpoint returns a list of two floats.
+        # The assignment in the loop unpacks it: the first float fills both slots of this checkpoint, and the second
+        # float goes to lanes_heading, which is not used.
         self._navi_info.fill(0.0)
         for k, ckpt in enumerate(ckpts[1:]):
             start = k * self.CHECK_POINT_INFO_DIM
@@ -167,6 +181,10 @@ class TrajectoryNavigation(BaseNavigation):
 
     @classmethod
     def _get_info_for_checkpoint(cls, checkpoint, ego_vehicle):
+        """
+        Return a list of two floats in [0, 1] for one checkpoint, given as a 2D world position: its position along
+        the heading of the vehicle, and its position towards the left of the vehicle.
+        """
         navi_information = []
         # Project the checkpoint position into the target vehicle's coordination, where
         # +x is the heading and +y is the left hand side.
@@ -179,9 +197,12 @@ class TrajectoryNavigation(BaseNavigation):
         )  # project to ego vehicle's coordination
 
         # Dim 1: the relative position of the checkpoint in the target vehicle's heading direction.
+        # It is 0.5 when the checkpoint is beside the vehicle and 1 when it is NAVI_POINT_DIST ahead.
         navi_information.append(clip((ckpt_in_heading / cls.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         # Dim 2: the relative position of the checkpoint in the target vehicle's left hand side direction.
+        # It is larger than 0.5 when the checkpoint is on the left. The variable is named ckpt_in_rhs, but its
+        # value is positive to the left.
         navi_information.append(clip((ckpt_in_rhs / cls.NAVI_POINT_DIST + 1) / 2, 0.0, 1.0))
 
         return navi_information

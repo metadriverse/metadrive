@@ -47,7 +47,9 @@ class StraightLane(PGLane):
 
     def update_properties(self):
         """
-        Recalculate static properties, after changing related ones
+        Recalculate length, heading and direction after start or end is changed.
+        This method calls AbstractLane.__init__() first, which also resets speed_limit to 1000, index to None, the
+        cached polygon to None and need_lane_localization to True.
         Returns: None
 
         """

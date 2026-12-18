@@ -16,7 +16,7 @@ from metadrive.utils.math import wrap_to_pi
 
 class PointLane(AbstractLane, InterpolatingLine):
     """
-    CenterLineLane is created by giving the center line points array or way points array.
+    PointLane is created by giving the center line points array or way points array.
     By using this lane type, map can be constructed from Waymo/nuPlan/OpenstreetMap dataset
     """
     VIS_LANE_WIDTH = 6.5

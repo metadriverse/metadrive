@@ -87,7 +87,8 @@ class ScenarioBlock(BaseBlock):
 
     def _construct_broken_line(self, points, color):
         """
-        Resample and rebuild the line
+        Build every second segment of the given points, which makes a broken line. The caller has already resampled
+        the points.
         """
         for index in range(0, len(points) - 1, 2):
             if index + 1 < len(points) - 1:

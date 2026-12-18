@@ -11,6 +11,11 @@ from metadrive.engine.engine_utils import get_engine
 
 
 class InstanceCamera(BaseCamera):
+    """
+    A camera that draws every spawned object in its own flat color. The color of an object is engine.id_c[object id].
+    Everything else is drawn in black. This camera uses the camera mask of SemanticCamera, so what is hidden from the
+    semantic camera is hidden from this camera too.
+    """
     CAM_MASK = CamMask.SemanticCam
 
     def __init__(self, width, height, engine, *, cuda=False):

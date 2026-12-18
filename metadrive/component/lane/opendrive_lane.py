@@ -10,8 +10,11 @@ from metadrive.utils.opendrive.map_load import get_lane_id
 
 
 class OpenDriveLane(PointLane):
+    """
+    An OpenDrive Lane. Only Line geometries are turned into points. Arc geometries are skipped.
+    """
     ARC_SEGMENT_LENGTH = 1  # m
-    """An OpenDrive Lane"""
+
     def __init__(self, width, lane_data) -> None:
         self.lane_data = lane_data
         self.width = width
@@ -45,7 +48,7 @@ class OpenDriveLane(PointLane):
                     # not last geo
                     points.pop()
             else:
-                raise ValueError("Only support Line and Arc, currently")
+                raise ValueError("Only Line is supported and Arc is skipped, currently")
         super(OpenDriveLane, self).__init__(points, self.width)
 
     def _arc_interpolate(self, radius, length, start_position, start_phase):

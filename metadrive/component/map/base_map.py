@@ -34,7 +34,8 @@ class BaseMap(BaseRunnable, ABC):
     GENERATE_CONFIG = "config"
     GENERATE_TYPE = "type"
 
-    # default lane parameter
+    # Ranges of the lane width [m] and the lane number. They are not the defaults. PGMapManager samples from them when
+    # random_lane_width or random_lane_num is set, and observations use the maximum values for normalization.
     MAX_LANE_WIDTH = 4.5
     MIN_LANE_WIDTH = 3.0
     MAX_LANE_NUM = 3
@@ -77,7 +78,7 @@ class BaseMap(BaseRunnable, ABC):
         # self._height_map = None
 
     def _generate(self):
-        """Key function! Please overwrite it! This func aims at fill the self.road_network adn self.blocks"""
+        """Key function! Please overwrite it! This func aims at fill the self.road_network and self.blocks"""
         raise NotImplementedError("Please use child class like PGMap to replace Map!")
 
     def attach_to_world(self, parent_np=None, physics_world=None):
@@ -95,7 +96,7 @@ class BaseMap(BaseRunnable, ABC):
 
     def get_meta_data(self):
         """
-        Save the generated map to map file
+        Return a dict with the map type and the map features. Nothing is written to a file.
         """
         return dict(map_type=self.class_name, map_features=self.get_map_features())
 
@@ -135,7 +136,7 @@ class BaseMap(BaseRunnable, ABC):
 
     def __del__(self):
         # self.destroy()
-        logger.debug("{} 2is being deleted.".format(type(self)))
+        logger.debug("{} is being deleted.".format(type(self)))
 
     def show_coordinates(self):
         pass
@@ -164,9 +165,10 @@ class BaseMap(BaseRunnable, ABC):
         """
         Get the map features represented by a set of point lists or polygons
         Args:
-            interval: Sampling rate
+            interval: the distance in meters between two sampled points of a polyline
 
-        Returns: None
+        Returns: a dict mapping the id of each map feature to its description. It contains the lanes of the road
+            network, the boundary lines, the sidewalks and the crosswalks.
 
         """
         map_features = self.road_network.get_map_features(interval)
@@ -196,12 +198,12 @@ class BaseMap(BaseRunnable, ABC):
         :param center_point: 2D point, the center to select the rectangular region
         :param size: [m] length and width
         :param pixels_per_meter: the returned map will be in (size*pixels_per_meter * size*pixels_per_meter) size
-        :param color_setting: color palette for different attribute. When generating terrain, make sure using
+        :param color_setting: color palette for the different map elements. The default is MapTerrainSemanticColor
         :param line_sample_interval: [m] It determines the resolution of sampled points.
-        :param polyline_thickness: [m] The width of the road lines
-        :param layer: layer to get
-        MapTerrainAttribute
-        :return: semantic map
+        :param yellow_line_thickness: [pixel] The thickness of the yellow lines
+        :param white_line_thickness: [pixel] The thickness of the other lines
+        :param layer: the layers to draw, chosen from "lane_line", "lane" and "crosswalk"
+        :return: semantic map, a uint8 array in the shape (size*pixels_per_meter, size*pixels_per_meter, 1)
         """
         center_p = center_point
 
@@ -293,7 +295,8 @@ class BaseMap(BaseRunnable, ABC):
         :param pixels_per_meter: the returned map will be in (size*pixels_per_meter * size*pixels_per_meter) size
         :param extension: If > 1, the returned height map's drivable region will be enlarged.
         :param height: height of drivable area.
-        :return: heightfield image in uint 16 nparray
+        :return: heightfield image, a float64 array in the shape (size*pixels_per_meter, size*pixels_per_meter, 1).
+            The value is height inside the lanes and sidewalks and 0 elsewhere.
         """
         center_p = center_point
 
@@ -323,7 +326,7 @@ class BaseMap(BaseRunnable, ABC):
             ]
             cv2.fillPoly(mask, np.asarray([points]).astype(np.int32), color=[height])
         if need_scale:
-            # Define a kernel. A 3x3 rectangle kernel
+            # Define a square kernel whose side is (extension + 1) * pixels_per_meter pixels
             kernel = np.ones(((extension + 1) * pixels_per_meter, (extension + 1) * pixels_per_meter), np.uint8)
 
             # Apply dilation

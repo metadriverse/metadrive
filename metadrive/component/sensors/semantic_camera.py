@@ -6,6 +6,10 @@ from metadrive.constants import Semantics, CameraTagStateKey
 
 
 class SemanticCamera(BaseCamera):
+    """
+    A camera that draws every object in the flat color of its semantic class. The colors are defined in
+    metadrive.constants.Semantics.
+    """
     CAM_MASK = CamMask.SemanticCam
 
     def __init__(self, width, height, engine, *, cuda=False):

@@ -1,3 +1,8 @@
+"""
+Unused legacy code. Vehicle.__init__() raises DeprecationWarning as its first statement, so no Vehicle
+object can be created. The units and default values in the docstrings below do not describe the vehicles of the
+simulator, which are defined in metadrive/component/vehicle.
+"""
 from typing import List
 
 import math

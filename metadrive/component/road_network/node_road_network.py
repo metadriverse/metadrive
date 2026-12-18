@@ -67,8 +67,9 @@ class GraphLookupTable:
 
 class NodeRoadNetwork(BaseRoadNetwork):
     """
-    This network uses two node to describe the road network graph, and the edges between two nodes represent road, which
-    is a list of lanes connecting two lanes
+    This network describes the road network as a graph of road nodes. An edge between two nodes is a road, and a road
+    is the list of parallel lanes going from the first node to the second node. graph[start_node][end_node] is this
+    list, and a lane index is the tuple (start_node, end_node, position of the lane in the list).
     """
     graph: Dict[str, Dict[str, List[AbstractLane]]]
 
@@ -242,13 +243,15 @@ class NodeRoadNetwork(BaseRoadNetwork):
     def bfs_paths(self, start: str, goal: str) -> List[List[str]]:
         """
         Breadth-first search of all routes from start to goal.
+        This is a generator, despite the return annotation.
 
         Args:
             start: starting node
             goal: goal node
 
-        Returns:
-            list of paths from start to goal.
+        Yields:
+            One path from start to goal at a time, as a list of node names. Paths with fewer nodes come first.
+            An empty list is yielded when a node taken from the queue is not in the graph.
         """
         queue = [(start, [start])]
         while queue:
@@ -263,14 +266,15 @@ class NodeRoadNetwork(BaseRoadNetwork):
 
     def shortest_path(self, start: str, goal: str) -> List[str]:
         """
-        Breadth-first search of the shortest checkpoints from start to goal.
+        Return the route from start to goal that passes the fewest road nodes, found by breadth-first search.
+        Lane lengths are not considered.
 
         Args:
-            start: starting node
-            goal: goal node
+            start: a lane index (start_node, end_node, lane_id), despite the type hint. Only start_node is used.
+            goal: the name of the goal node. It must be a string.
 
         Returns:
-            The shortest checkpoints from start to goal.
+            A list of node names from start_node to goal, or an empty list if there is no route.
         """
         assert isinstance(goal, str)
         start_road_node = start[0]

@@ -50,7 +50,7 @@ def perceive(
                 )
             continue
 
-        # # coordinates problem here! take care
+        # The end point of the ray is computed in MetaDrive coordinates and converted by panda_vector
         point_x, point_y = get_laser_end(
             lidar_range, perceive_distance, laser_index, heading_theta, vehicle_position_x, vehicle_position_y
         )
@@ -87,7 +87,10 @@ def perceive(
 
 class DistanceDetector(BaseSensor):
     """
-    It is a module like lidar, used to detect sidewalk/center line or other static things
+    It is a module like lidar. It casts horizontal rays from the position of a vehicle and reports where they hit.
+    self.mask decides what the rays can hit. This base class detects broken lane lines only. SideDetector detects
+    continuous lane lines and sidewalks. LaneLineDetector detects continuous lane lines, broken lane lines and
+    sidewalks. Lidar detects the collision groups returned by CollisionGroup.can_be_lidar_detected().
     """
     DEFAULT_HEIGHT = 0.2
 
@@ -124,6 +127,18 @@ class DistanceDetector(BaseSensor):
         detector_mask: np.ndarray = None,
         show=False
     ):
+        """
+        Cast num_lasers horizontal rays of length distance [m] from the position of base_vehicle, at the world z
+        coordinate height [m]. Ray 0 points along the heading of the vehicle plus self.start_phase_offset. The ray
+        index grows counter-clockwise. detector_mask is None or a numpy array with one entry per ray. Rays whose
+        entry is zero are not cast.
+
+        Returns:
+            detect_result(cloud_points, detected_objects).
+            cloud_points: a list of num_lasers floats in [0, 1]. Each one is the distance to the first hit divided by
+                distance. 1.0 means that nothing is hit within distance.
+            detected_objects: a list of the Bullet ray test results of the rays that hit something.
+        """
         height = height or self.DEFAULT_HEIGHT
         extra_filter_node = set(base_vehicle.dynamic_nodes)
         vehicle_position = base_vehicle.position
@@ -169,7 +184,7 @@ class DistanceDetector(BaseSensor):
     def set_start_phase_offset(self, angle: float):
         """
         Change the start phase of lidar lasers
-        :param angle: phasse offset in [degree]
+        :param angle: phase offset in [degree]
         """
         self.start_phase_offset = np.deg2rad(angle)
 
@@ -179,7 +194,7 @@ class DistanceDetector(BaseSensor):
         return np.arange(0, num_lasers) * radian_unit + start_phase_offset
 
     def __del__(self):
-        logger.debug("Lidar is destroyed.")
+        logger.debug("Distance detector is destroyed.")
 
     def detach_from_world(self):
         if isinstance(self.origin, NodePath):

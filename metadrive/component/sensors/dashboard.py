@@ -17,7 +17,7 @@ class DashBoard(ImageBuffer, BaseSensor):
 
     PARA_VIS_LENGTH = 12
     PARA_VIS_HEIGHT = 1
-    MAX_SPEED = 120
+    MAX_SPEED = 120  # km/h, the speed that fills the speed bar
     BUFFER_W = 2
     BUFFER_H = 1
     CAM_MASK = CamMask.PARA_VIS
@@ -58,7 +58,7 @@ class DashBoard(ImageBuffer, BaseSensor):
                 card.setPos(0.21, 0, 0.22)
                 self.para_vis_np[np_name.lstrip()] = card
             else:
-                # left
+                # The card named "Left" is drawn on the right half of the steering bar
                 name = "Left"
                 cm = CardMaker(name)
                 cm.setFrame(
@@ -70,7 +70,7 @@ class DashBoard(ImageBuffer, BaseSensor):
 
                 card.setPos(0.2 + self.PARA_VIS_LENGTH / 2, 0, 0.22)
                 self.para_vis_np[name] = card
-                # right
+                # The card named "Right" is drawn on the left half of the steering bar
                 name = "Right"
                 cm = CardMaker(np_name)
                 cm.setFrame(
@@ -113,6 +113,8 @@ class DashBoard(ImageBuffer, BaseSensor):
             self.para_vis_np["Throttle"].setScale(0, 1, 1)
             self.para_vis_np["Brake"].setScale(0, 1, 1)
 
+        # A positive steering turns the vehicle to the left. It scales the card named "Right", which is drawn on
+        # the left half of the steering bar.
         steering_value = abs(steering)
         if steering < 0:
             self.para_vis_np["Left"].setScale(steering_value, 1, 1)

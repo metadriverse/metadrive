@@ -62,11 +62,13 @@ class EdgeRoadNetwork(BaseRoadNetwork):
 
     def bfs_paths(self, start: str, goal: str) -> List[List[str]]:
         """
-        Breadth-first search of all routes from start to goal.
+        Breadth-first search of all routes from start to goal. This is a generator, despite the return annotation.
+        The search starts from the start lane and from the entries of its left_lanes and right_lanes, and follows
+        exit_lanes.
 
-        :param start: starting edges
-        :param goal: goal edge
-        :return: list of paths from start to goal.
+        :param start: the index of the starting lane
+        :param goal: the index of the goal lane
+        :return: yields one path from start to goal at a time, as a list of lane indices
         """
         lanes = self.graph[start].left_lanes + self.graph[start].right_lanes + [start]
 

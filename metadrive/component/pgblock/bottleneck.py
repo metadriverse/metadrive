@@ -9,7 +9,7 @@ from metadrive.component.pg_space import ParameterSpace, Parameter, BlockParamet
 
 class Bottleneck(PGBlock):
     """
-    This block is used to change thr lane num
+    This block is used to change the lane num
     """
     ID = None
     SOCKET_NUM = 1
@@ -38,7 +38,7 @@ class Merge(Bottleneck):
            -------------------
           /
     -----/
-    InBottlecneck
+    InBottleneck
     """
     ID = "y"
 
@@ -182,7 +182,7 @@ class Split(Bottleneck):
     -------------------
                        \\
                         \\-----
-    OutBottlecneck
+    OutBottleneck
     """
     ID = "Y"
 

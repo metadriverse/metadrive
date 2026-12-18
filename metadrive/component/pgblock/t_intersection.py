@@ -7,7 +7,8 @@ from metadrive.component.pg_space import ParameterSpace, Parameter, BlockParamet
 
 class TInterSection(InterSection):
     """
-    A structure like X Intersection, code copied from it mostly
+    An X intersection with one arm removed. It is built by InterSection, and then the arm selected by the
+    parameter t_type is removed. t_type is a Goal value: 0 right, 1 straight, 2 left.
     """
 
     ID = "T"
@@ -20,14 +21,14 @@ class TInterSection(InterSection):
         return no_cross
 
     def _change_vis(self, t_type):
-        # not good here,
+        # Change the line types and colors of the two roads that pass by the removed arm
         next_part_socket = self.get_socket_list()[(t_type + 1) % 4]
-        # next_part_socket = self._sockets[(t_type + 1) % 4]  # FIXME pzh: Help! @LQY What is in this part?
+        # next_part_socket = self._sockets[(t_type + 1) % 4]
         next_positive = next_part_socket.positive_road
         next_negative = next_part_socket.negative_road
 
         last_part_socket = self.get_socket_list()[(t_type + 3) % 4]
-        # last_part_socket = self._sockets[(t_type + 3) % 4]  # FIXME pzh: Help! @LQY
+        # last_part_socket = self._sockets[(t_type + 3) % 4]
         last_positive = last_part_socket.positive_road
         last_negative = last_part_socket.negative_road
         if t_type == Goal.LEFT:

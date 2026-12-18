@@ -15,7 +15,7 @@ from metadrive.engine.core.physics_world import PhysicsWorld
 
 class FirstPGBlock(PGBlock):
     """
-    A special Set, only used to create the first block. One scene has only one first block!!!
+    A special block, only used to create the first block. One scene has only one first block!!!
     """
     NODE_1 = ">"
     NODE_2 = ">>"
@@ -51,7 +51,7 @@ class FirstPGBlock(PGBlock):
             center_line_type=center_line_type,
         )
         if length < self.ENTRANCE_LENGTH:
-            print("Warning: first block length is two small", length, "<", self.ENTRANCE_LENGTH)
+            print("Warning: first block length is too small", length, "<", self.ENTRANCE_LENGTH)
         if not isinstance(start_point, np.ndarray):
             start_point = np.array(start_point)
 

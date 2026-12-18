@@ -29,9 +29,9 @@ class BaseCamera(ImageBuffer, BaseSensor):
     tensor directly. The sensor is shared and thus can be set at any position in the world for any objects' use.
     To enable the image observation, set image_observation to True.
     """
-    # shape(dim_1, dim_2)
-    BUFFER_W = 84  # dim 1
-    BUFFER_H = 84  # dim 2
+    # The returned image has the shape (BUFFER_H, BUFFER_W, num_channels)
+    BUFFER_W = 84  # image width in pixels
+    BUFFER_H = 84  # image height in pixels
     CAM_MASK = None
 
     num_channels = 3
@@ -47,13 +47,13 @@ class BaseCamera(ImageBuffer, BaseSensor):
         if (width > 100 or height > 100) and not self.enable_cuda:
             # Too large height or width will cause corruption in Mac.
             self.logger.warning(
-                "You are using too large buffer! The height is {}, and width is {}. "
-                "It may lower the sample efficiency! Consider reducing buffer size or use cuda image by"
-                " set [image_on_cuda=True].".format(height, width)
+                "You are using a large buffer! The height is {}, and width is {}. "
+                "Copying a large image from the graphics card to memory at every step is slow. Consider reducing the "
+                "buffer size or keeping the image on the GPU by setting image_on_cuda=True.".format(height, width)
             )
         self.cuda_graphics_resource = None
         if self.enable_cuda:
-            assert _cuda_enable, "Can not enable cuda rendering pipeline, if you are on Windows, try 'pip install pypiwin32'"
+            assert _cuda_enable, "Can not enable cuda rendering pipeline: cupy, PyOpenGL or cuda-python can not be imported"
 
             # returned tensor property
             self.cuda_dtype = np.uint8
@@ -133,32 +133,30 @@ class BaseCamera(ImageBuffer, BaseSensor):
         self, to_float=True, new_parent_node: Union[NodePath, None] = None, position=None, hpr=None
     ) -> np.ndarray:
         """
-        When to_float is set to False, the image will be represented by unit8 with component value ranging from [0-255].
-        Otherwise, it will be float type with component value ranging from [0.-1.]. By default, the reset parameters are
-        all None. In this case, the camera will render the result with poses and position set by track() function.
+        When to_float is set to False, the image will be represented by uint8 with component value ranging from [0-255].
+        Otherwise, it will be float type with component value ranging from [0.-1.]. By default, the rest of the
+        parameters are all None. In this case, the camera will render the result with poses and position set by the
+        track() function.
 
-        When the reset parameters are not None, this camera will be mounted to a new place and render corresponding new
+        When new_parent_node is not None, this camera will be mounted to a new place and render corresponding new
         results. After this, the camera will be returned to the original states. This process is like borrowing the
         camera to capture a new image and return the camera to the owner. This usually happens when using one camera to
         render multiple times from different positions and poses.
 
-        new_parent_node should be a NodePath like object.origin or vehicle.origin or self.engine.origin, which
-        means the world origin. When new_parent_node is set, both position and hpr have to be set as well. The position
-        and hpr are all 3-dim vector representing:
-            1) the relative position to the reparent node
-            2) the heading/pitch/roll of the sensor
-
         Args:
-            to_float: When to_float is set to False, the image will be represented by unit8 with component value ranging
-                from [0-255]. Otherwise, it will be float type with component value ranging from [0.-1.].
-            new_parent_node: new_parent_node should be a NodePath like object.origin or vehicle.origin or
-                self.engine.origin, which means the world origin. When new_parent_node is set, both position and hpr
-                have to be set as well. The position and hpr are all 3-dim vector representing:
-            position: the relative position to the reparent node
-            hpr: the heading/pitch/roll of the sensor
+            to_float: When to_float is set to False, the image will be represented by uint8 with component value ranging
+                from [0-255]. Otherwise the uint8 image is divided by 255, which gives float64 values in [0, 1].
+            new_parent_node: a NodePath like object.origin or vehicle.origin or self.engine.origin, which means the
+                world origin. When it is None, position and hpr are ignored.
+            position: a 3-dim vector, the position relative to new_parent_node. When new_parent_node is set and
+                position is None, constants.DEFAULT_SENSOR_OFFSET = (0., 0.8, 1.5) is used.
+            hpr: a 3-dim vector, the heading/pitch/roll of the sensor relative to new_parent_node in degrees. When
+                new_parent_node is set and hpr is None, constants.DEFAULT_SENSOR_HPR = (0., -5, 0.0) is used.
 
         Return:
-            Array representing the image.
+            Array representing the image, in the shape (BUFFER_H, BUFFER_W, num_channels). For a color image the
+            channels are in BGR order, which is the order cv2 uses. Subclasses that override get_rgb_array_cpu() or
+            _format() return other content, see DepthCamera and PointCloudLidar.
         """
 
         different_pos_hpr = False
@@ -176,8 +174,8 @@ class BaseCamera(ImageBuffer, BaseSensor):
             # reparent to new parent node
             self.cam.reparentTo(new_parent_node)
             # relative position
-            assert len(position) == 3, "The first parameter of camera.perceive() should be a BaseObject instance " \
-                                       "or a 3-dim vector representing the (x,y,z) position."
+            assert len(position) == 3, "The position parameter of camera.perceive() should be " \
+                                       "a 3-dim vector representing the (x,y,z) position."
             self.cam.setPos(Vec3(*position))
             assert len(hpr) == 3, "The hpr parameter of camera.perceive() should be  a 3-dim vector representing " \
                                   "the heading/pitch/roll."
@@ -207,7 +205,8 @@ class BaseCamera(ImageBuffer, BaseSensor):
 
     def _format(self, ret, to_float):
         """
-        Format the image to the desired type, float32 or uint8
+        Format the image to the desired type. When to_float is False the image is cast to uint8. Otherwise it is
+        divided by 255, which gives float64 for a uint8 image.
         """
         if not to_float:
             return ret.astype(np.uint8, copy=False, order="C")

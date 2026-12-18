@@ -55,6 +55,29 @@ class Lidar(DistanceDetector):
         detector_mask: np.ndarray = None,
         show=False
     ):
+        """
+        Cast num_lasers horizontal rays from the position of base_vehicle.
+
+        Args:
+            base_vehicle: the vehicle that carries the lidar.
+            physics_world: the Bullet world to cast the rays in.
+            num_lasers: the number of rays. Ray 0 points along the heading of the vehicle. The ray index grows
+                counter-clockwise, so ray num_lasers / 4 points to the left.
+            distance: the length of each ray in meters.
+            height: the z coordinate of the rays in world coordinates, in meters. It is not relative to the vehicle.
+                DEFAULT_HEIGHT is used when it is None.
+            detector_mask: leave it None. The mask of rays to cast is then computed from the nearby objects. The
+                expression "detector_mask or ..." below takes the truth value of this argument, which raises
+                ValueError for a numpy array with more than one element.
+            show: whether to draw the rays.
+
+        Returns:
+            A plain tuple (cloud_points, detected_objects). This differs from DistanceDetector.perceive().
+            cloud_points: a list of num_lasers floats in [0, 1]. Each one is the distance to the first hit divided by
+                distance. 1.0 means that nothing is hit within distance.
+            detected_objects: the set of all objects that touch a cylinder of radius distance around the vehicle,
+                returned by get_surrounding_objects(). An object is in this set whether a ray hits it or not.
+        """
         res = self._get_lidar_mask(base_vehicle, num_lasers, distance)
         if self.enable_mask:
             lidar_mask = detector_mask or res[0]
@@ -185,7 +208,8 @@ class Lidar(DistanceDetector):
         return objs
 
     def _mark_this_range(self, small_angle, large_angle, mask, num_lasers):
-        # We use clockwise to determine small and large angle.
+        # The angles are in degrees and grow counter-clockwise from the heading of the vehicle. The rays from
+        # small_angle to large_angle, going counter-clockwise, are marked.
         # For example, if you wish to fill 355 deg to 5 deg, then small_angle is 355, large_angle is 5.
         small_angle = small_angle % 360
         large_angle = large_angle % 360

@@ -73,7 +73,7 @@ def CreateRoadFrom(
     toward_smaller_lane_index: bool = True,
     ignore_start: str = None,
     ignore_end: str = None,
-    center_line_type=None,  # Identical to Block.CENTER_LINE_TYPE
+    center_line_type=None,  # None means PGLineType.CONTINUOUS
     detect_one_side=True,
     side_lane_line_type=None,
     inner_lane_line_type=None,
@@ -82,31 +82,36 @@ def CreateRoadFrom(
     metadrive_lane_type=None,
 ) -> bool:
     """
-    Give the far left lane, then create lane_num lanes including the far left lane itself.
+    Give one lane, then create a road of lane_num parallel lanes including the given lane itself.
         | | | |
         | | | |
         | | | |
         | | | |
+    With toward_smaller_lane_index=True, the given lane is the rightmost lane and gets the largest lane index. The
+    other lanes are created on its left. With toward_smaller_lane_index=False, the given lane is the leftmost lane
+    and gets lane index 0, and the other lanes are created on its right.
 
     Args:
-        lane:
-        lane_num:
-        road:
-        roadnet_to_add_lanes: The block network
-        roadnet_to_check_cross: Existing global network
-        toward_smaller_lane_index:
-        ignore_start:
-        ignore_end:
-        center_line_type:
-        detect_one_side:
-        side_lane_line_type:
-        inner_lane_line_type:
-        center_line_color:
-        ignore_intersection_checking:
-        metadrive_lane_type:
+        lane: the given lane, a StraightLane or a CircularLane.
+        lane_num: the number of lanes of the road, including the given lane.
+        road: the Road, which gives the start node and the end node of the new lanes.
+        roadnet_to_add_lanes: The block network. The new lanes are added to it.
+        roadnet_to_check_cross: Existing global network. The new lanes are checked against its lanes.
+        toward_smaller_lane_index: see above.
+        ignore_start: start node of the one road that is skipped in the check.
+        ignore_end: end node of the one road that is skipped in the check.
+        center_line_type: line type of the left line of the leftmost lane, used when toward_smaller_lane_index=True.
+            None means PGLineType.CONTINUOUS.
+        detect_one_side: if False, the leftmost lane is checked too.
+        side_lane_line_type: line type of the right line of the rightmost lane. None means PGLineType.SIDE.
+        inner_lane_line_type: line type of the lines between the lanes. None means PGLineType.BROKEN.
+        center_line_color: color of the left line of the leftmost lane. None means PGLineColor.YELLOW.
+        ignore_intersection_checking: passed to check_lane_on_road().
+        metadrive_lane_type: if not None, the MetaDriveType set on every new lane.
 
     Return:
-        A Boolean indicator saying whether the road is constructed successfully.
+        True when the new lanes do not overlap the lanes of roadnet_to_check_cross, and False when they do.
+        The lanes are added to roadnet_to_add_lanes in both cases.
     """
     center_line_type = center_line_type or PGLineType.CONTINUOUS
     side_lane_line_type = side_lane_line_type or PGLineType.SIDE
@@ -246,9 +251,10 @@ def CreateAdverseRoad(
         metadrive_lane_type:
 
     Returns:
-        A Boolean indicator saying whether the road is constructed successfully.
+        The return value of CreateRoadFrom(): True when the new lanes do not overlap the lanes of
+        roadnet_to_check_cross. The lanes are added in both cases.
     """
-    center_line_type = center_line_type or PGLineType.CONTINUOUS  # Identical to Block.CENTER_LINE_TYPE
+    center_line_type = center_line_type or PGLineType.CONTINUOUS
     side_lane_line_type = side_lane_line_type or PGLineType.SIDE
     inner_lane_line_type = inner_lane_line_type or PGLineType.BROKEN
     center_line_color = center_line_color or PGLineColor.YELLOW
@@ -305,7 +311,7 @@ def CreateTwoWayRoad(
     new_road_name: Road = None,
     ignore_start: str = None,
     ignore_end: str = None,
-    center_line_type=PGLineType.CONTINUOUS,  # Identical to Block.CENTER_LINE_TYPE
+    center_line_type=PGLineType.CONTINUOUS,
     side_lane_line_type=PGLineType.SIDE,
     inner_lane_line_type=PGLineType.BROKEN,
     ignore_intersection_checking=None
@@ -319,7 +325,7 @@ def CreateTwoWayRoad(
     <--------->
     <--------->
     As a result, vehicles can drive in both direction
-    :return: cross or not
+    :return: the return value of CreateRoadFrom(): True when the new lanes do not overlap existing lanes
     """
     adverse_road = Road(road_to_change.end_node, road_to_change.start_node) if new_road_name is None else new_road_name
     lanes = get_lanes_on_road(road_to_change, roadnet_to_get_road)
@@ -377,12 +383,15 @@ def create_wave_lanes(
     pre_lane, lateral_dist: float, wave_length: float, last_straight_length: float, lane_width, toward_left=True
 ):
     """
-    Prodeuce two lanes in adverse direction
-    :param pre_lane: Previous abstract lane
+    Produce an S-shaped lane that shifts sideways: two circular lanes bending in opposite directions, followed by one
+    straight lane. All three go in the driving direction of pre_lane.
+    :param pre_lane: the previous straight lane. The first circular lane starts at its end
     :param lateral_dist: the dist moved in previous lane's lateral direction
     :param wave_length: the length of two circular lanes in the previous lane's longitude direction
-    :param following_lane_length: the length of last straight lane
-    :return: List[Circular lane]
+    :param last_straight_length: the length of last straight lane
+    :param lane_width: the width of the three new lanes
+    :param toward_left: shift to the left if True, to the right if False
+    :return: the tuple (circular_lane_1, circular_lane_2, straight_lane)
     """
     angle = np.pi - 2 * np.arctan(wave_length / (2 * lateral_dist))
     radius = wave_length / (2 * math.sin(angle))

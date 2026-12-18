@@ -20,12 +20,13 @@ def nearest_point(point, line):
 
 
 class ScenarioLane(PointLane):
-    VIS_LANE_WIDTH = 6
-    MAX_SPEED_LIMIT = 100
+    VIS_LANE_WIDTH = 6  # the width [m] given to every ScenarioLane. The width is not read from the data.
+    MAX_SPEED_LIMIT = 100  # the speed limit [km/h] used when the data has no speed limit. It is not an upper bound.
 
     def __init__(self, lane_id: int, map_data: dict, need_lane_localization):
         """
-        Extract the lane information of one lane, and do coordinate shift if required
+        Extract the lane information of one lane from map_data. The points are used as they are.
+        The speed limit is read from "speed_limit_kmh", or from "speed_limit_mph" and converted to km/h.
         """
         center_line_points = np.asarray(map_data[lane_id][ScenarioDescription.POLYLINE])
         if ScenarioDescription.POLYGON in map_data[lane_id] and len(map_data[lane_id][ScenarioDescription.POLYGON]) > 3:
@@ -56,7 +57,8 @@ class ScenarioLane(PointLane):
     @staticmethod
     def try_get_polygon(map_data, lane_id):
         """
-        This method tries to infer polygon from the boundaries
+        This method was meant to infer the polygon from the boundaries. It raises DeprecationWarning as its first
+        statement, so the code after it does not run.
         """
         raise DeprecationWarning("This function can not infer the polygon still")
         lane_info = map_data[lane_id]
@@ -96,7 +98,8 @@ class ScenarioLane(PointLane):
 
     def get_lane_width(self, lane_id, map_data):
         """
-        We use this function to get possible lane width from raw data
+        Return VIS_LANE_WIDTH. The code after the first return statement, which would estimate the width from the
+        neighbor lanes in the raw data, does not run.
         """
         return self.VIS_LANE_WIDTH
         if not (ScenarioDescription.RIGHT_NEIGHBORS in map_data[lane_id]

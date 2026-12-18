@@ -32,14 +32,18 @@ def euler_to_rotation_matrix(hpr):
 
 class PointCloudLidar(DepthCamera):
     """
-    This can be viewed as a special camera sensor, whose RGB channel is (x, y ,z) world coordinate of the point cloud.
-    Thus, it is compatible with all image related stuff. For example, you can use it with ImageObservation.
+    This can be viewed as a special camera sensor, whose three channels are the (x, y, z) coordinates, in meters, of
+    the point seen by each pixel. Thus, it is compatible with all image related stuff. For example, you can use it with
+    ImageObservation. Use it with to_float=True: with to_float=False, perceive() multiplies the coordinates by 255 and
+    casts them to uint8.
     """
     num_channels = 3  # x, y, z coordinates
 
     def __init__(self, width, height, ego_centric, engine, *, cuda=False):
         """
-        If ego_centric is True, the point cloud will be in the camera's ego coordinate system.
+        If ego_centric is False, the points are in world coordinates. If ego_centric is True, the position of the
+        camera is not added, so the points are relative to the camera position. Their axes are still parallel to the
+        world axes, because the rotation of the camera in the world is applied in both cases.
         """
         if cuda:
             raise ValueError("LiDAR does not support CUDA acceleration for now. Ask for support if you need it.")
@@ -76,19 +80,19 @@ class PointCloudLidar(DepthCamera):
     @staticmethod
     def simulate_lidar_from_depth(depth_img, camera_intrinsics, camera_translation, camera_rotation):
         """
-        Simulate LiDAR points in the world coordinate system from a depth image.
+        Simulate LiDAR points from a depth image. Every pixel gives one point. No point is removed.
 
         Parameters:
-            depth_img (np.ndarray): Depth image of shape (H, W, 3), where the last dimension represents RGB or grayscale depth values.
+            depth_img (np.ndarray): Depth image of shape (H, W). Each value is the distance of the pixel along the
+                camera axis, in meters.
             camera_intrinsics (np.ndarray): Camera intrinsic matrix of shape (3, 3).
-            camera_translation (np.ndarray): Translation vector of the camera in world coordinates of shape (3,).
+            camera_translation (np.ndarray): Translation vector of shape (3,). It is added to every point.
             camera_rotation (np.ndarray): Rotation matrix of the camera in world coordinates of shape (3, 3).
 
         Returns:
-            np.ndarray: LiDAR points in the world coordinate system of shape (N, 3), where N is the number of valid points.
+            np.ndarray: The points, in the shape (H, W, 3).
         """
-        # Extract the depth channel (assuming it's grayscale or depth is in the R channel)
-        # Get image dimensions
+        # Transpose and flip the 2D depth image, then get its dimensions
         depth_img = depth_img.T
         depth_img = depth_img[::-1, ::-1]
         height, width = depth_img.shape

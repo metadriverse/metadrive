@@ -11,9 +11,6 @@ from metadrive.engine.asset_loader import AssetLoader
 
 class DefaultVehicle(BaseVehicle):
     PARAMETER_SPACE = ParameterSpace(VehicleParameterSpace.DEFAULT_VEHICLE)
-    # LENGTH = 4.51
-    # WIDTH = 1.852
-    # HEIGHT = 1.19
     TIRE_RADIUS = 0.313
     TIRE_WIDTH = 0.25
     MASS = 1100
@@ -52,9 +49,6 @@ class StaticDefaultVehicle(DefaultVehicle):
 
 class XLVehicle(BaseVehicle):
     PARAMETER_SPACE = ParameterSpace(VehicleParameterSpace.XL_VEHICLE)
-    # LENGTH = 5.8
-    # WIDTH = 2.3
-    # HEIGHT = 2.8
     TIRE_RADIUS = 0.37
     TIRE_MODEL_CORRECT = -1
     REAR_WHEELBASE = 1.075
@@ -86,9 +80,6 @@ class XLVehicle(BaseVehicle):
 
 class LVehicle(BaseVehicle):
     PARAMETER_SPACE = ParameterSpace(VehicleParameterSpace.L_VEHICLE)
-    # LENGTH = 4.5
-    # WIDTH = 1.86
-    # HEIGHT = 1.85
     TIRE_RADIUS = 0.429
     REAR_WHEELBASE = 1.218261
     FRONT_WHEELBASE = 1.5301
@@ -117,9 +108,6 @@ class LVehicle(BaseVehicle):
 
 class MVehicle(BaseVehicle):
     PARAMETER_SPACE = ParameterSpace(VehicleParameterSpace.M_VEHICLE)
-    # LENGTH = 4.4
-    # WIDTH = 1.85
-    # HEIGHT = 1.37
     TIRE_RADIUS = 0.39
     REAR_WHEELBASE = 1.203
     FRONT_WHEELBASE = 1.285
@@ -147,9 +135,6 @@ class MVehicle(BaseVehicle):
 
 class SVehicle(BaseVehicle):
     PARAMETER_SPACE = ParameterSpace(VehicleParameterSpace.S_VEHICLE)
-    # LENGTH = 4.25
-    # WIDTH = 1.7
-    # HEIGHT = 1.7
     LATERAL_TIRE_TO_CENTER = 0.7
     TIRE_TWO_SIDED = True
     FRONT_WHEELBASE = 1.385
@@ -211,7 +196,7 @@ class VaryingDynamicsVehicle(DefaultVehicle):
         random_seed=None,
         vehicle_config=None,
         position=None,
-        heading: float = 0.0,  # In degree!
+        heading: float = 0.0,  # in radians
         *args,
         **kwargs
     ):
@@ -291,8 +276,8 @@ class VaryingDynamicsBoundingBoxVehicle(VaryingDynamicsVehicle):
         self, vehicle_config: dict = None, name: str = None, random_seed=None, position=None, heading=None, **kwargs
     ):
 
-        # TODO(pzh): The above code is removed for now. How we get BUS label?
-        #  vehicle_config has 'width' 'length' and 'height'
+        # Every vehicle of this class keeps the semantic label CAR of BaseVehicle, whatever its size.
+        # The lines below, which would choose the label from the size in vehicle_config, are disabled.
         # if vehicle_config["width"] < 0.0:
         #     self.SEMANTIC_LABEL = Semantics.CAR.label
         # else:
@@ -311,7 +296,8 @@ class VaryingDynamicsBoundingBoxVehicle(VaryingDynamicsVehicle):
         if self.render:
             path, scale, offset, HPR = self.path
 
-            # PZH: Note that we do not use model_collection as a buffer here.
+            # The model is not read from BaseVehicle.model_collection. A new box model is loaded for every vehicle.
+            # The new model is still written to model_collection under the key path, see below.
             # if path not in BaseVehicle.model_collection:
 
             # PZH: Load a box model and resize it to the vehicle size
@@ -329,7 +315,7 @@ class VaryingDynamicsBoundingBoxVehicle(VaryingDynamicsVehicle):
             show_contour = self.config["show_contour"] if "show_contour" in self.config else False
             if show_contour:
                 # ========== Draw the contour of the bounding box ==========
-                # Draw the bottom of the car first
+                # Draw the rectangle in the plane y = +l first
                 line_seg = LineSegs("bounding_box_contour1")
                 zoffset = car_model.getZ()
                 line_seg.setThickness(2)
@@ -428,7 +414,7 @@ def random_vehicle_type(np_random, p=None):
     }
     if p:
         assert len(p) == len(v_type), \
-            "This function only allows to choose a vehicle from 6 types: {}".format(v_type.keys())
+            "This function only allows to choose a vehicle from 5 types: {}".format(v_type.keys())
     prob = [1 / len(v_type) for _ in range(len(v_type))] if p is None else p
     return v_type[np_random.choice(list(v_type.keys()), p=prob)]
 

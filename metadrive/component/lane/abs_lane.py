@@ -19,7 +19,11 @@ class AbstractLane(MetaDriveType):
 
     def __init__(self, type=MetaDriveType.LANE_SURFACE_STREET):
         super(AbstractLane, self).__init__(type)
-        self.speed_limit = 1000  # should be set manually
+        # The speed limit in km/h. BaseVehicle.overspeed compares it with the speed in km/h, and the map exporters
+        # write it under the key "speed_limit_kmh". 1000 is a placeholder meaning that no limit is set.
+        # In PG blocks, lanes made by create_bend_straight() and create_extension() get 20, ramp lanes get 12 and
+        # toll gate lanes get 3.
+        self.speed_limit = 1000
         self.index: Union[Tuple, AnyStr, None] = None
         self._polygon = None
         self._shapely_polygon = None
@@ -31,21 +35,22 @@ class AbstractLane(MetaDriveType):
     @abstractmethod
     def position(self, longitudinal: float, lateral: float) -> np.ndarray:
         """
-        Convert local lane coordinates to a physx_world position.
+        Convert local lane coordinates to a 2D position in world coordinates.
 
         :param longitudinal: longitudinal lane coordinate [m]
-        :param lateral: lateral lane coordinate [m]
-        :return: the corresponding physx_world position [m]
+        :param lateral: lateral lane coordinate [m], positive to the right of the lane direction
+        :return: the corresponding 2D world position [m]
         """
         raise NotImplementedError()
 
     @abstractmethod
     def local_coordinates(self, position: np.ndarray) -> Tuple[float, float]:
         """
-        Convert a physx_world position to local lane coordinates.
+        Convert a 2D position in world coordinates to local lane coordinates.
 
-        :param position: a physx_world position [m]
-        :return: the (longitudinal, lateral) lane coordinates [m]
+        :param position: a 2D world position [m]
+        :return: the (longitudinal, lateral) lane coordinates [m]. lateral is positive to the right of the lane
+            direction.
         """
         raise NotImplementedError()
 
@@ -60,6 +65,9 @@ class AbstractLane(MetaDriveType):
         raise NotImplementedError()
 
     def heading_at(self, longitudinal) -> np.array:
+        """
+        Get the unit vector of the lane heading at a given longitudinal lane coordinate.
+        """
         heaidng_theta = self.heading_theta_at(longitudinal)
         return np.array([math.cos(heaidng_theta), math.sin(heaidng_theta)])
 

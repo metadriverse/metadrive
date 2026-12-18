@@ -37,7 +37,7 @@ logger = get_logger()
 class BaseBlock(BaseObject, PGDrivableAreaProperty, ABC):
     """
     Block is a driving area consisting of several roads
-    Note: overriding the _sample() function to fill block_network/respawn_roads in subclass
+    Note: overriding the _sample_topology() function to fill block_network/respawn_roads in subclass
     Call Block.construct_block() to add it to world
     """
     ID = "B"
@@ -398,7 +398,8 @@ class BaseBlock(BaseObject, PGDrivableAreaProperty, ABC):
 
     def _construct_crosswalk(self):
         """
-        Construct the crosswalk for semantic Cam
+        Build the ghost bodies that are used to detect a vehicle driving on a crosswalk.
+        The polygon model is only used to make the collision shape and is removed afterwards.
         """
         if self.engine is None or (self.engine.global_config["show_crosswalk"] and not self.engine.use_render_pipeline):
             for cross_id, crosswalk in self.crosswalks.items():
@@ -414,7 +415,7 @@ class BaseBlock(BaseObject, PGDrivableAreaProperty, ABC):
                     body_node.setKinematic(False)
                     body_node.setStatic(True)
                     body_np = self.crosswalk_node_path.attachNewNode(body_node)
-                    # A trick allowing collision with sidewalk
+                    # Raise the ghost body of the crosswalk by 1.5 m
                     body_np.setPos(0, 0, 1.5)
                     self._node_path_list.append(body_np)
 

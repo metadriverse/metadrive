@@ -10,16 +10,18 @@ from metadrive.component.pg_space import ParameterSpace, Parameter, BlockParamet
 
 class TollGate(PGBlock):
     """
-    Toll, like Straight, but has speed limit
+    Toll, like Straight, but every lane gets the speed limit SPEED_LIMIT, the lines between lanes are continuous,
+    and a TollGateBuilding is placed on every second lane. The length is sampled from BOTTLENECK_PARAMETER.
     """
     SOCKET_NUM = 1
     PARAMETER_SPACE = ParameterSpace(BlockParameterSpace.BOTTLENECK_PARAMETER)
     ID = "$"
 
-    SPEED_LIMIT = 3  # m/s ~= 5 miles per hour https://bestpass.com/feed/61-speeding-through-tolls
+    # Stored as the speed_limit of the lanes, which BaseVehicle.overspeed reads as km/h
+    SPEED_LIMIT = 3
 
     def _try_plug_into_previous_block(self) -> bool:
-        self.set_part_idx(0)  # only one part in simple block like straight, and curve
+        self.set_part_idx(0)  # this block has only one part
         para = self.get_config()
         length = para[Parameter.length]
         self.BUILDING_LENGTH = length
@@ -62,7 +64,7 @@ class TollGate(PGBlock):
         return no_cross
 
     def _add_building_and_speed_limit(self, road):
-        # add house
+        # set the speed limit of every lane, and add a toll gate building on every second lane
         lanes = road.get_lanes(self.block_network)
         for idx, lane in enumerate(lanes):
             lane.set_speed_limit(self.SPEED_LIMIT)

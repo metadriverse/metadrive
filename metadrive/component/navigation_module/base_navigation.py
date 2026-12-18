@@ -35,8 +35,8 @@ class BaseNavigation:
         vehicle_config=None
     ):
         """
-        This class define a helper for localizing vehicles and retrieving navigation information.
-        It now only support from first block start to the end node, but can be extended easily.
+        This class defines a helper for localizing vehicles and retrieving navigation information.
+        Subclasses decide how the route is represented.
         """
         self.name = name
 
@@ -151,7 +151,10 @@ class BaseNavigation:
         return self._current_lane
 
     def get_checkpoints(self):
-        """Return next checkpoint and the next next checkpoint"""
+        """
+        Return the next checkpoint and the checkpoint after it, as 2D world positions.
+        The variable later_middle is the lateral offset from the first lane to the middle of the road.
+        """
         later_middle = (float(self.get_current_lane_num()) / 2 - 0.5) * self.get_current_lane_width()
         ref_lane1 = self.current_ref_lanes[0]
         checkpoint1 = ref_lane1.position(ref_lane1.length, later_middle)
@@ -161,9 +164,10 @@ class BaseNavigation:
 
     def set_route(self, current_lane_index: str, destination: str):
         """
-        Find a shortest path from start road to end road
-        :param current_lane_index: start road node
-        :param destination: end road node or end lane index
+        Find a route from the lane the vehicle is on to the destination and store it in self.checkpoints.
+        :param current_lane_index: the index of the lane the vehicle is on
+        :param destination: the destination. Its type depends on the subclass: NodeNetworkNavigation takes the name
+            of a road node, and EdgeNetworkNavigation takes a lane index.
         :return: None
         """
         raise NotImplementedError
