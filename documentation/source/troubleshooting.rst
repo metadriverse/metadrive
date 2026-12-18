@@ -20,6 +20,7 @@ Installation
 
 **Cause.** You ran a command in the folder one level above the cloned folder, or your script is saved there.
 In that folder, Python finds the cloned folder and mistakes it for the package.
+This happens with the ``pip install -e .`` installation that this documentation uses.
 
 **Fix.** Run commands and save scripts inside the cloned folder, or in a folder that has nothing to do with MetaDrive.
 
@@ -40,16 +41,23 @@ On Python 3.12 or newer, ``pip`` skips all of them and installs 0.2.6.0 from 202
 The assets do not download
 ==========================
 
-**What you see.** The program stops while it downloads the assets,
-or it prints ``Assets not pulled yet. Waiting for 10 seconds...`` again and again.
+**What you see.** One of these two things happens.
+
+* The program stops with a network error while it downloads the assets.
+* The program prints ``Assets not pulled yet. Waiting for 10 seconds...`` again and again.
 
 **Cause.** MetaDrive downloads the assets from GitHub.
-The download fails when your machine cannot reach GitHub.
-It is also left unfinished if you stop the program during the download.
+In the first case, your machine cannot reach GitHub, or the download was interrupted.
 
-**Fix.** First try the download again::
+The second case happens when several MetaDrive programs start at the same time and the assets are not there yet.
+One program downloads the assets. Every other program prints this message and waits until the assets appear.
+If the download fails, the other programs wait forever.
+
+**Fix.** Stop all MetaDrive programs. Then download the assets once, in a single program::
 
     python -m metadrive.pull_asset --update
+
+When the command has finished, start your programs again.
 
 If your machine cannot reach GitHub, copy the assets by hand:
 
@@ -92,6 +100,7 @@ The error appears with ``use_render=True`` and with camera sensors.
       export DISPLAY=:0
 
   The CPU then draws the images, so this is slow.
+  MetaDrive prints a warning that starts with ``MetaDrive is rendering on the CPU``. With a virtual display this warning is expected.
 
 After you install the GPU driver or start a virtual display, run ``python -m metadrive.examples.verify_headless_installation`` to test camera sensors.
 
@@ -103,19 +112,29 @@ Other users have reported two related errors. The maintainers have not verified 
   see `issue 632 <https://github.com/metadriverse/metadrive/issues/632>`_.
 
 
-The 3D window runs at 1 or 2 FPS
-================================
+The 3D window or the camera images are very slow
+================================================
 
 **What you see.** ``python -m metadrive.examples.profile_metadrive`` reports several hundred steps per second or more,
-but the 3D window is very slow.
+but the 3D window or the camera images reach only a few frames per second.
+MetaDrive may also print a warning that starts with ``MetaDrive is rendering on the CPU``.
 
-**Cause.** The CPU is drawing the 3D window, not the GPU.
+**Cause.** The CPU is drawing the images, not the GPU.
 This is common on virtual machines, on remote desktops, and with virtual displays such as Xvfb.
+A virtual display cannot use a GPU, so with Xvfb the slow speed is expected.
 
-**Fix.** On Linux, run ``glxinfo | grep "OpenGL renderer"``.
+**Fix.** First find out what is drawing the images.
+When the 3D window or a camera sensor starts, MetaDrive prints a line that starts with ``Graphics driver:``.
+If the name in that line contains ``llvmpipe`` or ``softpipe``, the CPU is drawing.
+On Linux you can also run ``glxinfo | grep "OpenGL renderer"`` and look for the same two words.
 On Ubuntu, if the command is missing, install it with ``sudo apt-get install mesa-utils``.
-If the line contains ``llvmpipe`` or ``softpipe``, the CPU is drawing.
-Then run MetaDrive on a machine with a real GPU and display, or use the 2D top-down view.
+
+If the CPU is drawing, there are three ways out.
+
+* For the 3D window, run MetaDrive on a machine with a GPU and a display.
+* For camera sensors, run MetaDrive on a machine with a GPU and its driver. See :ref:`install_headless`.
+* If you only want to watch the drive, use the 2D top-down view.
+
 `Issue 803 <https://github.com/metadriverse/metadrive/issues/803>`_ shows an example.
 
 
@@ -131,7 +150,8 @@ See `issue 774 <https://github.com/metadriverse/metadrive/issues/774>`_.
 The sky looks folded or skewed on macOS
 =======================================
 
-**Cause.** This was a bug in version 0.4.3 on PyPI. It is fixed in the GitHub version.
+**Cause.** The package on PyPI, version 0.4.3 from December 2024, has this bug.
+The code on GitHub has the fix. It still reports the version number 0.4.3.
 
 **Fix.** Install from GitHub, as described in :ref:`install`.
 See `issue 872 <https://github.com/metadriverse/metadrive/issues/872>`_.
