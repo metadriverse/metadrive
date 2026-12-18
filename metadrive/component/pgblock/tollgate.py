@@ -16,7 +16,7 @@ class TollGate(PGBlock):
     PARAMETER_SPACE = ParameterSpace(BlockParameterSpace.BOTTLENECK_PARAMETER)
     ID = "$"
 
-    SPEED_LIMIT = 3  # m/s ~= 5 miles per hour https://bestpass.com/feed/61-speeding-through-tolls
+    SPEED_LIMIT = 10.8  # km/h, equal to 3 m/s. https://bestpass.com/feed/61-speeding-through-tolls
 
     def _try_plug_into_previous_block(self) -> bool:
         self.set_part_idx(0)  # only one part in simple block like straight, and curve

@@ -30,7 +30,7 @@ class Ramp(PGBlock):
     RADIUS = 40  # meters
     ANGLE = 10  # degree
     LANE_TYPE = (PGLineType.CONTINUOUS, PGLineType.CONTINUOUS)
-    SPEED_LIMIT = 12  # 12 m/s ~= 40 km/h
+    SPEED_LIMIT = 43.2  # km/h, equal to 12 m/s
     CONNECT_PART_LEN = 20
     RAMP_LEN = 15
 
