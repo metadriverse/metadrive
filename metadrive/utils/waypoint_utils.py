@@ -19,7 +19,12 @@ def reconstruct_angular_velocity(headings, time_interval):
     return in rad/s(in world coordinate), with positive value turning left and negative value turning right
     """
     # Calculate the angular velocities
-    angular_velocities = np.diff(headings) / time_interval
+    heading_diff = np.diff(headings)
+    # The headings are in (-pi, pi]. A difference larger than pi means that the heading passed the +-pi line,
+    # so the real change is the difference minus or plus one full turn.
+    passed = np.abs(heading_diff) > np.pi
+    heading_diff[passed] -= np.sign(heading_diff[passed]) * 2 * np.pi
+    angular_velocities = heading_diff / time_interval
     # Append the last angular velocity to match the length of headings
     angular_velocities = np.append(angular_velocities, angular_velocities[-1])
     return angular_velocities

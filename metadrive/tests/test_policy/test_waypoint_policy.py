@@ -105,5 +105,24 @@ def test_waypoint_policy(render=False):
     env.close()
 
 
+def test_angular_velocity_when_heading_passes_pi():
+    """
+    Headings are in (-pi, pi]. When a path turns through the +-pi line, the angular velocity must stay the real
+    turn rate. It must not jump by a full turn per time step.
+    """
+    from metadrive.utils.waypoint_utils import reconstruct_angular_velocity
+
+    dt = 0.1
+    # A steady right turn of 0.15 rad per step that passes -pi between the third and the fourth heading.
+    headings = np.array([-2.823, -2.973, -3.123, -3.273 + 2 * np.pi, -3.423 + 2 * np.pi])
+    np.testing.assert_allclose(reconstruct_angular_velocity(headings, dt), [-1.5] * 5, atol=1e-9)
+    # The same turn to the left.
+    np.testing.assert_allclose(reconstruct_angular_velocity(-headings, dt), [1.5] * 5, atol=1e-9)
+    # Headings that do not pass the +-pi line give exactly the plain difference.
+    headings = np.array([0.3, 0.1, -0.2, 2.9, 2.8])
+    expected = np.append(np.diff(headings) / dt, (2.8 - 2.9) / dt)
+    assert np.array_equal(reconstruct_angular_velocity(headings, dt), expected)
+
+
 if __name__ == '__main__':
     test_waypoint_policy(render=True)
