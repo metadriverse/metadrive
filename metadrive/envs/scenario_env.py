@@ -270,7 +270,7 @@ class ScenarioEnv(BaseEnv):
 
         # heading diff
         ref_line_heading = vehicle.navigation.current_heading_theta_at_long
-        heading_diff = abs(wrap_to_pi(vehicle.heading_theta - ref_line_heading)) / np.pi
+        heading_diff = abs(wrap_to_pi(abs(vehicle.heading_theta - ref_line_heading))) / np.pi
         heading_penalty = -heading_diff * self.config["heading_penalty"]
         reward += heading_penalty
 
