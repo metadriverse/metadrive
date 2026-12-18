@@ -251,7 +251,7 @@ class VehicleAgentManager(BaseAgentManager):
             object_name = self.agent_to_object(agent_name)
         except KeyError:
             if raise_error:
-                raise ValueError("Object {} not found!".format(object_name))
+                raise ValueError("Agent {} not found!".format(agent_name))
             else:
                 return None
         if object_name in self._active_objects:

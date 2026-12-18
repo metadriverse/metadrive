@@ -83,17 +83,18 @@ class BaseManager(Randomizable):
         self.spawned_objects[object.id] = object
         return object
 
-    def clear_objects(self, *args, **kwargs):
+    def clear_objects(self, filter, *args, **kwargs):
         """
-        Call engine.clear_objects() with the same arguments, then remove the cleared objects from
-        self.spawned_objects. Return the ids of the cleared objects.
+        Clear objects with engine.clear_objects(), then remove the cleared objects from self.spawned_objects.
+        Return the ids of the cleared objects.
 
-        filter: a list of object ids, or a function f(obj) -> bool that is called once for each object. The objects
-        for which it returns True are cleared. The function is called for every object in the engine, not only for
-        the objects of this manager. If it selects an object that this manager did not spawn, the engine clears the
-        object and this function then raises KeyError.
+        filter: a list of object ids, or a function f(obj) -> bool. The function is called once for every object in
+        the engine. Only objects spawned by this manager are cleared. engine.clear_objects() clears the matching
+        objects of all managers.
         """
-        exclude_objects = self.engine.clear_objects(*args, **kwargs)
+        if callable(filter):
+            filter = [obj_id for obj_id in self.engine.get_objects(filter) if obj_id in self.spawned_objects]
+        exclude_objects = self.engine.clear_objects(filter, *args, **kwargs)
         for obj in exclude_objects:
             self.spawned_objects.pop(obj)
         return exclude_objects
@@ -102,10 +103,8 @@ class BaseManager(Randomizable):
         """
         Call engine.get_objects(). The result contains the objects of all managers, not only the objects that this
         manager spawned. Use self.spawned_objects to get only the objects of this manager.
-        Pass the filter as a positional argument. With get_objects(filter=...) the engine receives the string
-        "filter" instead of the filter and raises ValueError.
         """
-        return self.engine.get_objects(*args, *kwargs)
+        return self.engine.get_objects(*args, **kwargs)
 
     def change_object_name(self, obj, new_name):
         """
