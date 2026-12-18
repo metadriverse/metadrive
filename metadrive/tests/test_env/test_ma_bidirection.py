@@ -1,3 +1,6 @@
+import numpy as np
+
+from metadrive.envs.marl_envs.marl_bidirection import MultiAgentBidirectionEnv
 from metadrive.envs.metadrive_env import MetaDriveEnv
 from metadrive.policy.idm_policy import IDMPolicy
 from metadrive.envs.marl_envs.multi_agent_metadrive import MULTI_AGENT_METADRIVE_DEFAULT_CONFIG
@@ -33,6 +36,19 @@ def test_ma_bidirection_idm(render=False):
                 break
         assert pass_test
         env.close()
+    finally:
+        env.close()
+
+
+def test_ma_bidirection_env_step():
+    """MultiAgentBidirectionEnv can be reset and stepped, and returns one finite reward per agent."""
+    env = MultiAgentBidirectionEnv({"num_agents": 4})
+    try:
+        obs, _ = env.reset()
+        for _ in range(10):
+            obs, rewards, terminated, truncated, info = env.step({agent_id: [0, 1] for agent_id in obs})
+            assert set(rewards.keys()) == set(obs.keys())
+            assert all(np.isfinite(reward) for reward in rewards.values())
     finally:
         env.close()
 

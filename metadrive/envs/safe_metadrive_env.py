@@ -5,8 +5,9 @@ from metadrive.utils import Config
 
 
 class SafeMetaDriveEnv(MetaDriveEnv):
-    def default_config(self) -> Config:
-        config = super(SafeMetaDriveEnv, self).default_config()
+    @classmethod
+    def default_config(cls) -> Config:
+        config = super(SafeMetaDriveEnv, cls).default_config()
         config.update(
             {
                 "num_scenarios": 100,
