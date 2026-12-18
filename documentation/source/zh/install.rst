@@ -1,4 +1,4 @@
-.. 本页是 install.rst 的中文版，对应 pull request #958 合并时的英文版。
+.. 本页是 install.rst 的中文版，对应 pull request #962 合并时的英文版。
    英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _install_zh:
@@ -87,6 +87,8 @@
     python -m metadrive.pull_asset --update
 
 如果你的机器连不上 GitHub，请看\ :ref:`常见问题排查 <troubleshooting_zh>`，那里讲了怎么手动拷贝素材。
+
+版本号和素材怎么对应、升级之后会发生什么，请看\ :ref:`发布、版本和素材 <release>`。那一页目前只有英文版。
 
 
 .. _install_headless_zh:

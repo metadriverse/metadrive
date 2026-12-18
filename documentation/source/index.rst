@@ -39,6 +39,7 @@ Questions and suggestions are welcome in the `issue tracker <https://github.com/
    get_start.rst
    before_reading.ipynb
    troubleshooting.rst
+   release.rst
 
 .. toctree::
    :maxdepth: 2
@@ -69,6 +70,7 @@ Questions and suggestions are welcome in the `issue tracker <https://github.com/
 
    new_env.ipynb
    system_design.ipynb
+   world.rst
    sensors.ipynb
    top_down_render.ipynb
    panda_render.ipynb
