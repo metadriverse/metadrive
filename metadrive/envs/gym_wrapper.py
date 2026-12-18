@@ -154,7 +154,5 @@ try:
                 assert s == env.config["horizon"] and i["max_step"] and d
                 break
 except:
-    raise ValueError(
-        "Cannot import or run GymWrapper. The usual cause is that `gym` is not installed: `pip install gym`. "
-        "Any other error raised inside metadrive/envs/gym_wrapper.py is also reported with this message."
-    )
+    # Any error raised inside this module, not only a missing `gym` package, is reported with this message.
+    raise ValueError("Cannot import GymWrapper. Make sure you have `gym` installed via `pip install gym`")
