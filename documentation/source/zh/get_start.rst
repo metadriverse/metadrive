@@ -1,5 +1,5 @@
-.. 本页是 get_start.rst 的中文版，对应英文版的 commit d29cf853。
-   英文版有改动时，请同步修改本页，并更新这里的 commit 编号。
+.. 本页是 get_start.rst 的中文版，对应 pull request #908 合并时的英文版。
+   英文版有改动时，请同步修改本页，并把这里改成那个 pull request 的编号。
 
 .. _getting_start_zh:
 
