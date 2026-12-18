@@ -49,6 +49,7 @@ def test_varying_dynamics_vehicle():
 
 
 def test_heavy_vehicle_does_not_sink():
+    """A heavy vehicle should rest at the same height as the default one."""
     heights = {}
     for mass in [1100, 3000]:
         env = VaryingDynamicsEnv({"num_scenarios": 1, "traffic_density": 0, "random_dynamics": {"mass": (mass, mass)}})
