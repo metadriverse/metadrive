@@ -2,6 +2,7 @@ from metadrive import MetaDriveEnv
 from metadrive.component.pgblock.first_block import FirstPGBlock
 from metadrive.component.vehicle.vehicle_type import VaryingDynamicsVehicle, DefaultVehicle
 from metadrive.engine import initialize_engine, close_engine
+from metadrive.envs.varying_dynamics_env import VaryingDynamicsEnv
 
 
 def test_varying_dynamics_vehicle():
@@ -45,6 +46,20 @@ def test_varying_dynamics_vehicle():
 
     finally:
         close_engine()
+
+
+def test_heavy_vehicle_does_not_sink():
+    heights = {}
+    for mass in [1100, 3000]:
+        env = VaryingDynamicsEnv({"num_scenarios": 1, "traffic_density": 0, "random_dynamics": {"mass": (mass, mass)}})
+        try:
+            env.reset()
+            for _ in range(60):
+                env.step([0, 0])
+            heights[mass] = env.agent.origin.getZ()
+        finally:
+            env.close()
+    assert abs(heights[3000] - heights[1100]) < 0.05, heights
 
 
 if __name__ == "__main__":

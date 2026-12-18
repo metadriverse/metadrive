@@ -97,6 +97,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
     CHASSIS_TO_WHEEL_AXIS = 0.2
     SUSPENSION_LENGTH = 15
     SUSPENSION_STIFFNESS = 40
+    MAX_SUSPENSION_FORCE_PER_KG = 6000 / 1100  # [N/kg], keeps Bullet's default cap for the default vehicle
 
     # for random color choosing
     MATERIAL_COLOR_COEFF = 1.6  # to resist other factors, since other setting may make color dark
@@ -686,10 +687,14 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         lateral = self.LATERAL_TIRE_TO_CENTER
         axis_height = self.TIRE_RADIUS - self.CHASSIS_TO_WHEEL_AXIS
         radius = self.TIRE_RADIUS
+        mass = self.config["mass"] if self.config["mass"] else self.MASS
         wheels = []
         for k, pos in enumerate([Vec3(lateral, f_l, axis_height), Vec3(-lateral, f_l, axis_height),
                                  Vec3(lateral, r_l, axis_height), Vec3(-lateral, r_l, axis_height)]):
             wheel = self._add_wheel(pos, radius, True if k < 2 else False, True if k == 0 or k == 2 else False)
+            # Bullet caps the suspension force of each wheel (6000 N by default). Raise the cap for heavy vehicles,
+            # otherwise the four wheels can not hold the chassis and it sinks into the ground.
+            wheel.setMaxSuspensionForce(max(wheel.getMaxSuspensionForce(), self.MAX_SUSPENSION_FORCE_PER_KG * mass))
             wheels.append(wheel)
         return wheels
 
