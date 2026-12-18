@@ -57,7 +57,9 @@ class Lidar(DistanceDetector):
     ):
         res = self._get_lidar_mask(base_vehicle, num_lasers, distance)
         if self.enable_mask:
-            lidar_mask = detector_mask if detector_mask is not None else res[0]
+            # A mask that holds a single False entry is not used. The lidar computes its own mask in that case.
+            use_given_mask = detector_mask is not None and (np.size(detector_mask) != 1 or bool(np.all(detector_mask)))
+            lidar_mask = detector_mask if use_given_mask else res[0]
         else:
             lidar_mask = None
         detected_objects = res[1]

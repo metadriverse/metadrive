@@ -346,6 +346,17 @@ def test_lidar_perceive_with_numpy_detector_mask():
 
         all_off = np.zeros(num_lasers, dtype=bool)
         assert (np.array(lidar.perceive(vehicle, detector_mask=all_off, **kwargs)[0]) == 1.0).all()
+
+        # With one laser, a mask that holds a single False is not used: the result is the same as with no mask.
+        hit_laser = int(np.argmin(default_points))
+        vehicle.set_heading_theta(vehicle.heading_theta + hit_laser * 2 * np.pi / num_lasers)
+        kwargs["num_lasers"] = 1
+        one_laser_points = np.array(lidar.perceive(vehicle, detector_mask=None, **kwargs)[0])
+        assert one_laser_points[0] < 1.0, "The single laser should hit a vehicle"
+        one_off = np.zeros(1, dtype=bool)
+        np.testing.assert_allclose(
+            np.array(lidar.perceive(vehicle, detector_mask=one_off, **kwargs)[0]), one_laser_points
+        )
     finally:
         env.close()
 

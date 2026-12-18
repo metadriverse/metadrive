@@ -7,8 +7,8 @@ from metadrive.utils.pg.utils import ray_localization
 
 def test_edge_network_navigation_follows_the_vehicle():
     """
-    EdgeNetworkNavigation can be reset on a vehicle and updated while the vehicle drives. It reports the lane under
-    the vehicle as current_lane and moves on to the next checkpoints of its route.
+    EdgeNetworkNavigation can be reset on a vehicle and updated while the vehicle drives. current_lane is the start
+    lane after the reset and changes when the replayed vehicle leaves that lane.
     """
     env = ScenarioEnv(
         {
