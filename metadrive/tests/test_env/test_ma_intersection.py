@@ -332,7 +332,7 @@ def test_ma_intersection_close_spawn():
         MultiAgentIntersectionEnv._DEBUG_RANDOM_SEED = None
 
 
-def _test_ma_intersection_reward_done_alignment():
+def test_ma_intersection_reward_done_alignment():
     # out of road
     env = MultiAgentIntersectionEnv({"horizon": 200, "num_agents": 4, "out_of_road_penalty": 777, "crash_done": False})
     try:
