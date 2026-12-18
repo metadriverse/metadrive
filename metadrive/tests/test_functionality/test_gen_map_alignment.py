@@ -1,3 +1,5 @@
+import os
+
 from metadrive.envs.metadrive_env import MetaDriveEnv
 from metadrive.utils import recursive_equal, setup_logger
 
@@ -26,6 +28,9 @@ def test_gen_map_alignment():
 
     finally:
         env.close()
+        if os.path.exists("test_alignment_maps.pickle"):
+            os.remove("test_alignment_maps.pickle")
+    assert not os.path.exists("test_alignment_maps.pickle")
 
 
 if __name__ == "__main__":

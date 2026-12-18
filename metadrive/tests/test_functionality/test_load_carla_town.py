@@ -10,7 +10,7 @@ AS we now add opendrive support through SUMO API, this test script is deprecated
 """
 
 
-def _test_load_carla_town():
+def test_load_carla_town():
     """
     Test opendrive related feature
     Returns: None

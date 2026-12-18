@@ -86,14 +86,14 @@ def verify_installation(cuda=False, camera="main"):
         print("Bullet physics world is launched successfully!")
     finally:
         env.close()
-        if camera == "main":
-            capture_headless_image(cuda)
-        elif camera == "rgb":
-            capture_headless_image(cuda, image_source="rgb_camera")
-        elif camera == "depth":
-            capture_headless_image(cuda, image_source="depth_camera")
-        else:
-            raise ValueError("Can not find camera: {}, please select from [rgb, depth, main]".format(camera))
+    if camera == "main":
+        capture_headless_image(cuda)
+    elif camera == "rgb":
+        capture_headless_image(cuda, image_source="rgb_camera")
+    elif camera == "depth":
+        capture_headless_image(cuda, image_source="depth_camera")
+    else:
+        raise ValueError("Can not find camera: {}, please select from [rgb, depth, main]".format(camera))
 
 
 if __name__ == "__main__":

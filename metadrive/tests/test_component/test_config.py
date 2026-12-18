@@ -126,10 +126,20 @@ def test_config_two_env():
         env_2.close()
 
 
+def test_config_overwrite_restores_default_map():
+    """
+    test_config_overwrite changes the default map of MetaDriveEnv. It must put the old value back.
+    """
+    default_map = METADRIVE_DEFAULT_CONFIG["map"]
+    test_config_overwrite()
+    assert METADRIVE_DEFAULT_CONFIG["map"] == default_map
+
+
 def test_config_overwrite():
     """
     The config in BaseEngine should be the same as env.config, if BaseEngine exists in process
     """
+    default_map = METADRIVE_DEFAULT_CONFIG["map"]
     METADRIVE_DEFAULT_CONFIG["map"] = "S"
     env = MetaDriveEnv({"vehicle_config": dict(show_lidar=False, show_navi_mark=False)})
     try:
@@ -141,6 +151,7 @@ def test_config_overwrite():
         assert env.current_map.blocks[-1].ID == "C" and len(env.current_map.blocks) == 2
         env.close()
     finally:
+        METADRIVE_DEFAULT_CONFIG["map"] = default_map
         env.close()
 
 
