@@ -99,12 +99,14 @@ def torch_value(obs, weights):
     raises KeyError with the weights loaded from that file.
     :params:
         obs: observation
-        weights: a dict that holds the arrays of the value network
+        weights: not used. The function reads the module variable _expert_weights, which is None until
+            torch_expert() has been called once.
     :return:
         value: value predicted by critic
     """
     with torch.no_grad():  # Disable gradient computation
         obs = torch.from_numpy(obs).float().unsqueeze(0).to(device)  # Convert to tensor and move to device
+        weights = _expert_weights
         x = torch.matmul(obs, weights["default_policy/fc_value_1/kernel"]) + weights["default_policy/fc_value_1/bias"]
         x = torch.tanh(x)
         x = torch.matmul(x, weights["default_policy/fc_value_2/kernel"]) + weights["default_policy/fc_value_2/bias"]
