@@ -27,7 +27,7 @@ def test_export_metadrive_scenario_reproduction(num_scenarios=3, render_export_e
     dir1 = None
     try:
         scenarios, done_info = env.export_scenarios(policy, scenario_index=[i for i in range(num_scenarios)])
-        dir1 = pathlib.Path(os.path.dirname(__file__)) / "../test_component/test_export"
+        dir1 = pathlib.Path(os.path.dirname(__file__)) / "export_reproduction"
         save_dataset(
             scenario_list=list(scenarios.values()),
             dataset_name="reconstructed",
@@ -200,7 +200,7 @@ def test_export_waymo_scenario(num_scenarios=3, render_export_env=False, render_
         scenarios, done_info = env.export_scenarios(
             policy, scenario_index=[i for i in range(num_scenarios)], verbose=True
         )
-        dir = pathlib.Path(os.path.dirname(__file__)) / "../test_component/test_export"
+        dir = pathlib.Path(os.path.dirname(__file__)) / "export_waymo_consistency"
         save_dataset(
             scenario_list=list(scenarios.values()), dataset_name="reconstructed", dataset_version="v0", dataset_dir=dir
         )
@@ -250,7 +250,7 @@ def test_export_nuscenes_scenario(num_scenarios=2, render_export_env=False, rend
         scenarios, done_info = env.export_scenarios(
             policy, scenario_index=[i for i in range(num_scenarios)], verbose=True
         )
-        dir = pathlib.Path(os.path.dirname(__file__)) / "../test_component/test_export"
+        dir = pathlib.Path(os.path.dirname(__file__)) / "export_nuscenes_consistency"
         save_dataset(
             scenario_list=list(scenarios.values()), dataset_name="reconstructed", dataset_version="v0", dataset_dir=dir
         )
