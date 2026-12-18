@@ -18,6 +18,7 @@ concurrency:
 jobs:
   code_style:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -36,6 +37,7 @@ jobs:
   scenarionet_test:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Repository Dispatch
         uses: peter-evans/repository-dispatch@v1
@@ -47,6 +49,7 @@ jobs:
   docstring_coverage:
     if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -86,6 +89,7 @@ jobs:
 
   test_functionality:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -110,6 +114,7 @@ jobs:
   test_environment:
     name: test_environment (${{ matrix.tests.name }}, ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -148,6 +153,7 @@ jobs:
 
   test_policy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -171,6 +177,7 @@ jobs:
 
   test_component:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -194,6 +201,7 @@ jobs:
 
   test_export_record_scenario:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -217,6 +225,7 @@ jobs:
 
   test_sensor_pipeline:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -244,6 +253,7 @@ jobs:
 
   test_examples:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -273,6 +283,7 @@ jobs:
 
   test_policy_windows:
     runs-on: windows-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -296,6 +307,7 @@ jobs:
 
   test_ipynb:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -326,6 +338,7 @@ jobs:
 
   test_doc_code:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -356,6 +369,7 @@ jobs:
 
   test_ros:
     runs-on: ubuntu-22.04
+    timeout-minutes: 20
     steps:
       - name: Set up ROS2 humble
         uses: ros-tooling/setup-ros@v0.7
