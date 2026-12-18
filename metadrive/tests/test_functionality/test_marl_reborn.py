@@ -1,5 +1,25 @@
+from metadrive.component.vehicle.vehicle_type import VaryingDynamicsVehicle
 from metadrive.constants import TerminationState
 from metadrive.envs.marl_envs.marl_inout_roundabout import MultiAgentRoundaboutEnv
+
+
+def test_respawn_varying_dynamics():
+    """A replacement vehicle must receive its dynamics config when it resets."""
+    env = MultiAgentRoundaboutEnv(
+        dict(num_agents=2, delay_done=0, vehicle_config=dict(vehicle_model="varying_dynamics", mass=2000))
+    )
+    try:
+        env.reset(seed=0)
+        vehicle = env.agents["agent0"]
+        vehicle.set_position(vehicle.navigation.final_lane.end)
+        obs, _, terminated, _, _ = env.step({name: [0, 0] for name in env.agents})
+
+        assert terminated["agent0"]
+        assert "agent2" in obs
+        assert isinstance(env.agents["agent2"], VaryingDynamicsVehicle)
+        assert env.agents["agent2"].MASS == 2000
+    finally:
+        env.close()
 
 
 def test_respawn():
