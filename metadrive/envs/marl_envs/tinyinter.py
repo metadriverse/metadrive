@@ -368,7 +368,7 @@ class MultiAgentTinyInter(MultiAgentIntersectionEnv):
         # if self.num_RL_agents == self.num_agents:
         #     return org
 
-        return self.agent_manager.filter_RL_agents(org[0])
+        return self.agent_manager.filter_RL_agents(org[0]), self.agent_manager.filter_RL_agents(org[1])
 
     def step(self, actions):
         o, r, tm, tc, i = super(MultiAgentTinyInter, self).step(actions)
@@ -441,7 +441,7 @@ if __name__ == '__main__':
             # "debug_static_world": True,
         }
     )
-    o = env.reset()
+    o, _ = env.reset()
     # env.engine.force_fps.toggle()
     print("vehicle num", len(env.engine.traffic_manager.vehicles))
     print("RL agent num", len(o))
