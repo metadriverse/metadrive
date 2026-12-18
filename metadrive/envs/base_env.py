@@ -512,7 +512,7 @@ class BaseEnv(gym.Env):
         else:
             self.logger.warning(
                 "Panda Rendering is off now, can not render. Please set config['use_render'] = True!",
-                exc_info={"log_once": True}
+                extra={"log_once": True}
             )
         return None
 
