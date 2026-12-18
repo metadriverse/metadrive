@@ -165,6 +165,23 @@ def test_coordinates(render=False):
         env.close()
 
 
+def test_set_heading_theta_in_degree():
+    """
+    BaseVehicle.set_heading_theta(x, in_rad=False) reads x in degrees and gives the same heading as the call in radians.
+    """
+    env = MetaDriveEnv({"num_scenarios": 1, "traffic_density": 0., "map": "S", "use_render": False, "log_level": 50})
+    try:
+        env.reset()
+        for degree in [0, 30, 90, 135, -90]:
+            env.agent.set_heading_theta(np.deg2rad(degree))
+            heading_from_rad = env.agent.heading_theta
+            env.agent.set_heading_theta(degree, in_rad=False)
+            assert abs(wrap_to_pi(env.agent.heading_theta - heading_from_rad)) < 1e-5
+            assert abs(wrap_to_pi(env.agent.heading_theta - np.deg2rad(degree))) < 1e-5
+    finally:
+        env.close()
+
+
 def test_set_angular_v_and_set_v_no_friction(render=False):
     env = MetaDriveEnv(
         {

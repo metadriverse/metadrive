@@ -1050,7 +1050,7 @@ class BaseVehicle(BaseObject, BaseVehicleState):
         :param heading_theta: float in rad
         :param in_rad: when set to True, heading theta should be in rad, otherwise, in degree
         """
-        super(BaseVehicle, self).set_heading_theta(heading_theta - np.pi / 2, in_rad)
+        super(BaseVehicle, self).set_heading_theta(heading_theta - (np.pi / 2 if in_rad else 90), in_rad)
         self.last_heading_dir = self.heading
 
     @property
