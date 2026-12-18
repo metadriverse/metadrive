@@ -56,6 +56,8 @@ jobs:
         python-version: ["3.12"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Set up Python 3.10 / 3.12
         uses: actions/setup-python@v5
         with:
@@ -68,10 +70,10 @@ jobs:
         run: |
           after=$(docstr-coverage --percentage-only --fail-under 0 metadrive/)
           echo "after=$after" >> "$GITHUB_ENV"
-      - name: Checkout the main branch
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      # The pull request is checked out as a merge commit, and its first parent is the base it was merged into.
+      # Comparing against that commit, not the newest main, keeps the check correct when main moves during the run.
+      - name: Checkout the base commit
+        run: git checkout HEAD^1
       - name: Get pre-PR docstring coverage
         run: |
           before=$(docstr-coverage --percentage-only --fail-under 0 metadrive/)

@@ -2,7 +2,6 @@
 Most of the code in this file is copied from gym==0.17.2
 """
 import hashlib
-import logging
 import os
 import struct
 import uuid
@@ -21,8 +20,10 @@ def get_np_random(seed=None, return_seed=False):
     Returns: rng (with seed)
 
     """
+    if isinstance(seed, np.integer):
+        seed = int(seed)
     if seed is not None and not (isinstance(seed, int) and 0 <= seed):
-        raise logging.error('Seed must be a non-negative integer or omitted, not {}'.format(seed))
+        raise ValueError('Seed must be a non-negative integer or omitted, not {}'.format(seed))
 
     seed = create_seed(seed)
 
@@ -80,7 +81,7 @@ def create_seed(a=None, max_bytes=8):
     elif isinstance(a, int):
         a = a % 2**(8 * max_bytes)
     else:
-        raise logging.error('Invalid type for seed: {} ({})'.format(type(a), a))
+        raise TypeError('Invalid type for seed: {} ({})'.format(type(a), a))
 
     return a
 
@@ -100,7 +101,7 @@ def _bigint_from_bytes(bytes):
 def _int_list_from_bigint(bigint):
     # Special case 0
     if bigint < 0:
-        raise logging.error('Seed must be non-negative, not {}'.format(bigint))
+        raise ValueError('Seed must be non-negative, not {}'.format(bigint))
     elif bigint == 0:
         return [0]
 

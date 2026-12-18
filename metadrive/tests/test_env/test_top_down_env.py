@@ -39,6 +39,36 @@ def test_top_down_rendering():
             env.close()
 
 
+def test_top_down_past_pos_side():
+    """A past position on the left of the ego car is drawn left of the image center, one behind it below."""
+    import pygame
+    from metadrive.constants import DEFAULT_AGENT
+
+    env = TopDownMetaDrive(dict(num_scenarios=1, map="S", traffic_density=0.0))
+    try:
+        env.reset()
+        obs = env.observations[DEFAULT_AGENT]
+        position = np.asarray(env.agent.position)
+        heading = env.agent.heading_theta
+        forward_dir = np.array([np.cos(heading), np.sin(heading)])
+        left_dir = np.array([-np.sin(heading), np.cos(heading)])
+
+        # A past position 5 m behind and 3 m to the left of the car, followed by fillers so that it gets drawn.
+        obs.stack_past_pos.clear()
+        obs.stack_past_pos.append(position - 5 * forward_dir + 3 * left_dir)
+        for _ in range(obs.frame_skip - 1):
+            obs.stack_past_pos.append(position)
+        obs.render()
+
+        center = obs.resolution[0] / 2
+        xs, ys = np.nonzero(pygame.surfarray.array3d(obs.canvas_past_pos)[..., 0])
+        expected_x = center - 3 * obs.scaling
+        expected_y = center + 5 * obs.scaling
+        assert np.any((np.abs(xs - expected_x) <= 1.5) & (np.abs(ys - expected_y) <= 1.5)), (xs, ys)
+    finally:
+        env.close()
+
+
 def _vis_top_down_with_panda_render():
     env = TopDownMetaDrive(dict(use_render=True))
     try:
