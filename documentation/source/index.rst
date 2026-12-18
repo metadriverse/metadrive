@@ -12,19 +12,22 @@ MetaDrive Documentation
 
 
 Welcome to the MetaDrive documentation!
-MetaDrive is an efficient and compositional driving simulator with the following key features:
+MetaDrive is a driving simulator for research on reinforcement learning (RL) and autonomous driving.
+You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
-* Compositional: It supports generating infinite scenes with various road maps and traffic settings for the research of generalizable RL.
-* Lightweight: It is easy to install and run. It can run up to 1,500 FPS on a standard PC.
-* Realistic: Accurate physics simulation and multiple sensory input including Lidar, RGB images, top-down semantic map and first-person view images.
+* **It builds many different scenarios.** A scenario is one road map plus the traffic on it. MetaDrive can generate an unlimited number of scenarios. It can also replay real driving recordings from datasets such as nuScenes and Waymo.
+* **It is small and fast.** You install it with three commands on Linux, Windows or macOS. With no graphics, it runs roughly 800 to 1,500 simulation steps per second on a desktop CPU.
+* **It simulates physics and sensors.** A physics engine computes how each vehicle moves and collides. Sensors include Lidar and three kinds of camera: color, depth and semantic. MetaDrive can also draw a simple 2D picture of the road from above.
 
+Where to start
+##############
 
-This documentation brings you the information on installation, usages and more of MetaDrive!
+* New to MetaDrive? Read :ref:`install`, then :ref:`getting_start`.
+* Something does not work? Read :ref:`troubleshooting`.
+* Looking for a topic? Use the menu on the left.
 
-You can also visit the `GitHub repo <https://github.com/metadriverse/metadrive>`_ of MetaDrive.
-Please feel free to contact us if you have any suggestions or ideas!
-
-
+The source code is in the `GitHub repository <https://github.com/metadriverse/metadrive>`_.
+Questions and suggestions are welcome in the `issue tracker <https://github.com/metadriverse/metadrive/issues>`_.
 
 
 .. toctree::
@@ -35,6 +38,7 @@ Please feel free to contact us if you have any suggestions or ideas!
    install.rst
    get_start.rst
    before_reading.ipynb
+   troubleshooting.rst
 
 .. toctree::
    :hidden:
@@ -50,8 +54,8 @@ Please feel free to contact us if you have any suggestions or ideas!
    multigoal_intersection.ipynb
 
 .. toctree::
-   :includehidden:
-   :maxdepth: 1
+   :hidden:
+   :maxdepth: 2
    :caption: Concepts and Customization
 
    new_env.ipynb
@@ -103,8 +107,7 @@ Please feel free to contact us if you have any suggestions or ideas!
     <br><br>
 
 
-We also make a video to benchmark the FPS of MetaDrive in different platforms. It can run at +2000FPS at MacBook Pro. Please checkout the
-`YouTube video <https://youtu.be/8P4jKAvq_54>`_.
+The video above shows MetaDrive running. A second video on `YouTube <https://youtu.be/8P4jKAvq_54>`_ shows its speed on different machines.
 
 
 Relevant Projects
@@ -164,14 +167,13 @@ And more:
 Citation
 ########
 
-You can read `our white paper <https://arxiv.org/pdf/2109.12674.pdf>`_ describing the details of MetaDrive! If you use MetaDrive in your own work, please cite:
+The `MetaDrive paper <https://arxiv.org/pdf/2109.12674.pdf>`_ describes the design in detail. If you use MetaDrive in your work, please cite:
 
 .. code-block:: latex
 
-    @article{li2021metadrive,
-      title={MetaDrive: Composing Diverse Driving Scenarios for Generalizable Reinforcement Learning},
-      author={Li, Quanyi and Peng, Zhenghao and Xue, Zhenghai and Zhang, Qihang and Zhou, Bolei},
-      journal={arXiv preprint arXiv:2109.12674},
-      year={2021}
+    @article{li2022metadrive,
+      title={Metadrive: Composing diverse driving scenarios for generalizable reinforcement learning},
+      author={Li, Quanyi and Peng, Zhenghao and Feng, Lan and Zhang, Qihang and Xue, Zhenghai and Zhou, Bolei},
+      journal={IEEE Transactions on Pattern Analysis and Machine Intelligence},
+      year={2022}
     }
-

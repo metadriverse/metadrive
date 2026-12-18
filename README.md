@@ -17,30 +17,31 @@
 [
 <a href="https://metadrive-simulator.readthedocs.io">Documentation</a>
 |
-<a href="https://github.com/metadriverse/metadrive?tab=readme-ov-file#-examples">Colab Examples</a>
+<a href="https://colab.research.google.com/github/metadriverse/metadrive/blob/main/metadrive/examples/Basic_MetaDrive_Usages.ipynb">Colab Example</a>
 |
-<a href="https://www.youtube.com/embed/3ziJPqC_-T4">Demo Video</a>
+<a href="https://www.youtube.com/watch?v=3ziJPqC_-T4">Demo Video</a>
 |
-<a href="https://metadriverse.github.io/metadrive-simulator/">Website</a>
+<a href="https://metadriverse.github.io/metadrive/">Website</a>
 |
 <a href="https://arxiv.org/pdf/2109.12674.pdf">Paper</a>
 |
-<a href="https://metadriverse.github.io/">Relevant Projects</a>
+<a href="https://metadriverse.github.io/">Related Projects</a>
 ]
 </strong>
 </div>
 
 <br>
 
-MetaDrive is a driving simulator with the following key features:
+MetaDrive is a driving simulator for research on reinforcement learning (RL) and autonomous driving.
+You write a program that drives a car, and MetaDrive simulates the road, the traffic and the car.
 
-- **Compositional**: It supports synthesising infinite scenes with various road maps and traffic settings or loading real-world driving logs for the research of generalizable RL. 
-- **Lightweight**: It is easy to install and run on Linux/Windows/MacOS with sensor simulation support. It can run up to +1000 FPS on a standard PC.
-- **Realistic**: Accurate physics simulation and multiple sensory input including point cloud, RGB/Depth/Semantic images, top-down semantic map and first-person view images. 
+- **It builds many different scenarios.** A scenario is one road map plus the traffic on it. MetaDrive can generate an unlimited number of scenarios. It can also replay real driving recordings from datasets such as nuScenes and Waymo.
+- **It is small and fast.** You install it with three commands on Linux, Windows or macOS. With no graphics, it runs roughly 800 to 1,500 simulation steps per second on a desktop CPU.
+- **It simulates physics and sensors.** A physics engine computes how each vehicle moves and collides. Sensors include Lidar and three kinds of camera: color, depth and semantic. MetaDrive can also draw a simple 2D picture of the road from above.
 
+## 🛠 Install
 
-## 🛠 Quick Start
-Install MetaDrive via:
+You need Python 3.9 to 3.12 and `git`.
 
 ```bash
 git clone https://github.com/metadriverse/metadrive.git
@@ -48,93 +49,90 @@ cd metadrive
 pip install -e .
 ```
 
-You can verify the installation of MetaDrive via running the testing script:
+Stay in the `metadrive` folder and check that it works:
 
 ```bash
-# Go to a folder where no sub-folder calls metadrive
 python -m metadrive.examples.profile_metadrive
 ```
 
-*Note that please do not run the above command in a folder that has a sub-folder called `./metadrive`.*
+The first run downloads about 130 MB of 3D models and sample maps. The script then prints one line for every 100 simulation steps. The last line shows the average FPS, which here means simulation steps per second. This check opens no window, so it also works on a server.
 
-## 🚕 Examples
-We provide [examples](https://github.com/metadriverse/metadrive/tree/main/metadrive/examples) to demonstrate features and basic usages of MetaDrive after the local installation.
-There is an `.ipynb` example which can be directly opened in Colab. [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/metadriverse/metadrive/blob/main/metadrive/examples/Basic_MetaDrive_Usages.ipynb)
+Two warnings:
 
-Also, you can try examples in the documentation directly in Colab! See more details in [Documentations](#-documentations).
+- **Do not use `pip install metadrive-simulator`.** That package on PyPI is older than this repository.
+- **Run commands and save your scripts inside the `metadrive` folder you cloned, or in an unrelated folder.** Do not use the folder one level above the clone. There, Python fails with `ImportError: cannot import name 'MetaDriveEnv' from 'metadrive' (unknown location)`.
 
-### Single Agent Environment
-Run the following command to launch a simple driving scenario with auto-drive mode on. Press W, A, S, D to drive the vehicle manually.
+The [installation page](https://metadrive-simulator.readthedocs.io/en/latest/install.html) covers servers and other machines without a display. If something fails, see [Troubleshooting](https://metadrive-simulator.readthedocs.io/en/latest/troubleshooting.html).
+
+## 🚕 Try it (needs a display)
+
+The four examples below open a 3D window. They need a machine with a display and a GPU. On a server, skip to [Use it in your code](#-use-it-in-your-code).
+
+**Drive in a generated scenario.** The car starts by driving itself. Press `T` to drive it yourself, then use `W`, `A`, `S`, `D`. Press `H` to list the other keys and `Esc` to quit.
+
 ```bash
 python -m metadrive.examples.drive_in_single_agent_env
 ```
-Run the following command to launch a safe driving scenario, which includes more complex obstacles and cost to be yielded. 
+
+**Drive in a safety scenario.** The road has obstacles such as traffic cones and stopped cars. Each collision adds to a number called the cost. The window shows the total cost.
 
 ```bash
 python -m metadrive.examples.drive_in_safe_metadrive_env
 ```
 
-### Multi-Agent Environment
-
-You can also launch an instance of Multi-Agent scenario as follows
+**Watch many cars at once.** Each car is controlled separately. This is called a multi-agent scenario.
 
 ```bash
 python -m metadrive.examples.drive_in_multi_agent_env --env roundabout
 ```
-```--env```  accepts following parmeters: `roundabout` (default), `intersection`, `tollgate`, `bottleneck`, `parkinglot`, `pgmap`.
-Adding ```--top_down``` can launch top-down pygame renderer. 
 
+`--env` chooses the road layout. It accepts `roundabout` (the default), `intersection`, `tollgate`, `bottleneck`, `parkinglot` and `pgma`. The last one is a generated map. Add `--top_down` to see the 2D picture from above in place of the 3D window.
 
-
-
-### Real Environment
-Running the following script enables driving in a scenario constructed from nuScenes dataset or Waymo dataset.
+**Drive in a real recording.** MetaDrive includes a few sample scenarios from nuScenes and Waymo.
 
 ```bash
 python -m metadrive.examples.drive_in_real_env
 ```
 
-The default real-world dataset is nuScenes.
-Use ```--waymo``` to visualize Waymo scenarios.
-Traffic vehicles can not response to surrounding vchicles if directly replaying them.
-Add argument ```--reactive_traffic``` to use an IDM policy control them and make them reactive.
-Press key ```r``` for loading a new scenario, and ```b``` or ```q``` for switching perspective. 
+You drive one car. The other cars repeat what they did in the recording, so they do not react to you. Add `--reactive_traffic` to make them react. Add `--waymo` to use the Waymo samples. The default is nuScenes. Press `R` to load another scenario.
 
+## 🚀 Use it in your code
 
-
-### Basic Usage
-To build the RL environment in python script, you can simply code in the Farama Gymnasium format as:
+MetaDrive follows [Gymnasium](https://gymnasium.farama.org/), the standard interface for RL environments. This script needs no display and no GPU:
 
 ```python
-from metadrive.envs.metadrive_env import MetaDriveEnv
+from metadrive import MetaDriveEnv
 
-env = MetaDriveEnv(config={"use_render": True})
+env = MetaDriveEnv()
 obs, info = env.reset()
-for i in range(1000):
-    obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+for step in range(1000):
+    action = env.action_space.sample()  # [steering, pedal], each from -1 to 1
+    obs, reward, terminated, truncated, info = env.step(action)
     if terminated or truncated:
-        env.reset()
+        obs, info = env.reset()
 env.close()
 ```
 
+[Getting Started](https://metadrive-simulator.readthedocs.io/en/latest/get_start.html) explains each line, and shows how to watch the car and how to change the map and the traffic.
 
-## 🏫 Documentations
+To train a driving agent, see [Training](https://metadrive-simulator.readthedocs.io/en/latest/training.html).
 
-Please find more details in: https://metadrive-simulator.readthedocs.io
+## 🚧 Limits
 
-### Running Examples in Doc
-The documentation is built with `.ipynb` so every example can run locally
-or with colab. For Colab running, on the Colab interface, click “GitHub,” enter the URL of MetaDrive:
-https://github.com/metadriverse/metadrive, and hit the search icon.
-After running examples, you are expected to get the same output and visualization results as the documentation!
+- Camera sensors and the 3D window need a GPU. They are much slower than the speed quoted above.
+- The graphics are simple. They are not photo-realistic.
+- One Python process can run one environment at a time. For parallel training, use one process per environment.
+- Only a few sample scenarios from nuScenes and Waymo are included. To load full datasets, use the separate tool [ScenarioNet](https://github.com/metadriverse/scenarionet).
 
-For example, hitting the following icon opens the source `.ipynb` file of the documentation section: [Environments](https://metadrive-simulator.readthedocs.io/en/latest/rl_environments.html).
+## 🏫 Documentation
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/metadriverse/metadrive/blob/main/documentation/source/rl_environments.ipynb)
+The full documentation is at https://metadrive-simulator.readthedocs.io.
 
-## 📎 References
+Most pages are Jupyter notebooks, which mix text with runnable code. Each notebook page has an "Open in Colab" button that runs the page in your browser. The notebook files are in [documentation/source](https://github.com/metadriverse/metadrive/tree/main/documentation/source).
 
-If you use MetaDrive in your own work, please cite:
+## 📎 Citation
+
+If you use MetaDrive in your work, please cite:
 
 ```latex
 @article{li2022metadrive,
@@ -145,15 +143,13 @@ If you use MetaDrive in your own work, please cite:
 }
 ```
 
+## Acknowledgements
 
-## Acknowledgement
-
-The simulator can not be built without the help from Panda3D community and the following open-sourced projects:
+MetaDrive is built on the [Panda3D](https://www.panda3d.org/) game engine. It could not have been built without the Panda3D community and these open-source projects:
 - panda3d-simplepbr: https://github.com/Moguri/panda3d-simplepbr
 - panda3d-gltf: https://github.com/Moguri/panda3d-gltf
 - RenderPipeline (RP): https://github.com/tobspr/RenderPipeline
-- Water effect for RP: https://github.com/kergalym/RenderPipeline 
+- Water effect for RP: https://github.com/kergalym/RenderPipeline
 - procedural_panda3d_model_primitives: https://github.com/Epihaius/procedural_panda3d_model_primitives
 - DiamondSquare for terrain generation: https://github.com/buckinha/DiamondSquare
 - KITSUNETSUKI-Asset-Tools: https://github.com/kitsune-ONE-team/KITSUNETSUKI-Asset-Tools
-
