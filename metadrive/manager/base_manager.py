@@ -81,19 +81,22 @@ class BaseManager(Randomizable):
         self.spawned_objects[object.id] = object
         return object
 
-    def clear_objects(self, *args, **kwargs):
+    def clear_objects(self, filter, *args, **kwargs):
         """
         Same as the function in engine, clear objects, Return exclude object ids
 
-        filter: A list of object ids or a function returning a list of object id
+        filter: A list of object ids, or a function that takes an object and returns True if it should be cleared.
+        The function is applied to the objects spawned by this manager only.
         """
-        exclude_objects = self.engine.clear_objects(*args, **kwargs)
+        if callable(filter):
+            filter = [obj_id for obj_id, obj in self.spawned_objects.items() if filter(obj)]
+        exclude_objects = self.engine.clear_objects(filter, *args, **kwargs)
         for obj in exclude_objects:
             self.spawned_objects.pop(obj)
         return exclude_objects
 
     def get_objects(self, *args, **kwargs):
-        return self.engine.get_objects(*args, *kwargs)
+        return self.engine.get_objects(*args, **kwargs)
 
     def change_object_name(self, obj, new_name):
         """

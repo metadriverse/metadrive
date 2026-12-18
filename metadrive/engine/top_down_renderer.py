@@ -565,20 +565,23 @@ class TopDownRenderer:
             )
 
         if self.show_agent_name:
-            raise ValueError("This function is broken")
-            # FIXME check this later
             if self.pygame_font is None:
                 self.pygame_font = pygame.font.SysFont("Arial.ttf", 30)
             agents = [agent.name for agent in list(self.engine.agents.values())]
-            for v in self.history_objects[i]:
-                if v.name in agents:
-                    position = self._frame_canvas.pos2pix(*v.position)
-                    new_position = (position[0] - off[0], position[1] - off[1])
-                    img = self.pygame_font.render(
-                        text=self.engine.object_to_agent(v.name),
-                        antialias=True,
-                        color=(0, 0, 0, 128),
-                    )
+            for obj in self.history_objects[i]:
+                if obj.name in agents:
+                    pix = self._frame_canvas.pos2pix(*obj.position)
+                    if self.target_agent_heading_up:
+                        # The screen shows the frame canvas rotated around the tracked agent, which is at the center.
+                        angle = np.deg2rad(rotation)
+                        dx, dy = pix[0] - position[0], pix[1] - position[1]
+                        new_position = (
+                            size[0] / 2 + dx * np.cos(angle) + dy * np.sin(angle),
+                            size[1] / 2 - dx * np.sin(angle) + dy * np.cos(angle)
+                        )
+                    else:
+                        new_position = (pix[0] - off[0], pix[1] - off[1])
+                    img = self.pygame_font.render(self.engine.object_to_agent(obj.name), True, (0, 0, 0, 128))
                     # img.set_alpha(None)
                     self.screen_canvas.blit(
                         source=img,

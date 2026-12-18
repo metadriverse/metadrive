@@ -152,22 +152,17 @@ class PGTrafficManager(BaseManager):
         states = dict()
         traffic_states = dict()
         for vehicle in self._traffic_vehicles:
-            traffic_states[vehicle.index] = vehicle.get_state()
+            traffic_states[vehicle.name] = vehicle.get_state()
 
         # collect other vehicles
         if self.mode in {TrafficMode.Trigger, TrafficMode.Hybrid}:
             for v_b in self.block_triggered_vehicles:
-                for vehicle in v_b.vehicles:
-                    traffic_states[vehicle.index] = vehicle.get_state()
+                for vehicle in self.get_objects(v_b.vehicles).values():
+                    traffic_states[vehicle.name] = vehicle.get_state()
         states[TRAFFIC_VEHICLES] = traffic_states
         active_obj = copy.copy(self.engine.agent_manager._active_objects)
-        pending_obj = copy.copy(self.engine.agent_manager._pending_objects)
         dying_obj = copy.copy(self.engine.agent_manager._dying_objects)
         states[TARGET_VEHICLES] = {k: v.get_state() for k, v in active_obj.items()}
-        states[TARGET_VEHICLES] = merge_dicts(
-            states[TARGET_VEHICLES], {k: v.get_state()
-                                      for k, v in pending_obj.items()}, allow_new_keys=True
-        )
         states[TARGET_VEHICLES] = merge_dicts(
             states[TARGET_VEHICLES], {k: v_count[0].get_state()
                                       for k, v_count in dying_obj.items()},
@@ -186,20 +181,18 @@ class PGTrafficManager(BaseManager):
         vehicles = dict()
         for vehicle in self._traffic_vehicles:
             init_state = vehicle.get_state()
-            init_state["index"] = vehicle.index
+            init_state["index"] = vehicle.name
             init_state["type"] = vehicle.class_name
-            init_state["enable_respawn"] = vehicle.enable_respawn
-            vehicles[vehicle.index] = init_state
+            vehicles[vehicle.name] = init_state
 
         # collect other vehicles
         if self.mode in {TrafficMode.Trigger, TrafficMode.Hybrid}:
             for v_b in self.block_triggered_vehicles:
-                for vehicle in v_b.vehicles:
+                for vehicle in self.get_objects(v_b.vehicles).values():
                     init_state = vehicle.get_state()
                     init_state["type"] = vehicle.class_name
-                    init_state["index"] = vehicle.index
-                    init_state["enable_respawn"] = vehicle.enable_respawn
-                    vehicles[vehicle.index] = init_state
+                    init_state["index"] = vehicle.name
+                    vehicles[vehicle.name] = init_state
         return vehicles
 
     def _propose_vehicle_configs(self, lane: AbstractLane):
