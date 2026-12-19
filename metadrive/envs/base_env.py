@@ -7,11 +7,11 @@ import gymnasium as gym
 import numpy as np
 from panda3d.core import PNMImage
 
-from metadrive import constants
 from metadrive.component.sensors.base_camera import BaseCamera
 from metadrive.component.sensors.dashboard import DashBoard
 from metadrive.component.sensors.distance_detector import LaneLineDetector, SideDetector
 from metadrive.component.sensors.lidar import Lidar
+from metadrive.component.sensors.mini_map import MiniMap
 from metadrive.constants import DEFAULT_SENSOR_HPR, DEFAULT_SENSOR_OFFSET
 from metadrive.constants import RENDER_MODE_NONE, DEFAULT_AGENT
 from metadrive.constants import RENDER_MODE_ONSCREEN, RENDER_MODE_OFFSCREEN
@@ -599,11 +599,18 @@ class BaseEnv(gym.Env):
                 if bev_cam:
                     self.main_camera.stop_track()
                     self.main_camera.set_bird_view_pos_hpr(current_track_agent.position)
-                for name, sensor in self.engine.sensors.items():
-                    if hasattr(sensor, "track") and name != "main_camera":
-                        sensor.track(current_track_agent.origin, DEFAULT_SENSOR_OFFSET, DEFAULT_SENSOR_HPR)
+                self._track_sensors(current_track_agent)
         # Step the env to avoid the black screen in the first frame.
         self.engine.taskMgr.step()
+
+    def _track_sensors(self, agent):
+        for name, sensor in self.engine.sensors.items():
+            if name == "main_camera" or not hasattr(sensor, "track"):
+                continue
+            if isinstance(sensor, MiniMap):
+                sensor.track(agent.origin, *sensor.default_pose)
+            else:
+                sensor.track(agent.origin, DEFAULT_SENSOR_OFFSET, DEFAULT_SENSOR_HPR)
 
     def _get_reset_return(self, reset_info):
         # TODO: figure out how to get the information of the before step
@@ -950,10 +957,7 @@ class BaseEnv(gym.Env):
                 new_v = get_np_random().choice(agents)
                 current_track_agent = new_v
         self.main_camera.track(current_track_agent)
-        for name, sensor in self.engine.sensors.items():
-            if hasattr(sensor, "track") and name != "main_camera":
-                sensor.track(current_track_agent.origin, constants.DEFAULT_SENSOR_OFFSET, DEFAULT_SENSOR_HPR)
-        return
+        self._track_sensors(current_track_agent)
 
     def next_seed_reset(self):
         if self.current_seed + 1 < self.start_index + self.num_scenarios:
