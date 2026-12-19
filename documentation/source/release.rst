@@ -143,14 +143,18 @@ This happens, for example, when a training script starts many worker processes o
 
 A program that downloads the assets holds a lock file named ``assets.lock`` in the package folder.
 A second program tries to get the lock for one second.
-If it cannot get the lock, it does not download. It prints this line twice, and then the second line::
+If it cannot get the lock, it does not download. It prints this line::
 
     Another instance of this program is already running. Wait for the asset pulling finished from another program...
-    Assets not pulled yet. Waiting for 10 seconds...
 
-It prints the second line every 10 seconds until the file ``assets/version.txt`` exists. Then it continues.
-
-If the download in the first program fails, the waiting programs wait forever.
+It then waits until the first program releases the lock, and it does not touch the files of the first program.
+This also holds for an update, when an older ``assets`` folder is still there.
+When the lock is free, the waiting program continues with the assets of the first program.
+If the assets folder is missing afterwards, the waiting program stops with a ``ValueError`` that says so.
+This happens when the download in the first program failed on a first install.
+In an update where the download in the first program failed, the old assets are still there, and the waiting program continues with them.
+On Linux and macOS, the lock file ``assets.lock`` stays in the package folder afterwards. This is on purpose.
+On Windows, the ``filelock`` package removes the lock file when the lock is released.
 To avoid the wait altogether, run ``python -m metadrive.pull_asset`` once before you start many programs.
 
 
