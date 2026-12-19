@@ -861,12 +861,23 @@ class BaseEnv(gym.Env):
         Run the given scenarios with the given policies, record them and return them in the unified scenario
         description format. One frame is recorded per env.step(), which is 10 Hz with the default
         physics_world_step_size and decision_repeat.
+
+        In a multi-agent environment, policies maps each agent id to a function. With allow_respawn=True, agents
+        that enter later get new ids, so pass a collections.defaultdict or set allow_respawn=False.
         """
         def _act(observation):
             if isinstance(policies, dict):
                 ret = {}
                 for id, o in observation.items():
-                    ret[id] = policies[id](o)
+                    try:
+                        policy = policies[id]
+                    except KeyError as error:
+                        raise KeyError(
+                            "policies has no function for agent {!r}. With allow_respawn=True, a new agent with a "
+                            "new id enters when an agent finishes its drive. Set allow_respawn=False, or pass a "
+                            "collections.defaultdict that returns a function for any id.".format(id)
+                        ) from error
+                    ret[id] = policy(o)
             else:
                 ret = policies(observation)
             return ret
