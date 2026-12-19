@@ -269,6 +269,11 @@ class BaseAgentManager(BaseManager):
         self._active_objects = {v.name: v for v in init_objects.values()}
 
         # real init {obj_name: space} map
+        # Observation objects created for respawned agents are not reused in the next episode
+        init_observations = list(self._init_observations.values())
+        for obs in self.observations.values():
+            if not any(obs is init_obs for init_obs in init_observations):
+                obs.destroy()
         self.observations = dict()
         self.observation_spaces = dict()
         self.action_spaces = dict()

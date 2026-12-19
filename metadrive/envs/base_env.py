@@ -326,6 +326,7 @@ class BaseEnv(gym.Env):
 
         # observation and action space
         self.agent_manager = self._get_agent_manager()
+        self.agent_manager.respawn_observation_fn = self._get_observation_for_respawned_vehicle
 
         # lazy initialization, create the main simulation in the lazy_init() func
         # self.engine: Optional[BaseEngine] = None
@@ -422,6 +423,14 @@ class BaseEnv(gym.Env):
 
     def _get_agent_manager(self):
         return VehicleAgentManager(init_observations=self._get_observations())
+
+    def _get_observation_for_respawned_vehicle(self, vehicle):
+        """
+        Create a new observation object for a vehicle that enters after an agent finished its drive
+        """
+        observation = self.get_single_observation()
+        observation.reset(self, vehicle)
+        return observation
 
     def lazy_init(self):
         """

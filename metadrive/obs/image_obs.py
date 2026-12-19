@@ -41,6 +41,13 @@ class ImageStateObservation(BaseObservation):
     def observe(self, vehicle: BaseVehicle):
         return {self.IMAGE: self.img_obs.observe(), self.STATE: self.state_obs.observe(vehicle)}
 
+    def reset(self, env, vehicle=None):
+        """
+        Clear the image stack, so the older slots do not hold images of the previous episode
+        """
+        self.img_obs.reset(env, vehicle)
+        self.state_obs.reset(env, vehicle)
+
     def destroy(self):
         super(ImageStateObservation, self).destroy()
         self.img_obs.destroy()
@@ -99,7 +106,7 @@ class ImageObservation(BaseObservation):
         :param vehicle: BaseVehicle
         :return: None
         """
-        self.state = np.zeros(self.observation_space.shape, dtype=np.float32)
+        self.state = np.zeros(self.observation_space.shape, dtype=self.observation_space.dtype)
         if self.enable_cuda:
             self.state = cp.asarray(self.state)
 
