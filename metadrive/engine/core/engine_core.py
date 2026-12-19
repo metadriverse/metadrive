@@ -1,3 +1,4 @@
+import atexit
 import os
 import gc
 from panda3d.core import TexturePool, ModelPool
@@ -34,6 +35,19 @@ import subprocess
 from metadrive.utils.utils import is_port_occupied
 
 logger = get_logger()
+
+# Bullet worlds that have a Python contact callback. Panda3D keeps the callback in a global variable, and if it is
+# still set when the interpreter has shut down, the process crashes at exit (exit code 139 with Panda3D 1.10.16).
+# EngineCore.close() clears it. This list lets an exit handler clear it for engines that were never closed.
+_worlds_with_contact_callback = []
+
+
+def _clear_contact_callbacks_at_exit():
+    while _worlds_with_contact_callback:
+        _worlds_with_contact_callback.pop().clearContactAddedCallback()
+
+
+atexit.register(_clear_contact_callbacks_at_exit)
 
 
 def _suppress_warning():
@@ -286,6 +300,7 @@ class EngineCore(ShowBase.ShowBase):
 
         # collision callback
         self.physics_world.dynamic_world.setContactAddedCallback(PythonCallbackObject(collision_callback))
+        _worlds_with_contact_callback.append(self.physics_world.dynamic_world)
 
         # for real time simulation
         self.force_fps = ForceFPS(self)
@@ -461,6 +476,8 @@ class EngineCore(ShowBase.ShowBase):
         if self.sky_box:
             self.sky_box.destroy()
         self.physics_world.dynamic_world.clearContactAddedCallback()
+        if self.physics_world.dynamic_world in _worlds_with_contact_callback:
+            _worlds_with_contact_callback.remove(self.physics_world.dynamic_world)
         self.physics_world.destroy()
         self.destroy()
         close_asset_loader()
