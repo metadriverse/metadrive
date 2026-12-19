@@ -871,12 +871,12 @@ class BaseEnv(gym.Env):
                 for id, o in observation.items():
                     try:
                         policy = policies[id]
-                    except KeyError:
+                    except KeyError as error:
                         raise KeyError(
                             "policies has no function for agent {!r}. With allow_respawn=True, a new agent with a "
                             "new id enters when an agent finishes its drive. Set allow_respawn=False, or pass a "
                             "collections.defaultdict that returns a function for any id.".format(id)
-                        ) from None
+                        ) from error
                     ret[id] = policy(o)
             else:
                 ret = policies(observation)
