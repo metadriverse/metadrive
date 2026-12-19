@@ -32,6 +32,8 @@ class VehicleAgentManager(BaseAgentManager):
         self._infinite_agents = None
 
         self._dying_objects = {}  # BaseVehicles which will be recycled after the delay_done time
+        # Set by the env. Called with a respawned vehicle, it returns a new observation object for that vehicle.
+        self.respawn_observation_fn = None
         self._agents_finished_this_frame = dict()  # for observation space
         self.next_agent_count = 0
 
@@ -149,10 +151,12 @@ class VehicleAgentManager(BaseAgentManager):
         new_v_name = vehicle.name
         self._agent_to_object[agent_name] = new_v_name
         self._object_to_agent[new_v_name] = agent_name
-        # A respawned agent always uses the config and the observation instance of agent0. So agent0 and all
-        # respawned agents share one observation instance, which is reset here for the new vehicle.
-        self.observations[new_v_name] = self._init_observations["agent0"]
-        self.observations[new_v_name].reset(vehicle)
+        # A respawned agent uses the config of agent0. It gets its own observation object, so observations that keep
+        # something between steps, like an image stack, are not shared with agent0 or other agents.
+        if self.respawn_observation_fn is not None:
+            self.observations[new_v_name] = self.respawn_observation_fn(vehicle)
+        else:
+            self.observations[new_v_name] = self._init_observations["agent0"]
         self.observation_spaces[new_v_name] = self._init_observation_spaces["agent0"]
         self.action_spaces[new_v_name] = self._init_action_spaces["agent0"]
         self._active_objects[vehicle.name] = vehicle
