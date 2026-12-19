@@ -150,8 +150,11 @@ If it cannot get the lock, it does not download. It prints this line::
 It then waits until the first program releases the lock, and it does not touch the files of the first program.
 This also holds for an update, when an older ``assets`` folder is still there.
 When the lock is free, the waiting program continues with the assets of the first program.
-If the download in the first program failed, the waiting program stops with a ``ValueError`` that says the assets are missing.
-The lock file ``assets.lock`` stays in the package folder afterwards. This is on purpose.
+If the assets folder is missing afterwards, the waiting program stops with a ``ValueError`` that says so.
+This happens when the download in the first program failed on a first install.
+In an update where the download in the first program failed, the old assets are still there, and the waiting program continues with them.
+On Linux and macOS, the lock file ``assets.lock`` stays in the package folder afterwards. This is on purpose.
+On Windows, the ``filelock`` package removes the lock file when the lock is released.
 To avoid the wait altogether, run ``python -m metadrive.pull_asset`` once before you start many programs.
 
 

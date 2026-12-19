@@ -1,3 +1,4 @@
+"""Tests of the asset download in metadrive/pull_asset.py with a fake download and a temporary package folder."""
 import shutil
 import threading
 import time
@@ -8,7 +9,9 @@ import metadrive.pull_asset as pull_asset_module
 
 
 def _make_fake_download(source_dir):
+    """Return a replacement of urlretrieve that zips source_dir instead of downloading."""
     def fake_urlretrieve(url, filename, *args):
+        """Write the zip file of source_dir to filename."""
         shutil.make_archive(str(filename)[:-len(".zip")], "zip", root_dir=source_dir)
         return filename, None
 
@@ -16,6 +19,7 @@ def _make_fake_download(source_dir):
 
 
 def _make_assets_source(tmp_path, version):
+    """Create a folder with assets/version.txt that the fake download packs."""
     source = tmp_path / "source"
     (source / "assets").mkdir(parents=True)
     (source / "assets" / "version.txt").write_text(version)
@@ -23,6 +27,7 @@ def _make_assets_source(tmp_path, version):
 
 
 def test_pull_asset_holder_downloads_and_cleans_up(tmp_path, monkeypatch):
+    """The process that gets the lock unpacks the assets and removes assets.zip and temp_assets."""
     root = tmp_path / "package"
     root.mkdir()
     monkeypatch.setattr(pull_asset_module, "ROOT_DIR", root)
@@ -37,12 +42,14 @@ def test_pull_asset_holder_downloads_and_cleans_up(tmp_path, monkeypatch):
 
 
 def test_pull_asset_waiting_update_keeps_the_files_of_the_lock_holder(tmp_path, monkeypatch):
+    """A process that cannot get the lock waits for it and does not remove the files of the lock holder."""
     root = tmp_path / "package"
     (root / "assets").mkdir(parents=True)
     (root / "assets" / "version.txt").write_text("old")
     monkeypatch.setattr(pull_asset_module, "ROOT_DIR", root)
 
     def fail_download(*args, **kwargs):
+        """Fail the test if the waiting process starts a download."""
         raise AssertionError("a process that waits must not download")
 
     monkeypatch.setattr(pull_asset_module.urllib.request, "urlretrieve", fail_download)
@@ -56,6 +63,7 @@ def test_pull_asset_waiting_update_keeps_the_files_of_the_lock_holder(tmp_path, 
     errors = []
 
     def waiter():
+        """Run pull_asset in a thread and record any error."""
         try:
             pull_asset_module.pull_asset(update=True)
         except Exception as error:  # pragma: no cover - reported below

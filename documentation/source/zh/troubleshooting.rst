@@ -58,11 +58,11 @@
 **现象。**\ 出现下面两种情况之一。
 
 * 程序在下载素材时因为网络错误而停止。
-* 程序反复打印 ``Assets not pulled yet. Waiting for 10 seconds...``。
+* 程序打印 ``Another instance of this program is already running. Wait for the asset pulling finished from another program...``。过一会儿它停下来，报错 ``ValueError: Assets folder does not exist!``。
 
 **原因。**\ MetaDrive 从 GitHub 下载素材。第一种情况说明你的机器连不上 GitHub，或者下载被中断了。
 
-第二种情况出现在素材还不存在、而你同时启动了好几个 MetaDrive 程序的时候。其中一个程序负责下载素材。其他程序都会打印这条消息，一直等到素材出现。如果下载失败，其他程序就会永远等下去。
+第二种情况出现在素材还不存在、而你同时启动了好几个 MetaDrive 程序的时候。其中一个程序负责下载素材。其他程序都会打印这条消息，一直等到第一个程序释放它的锁，然后继续运行。如果第一个程序下载失败，素材文件夹就不存在，其他程序都会停下来，报这个 ``ValueError``。
 
 **解决办法。**\ 停掉所有 MetaDrive 程序。然后只用一个程序把素材下载一次： ::
 

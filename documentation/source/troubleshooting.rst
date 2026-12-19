@@ -69,14 +69,16 @@ The assets do not download
 **What you see.** One of these two things happens.
 
 * The program stops with a network error while it downloads the assets.
-* The program prints ``Assets not pulled yet. Waiting for 10 seconds...`` again and again.
+* The program prints ``Another instance of this program is already running. Wait for the asset pulling finished from another program...``.
+  Later it stops with ``ValueError: Assets folder does not exist!``.
 
 **Cause.** MetaDrive downloads the assets from GitHub.
 In the first case, your machine cannot reach GitHub, or the download was interrupted.
 
 The second case happens when several MetaDrive programs start at the same time and the assets are not there yet.
-One program downloads the assets. Every other program prints this message and waits until the assets appear.
-If the download fails, the other programs wait forever.
+One program downloads the assets. Every other program prints this message and waits until the first program releases its lock.
+Then it continues.
+If the download in the first program failed, there is no assets folder, and every other program stops with this ``ValueError``.
 
 **Fix.** Stop all MetaDrive programs. Then download the assets once, in a single program::
 
