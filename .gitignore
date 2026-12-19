@@ -57,3 +57,6 @@
 # ignore documentation build output
 **/filtered_dataset
 **/semantics.png
+
+# Lock file of the asset download (metadrive/pull_asset.py)
+metadrive/assets.lock

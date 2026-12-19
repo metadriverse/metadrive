@@ -39,17 +39,21 @@ def _is_asset_version_file_ready():
     return asset_version_path.exists()
 
 
-def wait_asset_lock():
+def wait_asset_lock(lock_path=None):
     """
-    Wait until the file assets/version.txt exists. The file is checked every 10 seconds. This function does not
-    download anything.
+    Wait until the process that holds the asset lock is done. With lock_path, wait for that lock itself, so an update
+    that replaces existing assets is also waited for. Without it, wait until the file assets/version.txt exists,
+    checking every 10 seconds. This function does not download anything.
     """
     logger = get_logger()
     logger.info(
         "Another instance of this program is already running. "
         "Wait for the asset pulling finished from another program..."
     )
-    if not _is_asset_version_file_ready():
+    if lock_path is not None:
+        with filelock.FileLock(lock_path):
+            pass
+    elif not _is_asset_version_file_ready():
         import time
         while not _is_asset_version_file_ready():
             logger.info("Assets not pulled yet. Waiting for 10 seconds...")
@@ -60,8 +64,8 @@ def wait_asset_lock():
 def pull_asset(update):
     """
     Download assets.zip for this MetaDrive version and unpack it into the assets folder of the package.
-    If another process holds the lock file assets.lock, this process does not download. It waits until
-    assets/version.txt exists.
+    If another process holds the lock file assets.lock, this process does not download. It waits until that process
+    releases the lock, and it does not remove any file of that process.
 
     :param update: if False and assets/version.txt exists, nothing is downloaded. If True, the assets are downloaded
         and the existing assets folder is replaced.
@@ -84,42 +88,39 @@ def pull_asset(update):
 
     lock = filelock.FileLock(lock_path, timeout=1)
 
-    # Download the file
+    # Download the file. Only the process that holds the lock downloads, and only that process removes the files
+    # that it created. The lock file is left in place: removing it while another process waits for it would let a
+    # third process lock a new file with the same name.
     try:
         with lock:
-            # Download assets
-            logger.info("Pull assets from {} to {}".format(ASSET_URL, zip_path))
-            extra_arg = [MyProgressBar()] if logger.level == logging.INFO else []
-            urllib.request.urlretrieve(ASSET_URL, zip_path, *extra_arg)
+            try:
+                # Download assets
+                logger.info("Pull assets from {} to {}".format(ASSET_URL, zip_path))
+                extra_arg = [MyProgressBar()] if logger.level == logging.INFO else []
+                urllib.request.urlretrieve(ASSET_URL, zip_path, *extra_arg)
 
-            # Prepare for extraction
-            if os.path.exists(assets_folder):
-                logger.info("Remove existing assets. Files: {}".format(os.listdir(assets_folder)))
-                shutil.rmtree(assets_folder, ignore_errors=True)
-            if os.path.exists(temp_assets_folder):
-                shutil.rmtree(temp_assets_folder, ignore_errors=True)
+                # Prepare for extraction
+                if os.path.exists(assets_folder):
+                    logger.info("Remove existing assets. Files: {}".format(os.listdir(assets_folder)))
+                    shutil.rmtree(assets_folder, ignore_errors=True)
+                if os.path.exists(temp_assets_folder):
+                    shutil.rmtree(temp_assets_folder, ignore_errors=True)
 
-            # Extract to temporary directory
-            logger.info("Extracting assets.")
-            shutil.unpack_archive(filename=zip_path, extract_dir=temp_assets_folder)
-            shutil.move(str(temp_assets_folder / 'assets'), str(ROOT_DIR))
+                # Extract to temporary directory
+                logger.info("Extracting assets.")
+                shutil.unpack_archive(filename=zip_path, extract_dir=temp_assets_folder)
+                shutil.move(str(temp_assets_folder / 'assets'), str(ROOT_DIR))
+            finally:
+                # Cleanup
+                for path in [zip_path, temp_assets_folder]:
+                    if os.path.exists(path):
+                        if os.path.isdir(path):
+                            shutil.rmtree(path, ignore_errors=True)
+                        else:
+                            os.remove(path)
 
     except Timeout:  # Timeout will be raised if the lock can not be acquired in 1s.
-        logger.info(
-            "Another instance of this program is already running. "
-            "Wait for the asset pulling finished from another program..."
-        )
-        wait_asset_lock()
-        logger.info("Assets are now available.")
-
-    finally:
-        # Cleanup
-        for path in [zip_path, lock_path, temp_assets_folder]:
-            if os.path.exists(path):
-                if os.path.isdir(path):
-                    shutil.rmtree(path, ignore_errors=True)
-                else:
-                    os.remove(path)
+        wait_asset_lock(lock_path)
 
     # Final check
     if not assets_folder.exists():
