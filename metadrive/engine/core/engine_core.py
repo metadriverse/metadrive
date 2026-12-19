@@ -43,6 +43,7 @@ _worlds_with_contact_callback = []
 
 
 def _clear_contact_callbacks_at_exit():
+    """Clear the contact callback of every Bullet world whose engine was not closed."""
     while _worlds_with_contact_callback:
         _worlds_with_contact_callback.pop().clearContactAddedCallback()
 
