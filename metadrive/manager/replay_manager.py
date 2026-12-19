@@ -101,9 +101,13 @@ class ReplayManager(BaseManager):
         map_config[BaseMap.GENERATE_CONFIG] = map_data["block_sequence"]
         if self.engine.map_manager.maps[self.engine.global_seed] is not None:
             self.current_map = self.engine.map_manager.maps[self.engine.global_seed]
-            assert recursive_equal(
-                self.current_map.get_meta_data()["block_sequence"], map_data["block_sequence"], need_assert=True
-            ), "Loaded data mismatch stored data"
+            if not recursive_equal(self.current_map.get_meta_data()["block_sequence"], map_data["block_sequence"]):
+                raise ValueError(
+                    "The map kept for seed {} is not the map of the recording, so the episode can not be replayed. "
+                    "This happens when the environment already ran an episode with this seed on other map settings "
+                    "and kept that map (store_map=True). Replay in a new environment, set store_map=False, or use "
+                    "the same map settings as the recording.".format(self.engine.global_seed)
+                )
             self.engine.map_manager.load_map(self.current_map)
         else:
             self.current_map = self.spawn_object(
