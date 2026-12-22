@@ -209,3 +209,56 @@ def test_unknown_destination_only_warns():
         assert navigation.checkpoints == checkpoints
     finally:
         env.close()
+
+
+def test_set_state_preserves_roll_and_pitch():
+    """set_state(get_state()) must preserve roll and pitch for vehicles and other BaseObject instances."""
+    from metadrive.component.static_object.traffic_object import TrafficCone
+
+    env = MetaDriveEnv(dict(map="S", traffic_density=0, num_scenarios=1, log_level=50))
+    try:
+        env.reset(seed=0)
+        vehicle = env.agent
+        vehicle.set_roll(10)
+        vehicle.set_pitch(5)
+        state = vehicle.get_state()
+        vehicle.set_state(state)
+        np.testing.assert_allclose([vehicle.roll, vehicle.pitch], [state["roll"], state["pitch"]], atol=1e-6)
+
+        cone = env.engine.spawn_object(TrafficCone, position=[5, 0], heading_theta=0, random_seed=0)
+        cone.set_roll(-8)
+        cone.set_pitch(4)
+        cone_state = cone.get_state()
+        cone.set_state(cone_state)
+        np.testing.assert_allclose([cone.roll, cone.pitch], [cone_state["roll"], cone_state["pitch"]], atol=1e-6)
+    finally:
+        env.close()
+
+
+def test_replay_preserves_roll_and_pitch():
+    """Replaying a recorded episode must restore the recorded roll and pitch."""
+    config = dict(map="SXS", traffic_density=0, log_level=50)
+    env = MetaDriveEnv(dict(config, record_episode=True))
+    try:
+        env.reset(seed=0)
+        recorded = []
+        for step in range(100):
+            action = [0.0, -1.0] if step >= 80 else [0.3 if step % 40 < 20 else -0.3, 1.0]
+            env.step(action)
+            recorded.append((float(env.agent.roll), float(env.agent.pitch)))
+        recording = env.engine.dump_episode()
+    finally:
+        env.close()
+
+    assert max(abs(r) for r, _ in recorded) > 0.01
+    assert max(abs(p) for _, p in recorded) > 0.01
+
+    replay_env = MetaDriveEnv(dict(config, replay_episode=recording))
+    try:
+        replay_env.reset(seed=0)
+        for recorded_roll, recorded_pitch in recorded:
+            replay_env.step([0, 0])
+            agent = list(replay_env.engine.replay_manager.replay_agents.values())[0]
+            np.testing.assert_allclose([agent.roll, agent.pitch], [recorded_roll, recorded_pitch], atol=1e-5)
+    finally:
+        replay_env.close()
