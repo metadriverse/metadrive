@@ -1,9 +1,28 @@
 import os
 
+import numpy as np
+
 from metadrive.engine.asset_loader import AssetLoader
 from metadrive.scenario.scenario_description import ScenarioDescription as SD
 from metadrive.scenario.utils import read_scenario_data, read_dataset_summary
 from metadrive.type import MetaDriveType
+
+
+def test_moving_objects_of_a_scenario_without_summaries():
+    car = {
+        "type": MetaDriveType.VEHICLE,
+        "metadata": {},
+        "state": {
+            "position": np.array([[0, 0, 0], [5, 0, 0]]),
+            "valid": np.ones(2)
+        },
+    }
+
+    def scenario():
+        return SD(metadata={SD.SDC_ID: "car"}, tracks={"car": car}, dynamic_map_states={}, map_features={})
+
+    assert SD.get_num_moving_objects(scenario(), MetaDriveType.VEHICLE) == 1
+    assert SD.sdc_moving_dist(scenario()) == 5
 
 
 def test_read_data_and_create_summary():
