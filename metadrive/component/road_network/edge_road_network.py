@@ -79,7 +79,7 @@ class EdgeRoadNetwork(BaseRoadNetwork):
                 yield []
             if len(self.graph[lane].exit_lanes) == 0:
                 continue
-            for _next in set(self.graph[lane].exit_lanes):
+            for _next in dict.fromkeys(self.graph[lane].exit_lanes):
                 if _next in path:
                     # circle
                     continue

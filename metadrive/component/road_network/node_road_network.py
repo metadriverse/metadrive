@@ -260,7 +260,7 @@ class NodeRoadNetwork(BaseRoadNetwork):
                 yield []
                 if node not in self.graph:
                     continue
-            for _next in set(self.graph[node].keys()) - set(path):
+            for _next in [n for n in self.graph[node] if n not in path]:
                 if _next == goal:
                     yield path + [_next]
                 elif _next in self.graph:
