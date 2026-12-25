@@ -39,6 +39,21 @@ def test_conversion_functions():
     assert gymnasiumToGym(gymnasium_space_dict) == gym_space_dict
 
 
+def test_conversion_functions_keep_box_dtype():
+    # Image observations with norm_pixel=False use a uint8 Box. Its dtype must survive the conversion in both
+    # directions, also inside a Dict space.
+    for dtype in [np.uint8, np.float64]:
+        gymnasium_space_box = gymnasium.spaces.Box(0, 255, shape=(4, 4, 3), dtype=dtype)
+        gym_space_box = gymnasiumToGym(gymnasium_space_box)
+        assert gym_space_box.dtype == dtype
+        assert gym_space_box.sample().dtype == dtype
+        assert gymToGymnasium(gym_space_box).dtype == dtype
+        assert gymToGymnasium(gym.spaces.Box(0, 255, shape=(4, 4, 3), dtype=dtype)) == gymnasium_space_box
+
+        gym_space_dict = gymnasiumToGym(gymnasium.spaces.Dict({"image": gymnasium_space_box}))
+        assert gym_space_dict["image"].dtype == dtype
+
+
 # test that mode is removed from args
 class NoModeGymnasiumInnerClass(gymnasium.Env):
     def __init__(self, config: dict):
