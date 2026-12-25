@@ -4,6 +4,7 @@ from metadrive.envs.metadrive_env import MetaDriveEnv
 
 
 def test_reuse_cyclist_bounding_box_with_rendering():
+    """Spawning a box again after clearing it takes the object from the pool and resets it."""
     env = MetaDriveEnv(
         dict(
             image_observation=True,
