@@ -12,7 +12,7 @@ try:
         if isinstance(space, gym.spaces.Space):
             return space
         if isinstance(space, gymnasium.spaces.Box):
-            return gym.spaces.Box(low=space.low, high=space.high, shape=space.shape)
+            return gym.spaces.Box(low=space.low, high=space.high, shape=space.shape, dtype=space.dtype)
         elif isinstance(space, gymnasium.spaces.Discrete):
             return gym.spaces.Discrete(n=int(space.n), start=int(space.start))
         elif isinstance(space, gymnasium.spaces.MultiDiscrete):
@@ -31,7 +31,7 @@ try:
         if isinstance(space, gymnasium.spaces.Space):
             return space
         if isinstance(space, gym.spaces.Box):
-            return gymnasium.spaces.Box(low=space.low, high=space.high, shape=space.shape)
+            return gymnasium.spaces.Box(low=space.low, high=space.high, shape=space.shape, dtype=space.dtype)
         elif isinstance(space, gym.spaces.Discrete):
             return gymnasium.spaces.Discrete(n=int(space.n), start=int(space.start))
         elif isinstance(space, gym.spaces.MultiDiscrete):
