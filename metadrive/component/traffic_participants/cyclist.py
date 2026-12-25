@@ -179,7 +179,7 @@ class CyclistBoundingBox(BaseTrafficParticipant):
 
             # Add some color to help debug
             from panda3d.core import Material, LVecBase4
-            color = list(COLOR_PALETTE)
+            color = get_color_palette()
             color.remove(color[2])  # Remove the green and leave it for special vehicle
             idx = 0
             rand_c = color[idx]
