@@ -691,6 +691,27 @@ def test_randomize_spawn_place():
         env.close()
 
 
+def test_respawn_preserves_vehicle_configuration():
+    env = MultiAgentRoundaboutEnv(dict(
+        num_agents=4,
+        agent_configs={"agent0": dict(vehicle_model="xl"), "agent1": dict(vehicle_model="s")},
+    ))
+    try:
+        env.reset()
+        manager = env.agent_manager
+        agent = "agent1"
+        expected = type(env.agents[agent])
+        observation = manager.observations[env.agents[agent].name]
+        assert expected is not type(env.agents["agent0"])
+        for _ in range(2):
+            manager._finish(agent, ignore_delay_done=True)
+            agent, vehicle, _ = manager.propose_new_vehicle()
+            assert type(vehicle) is expected
+            assert manager.observations[vehicle.name] is observation
+    finally:
+        env.close()
+
+
 if __name__ == '__main__':
     # test_ma_roundabout_env()
     # test_ma_roundabout_horizon()

@@ -34,6 +34,7 @@ class VehicleAgentManager(BaseAgentManager):
         self._dying_objects = {}  # BaseVehicles which will be recycled after the delay_done time
         self._agents_finished_this_frame = dict()  # for observation space
         self.next_agent_count = 0
+        self._respawn_slots = {}
 
     def _create_agents(self, config_dict: dict):
         from metadrive.component.vehicle.vehicle_type import random_vehicle_type, vehicle_type
@@ -108,6 +109,7 @@ class VehicleAgentManager(BaseAgentManager):
         self._dying_objects = {}
         self._agents_finished_this_frame = dict()
         self.next_agent_count = len(self.episode_created_agents)
+        self._respawn_slots.clear()
 
     def random_spawn_lane_in_single_agent(self):
         if not self.engine.global_config["is_multi_agent"] and \
@@ -144,17 +146,20 @@ class VehicleAgentManager(BaseAgentManager):
     def propose_new_vehicle(self):
         # Create a new vehicle.
         agent_name = self._next_agent_id()
-        next_config = self.engine.global_config["agent_configs"]["agent0"]
+        # Delayed removals still occupy their initial configuration and observation.
+        configs = self.engine.global_config["agent_configs"]
+        occupied = {self._respawn_slots.get(name, name) for name in self._agent_to_object}
+        slot = next((name for name in configs if name not in occupied), "agent0")
+        next_config = configs[slot]
         vehicle = self._create_agents({agent_name: next_config})[agent_name]
         new_v_name = vehicle.name
         self._agent_to_object[agent_name] = new_v_name
         self._object_to_agent[new_v_name] = agent_name
-        # A respawned agent always uses the config and the observation instance of agent0. So agent0 and all
-        # respawned agents share one observation instance, which is reset here for the new vehicle.
-        self.observations[new_v_name] = self._init_observations["agent0"]
+        self._respawn_slots[agent_name] = slot
+        self.observations[new_v_name] = self._init_observations[slot]
         self.observations[new_v_name].reset(vehicle)
-        self.observation_spaces[new_v_name] = self._init_observation_spaces["agent0"]
-        self.action_spaces[new_v_name] = self._init_action_spaces["agent0"]
+        self.observation_spaces[new_v_name] = self._init_observation_spaces[slot]
+        self.action_spaces[new_v_name] = self._init_action_spaces[slot]
         self._active_objects[vehicle.name] = vehicle
         self._check()
         step_info = vehicle.before_step([0, 0])
@@ -268,6 +273,7 @@ class VehicleAgentManager(BaseAgentManager):
         super(VehicleAgentManager, self).destroy()
         self._dying_objects = {}
         self.next_agent_count = 0
+        self._respawn_slots = {}
         self._agents_finished_this_frame = dict()
 
     def _put_to_dying_queue(self, v, ignore_delay_done=False):
@@ -279,6 +285,7 @@ class VehicleAgentManager(BaseAgentManager):
         vehicle_name = vehicle.name
         assert vehicle_name not in self._active_objects
         self.clear_objects([vehicle_name])
+        self._respawn_slots.pop(self._object_to_agent[vehicle_name], None)
         self._agent_to_object.pop(self._object_to_agent[vehicle_name])
         self._object_to_agent.pop(vehicle_name)
 
