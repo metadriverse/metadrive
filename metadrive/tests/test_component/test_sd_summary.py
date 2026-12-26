@@ -9,6 +9,7 @@ from metadrive.type import MetaDriveType
 
 
 def test_moving_objects_of_a_scenario_without_summaries():
+    """The moving object queries compute summaries that the metadata does not contain."""
     car = {
         "type": MetaDriveType.VEHICLE,
         "metadata": {},
@@ -19,6 +20,7 @@ def test_moving_objects_of_a_scenario_without_summaries():
     }
 
     def scenario():
+        """Return a new scenario with one car that moves 5 m."""
         return SD(metadata={SD.SDC_ID: "car"}, tracks={"car": car}, dynamic_map_states={}, map_features={})
 
     assert SD.get_num_moving_objects(scenario(), MetaDriveType.VEHICLE) == 1
