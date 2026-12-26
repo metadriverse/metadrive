@@ -68,11 +68,13 @@ def test_repeated_key_check():
 
 
 def test_counts_without_stored_summaries():
+    """The moving objects and the ego distance are computed if the metadata stores no summaries."""
     position = np.zeros((3, 3))
     position[:, 0] = [0, 5, 10]
     track = {"type": MetaDriveType.VEHICLE, "state": {"position": position, "valid": np.ones(3)}}
 
     def _scenario():
+        """Return a scenario with one moving car and no stored summaries."""
         return {
             SD.METADATA: {
                 SD.SDC_ID: "ego"
