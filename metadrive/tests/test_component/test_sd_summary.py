@@ -1,5 +1,7 @@
 import os
 
+import numpy as np
+
 from metadrive.engine.asset_loader import AssetLoader
 from metadrive.scenario.scenario_description import ScenarioDescription as SD
 from metadrive.scenario.utils import read_scenario_data, read_dataset_summary
@@ -63,6 +65,31 @@ def test_repeated_key_check():
 
     _check_dict_variable(SD)
     _check_dict_variable(SD.SUMMARY)
+
+
+def test_counts_without_stored_summaries():
+    """The moving objects and the ego distance are computed if the metadata stores no summaries."""
+    position = np.zeros((3, 3))
+    position[:, 0] = [0, 5, 10]
+    track = {"type": MetaDriveType.VEHICLE, "state": {"position": position, "valid": np.ones(3)}}
+
+    def _scenario():
+        """Return a scenario with one moving car and no stored summaries."""
+        return {
+            SD.METADATA: {
+                SD.SDC_ID: "ego"
+            },
+            SD.TRACKS: {
+                "ego": track
+            },
+            SD.DYNAMIC_MAP_STATES: {},
+            SD.MAP_FEATURES: {}
+        }
+
+    assert SD.sdc_moving_dist(_scenario()) == 10
+    assert SD.get_num_moving_objects(_scenario()) == 1
+    assert SD.num_moving_object(_scenario(), MetaDriveType.VEHICLE) == 1
+    assert SD.num_moving_object(_scenario(), MetaDriveType.CYCLIST) == 0
 
 
 if __name__ == '__main__':
