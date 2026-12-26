@@ -542,7 +542,7 @@ class ScenarioDescription(dict):
         metadata = scenario[SD.METADATA]
 
         sdc_id = metadata[SD.SDC_ID]
-        sdc_info = metadata[SD.SUMMARY.OBJECT_SUMMARY][sdc_id]
+        sdc_info = metadata.get(SD.SUMMARY.OBJECT_SUMMARY, {}).get(sdc_id, {})
 
         if SD.SUMMARY.MOVING_DIST not in sdc_info:
             sdc_info = SD.get_object_summary(object_dict=scenario.get_sdc_track(), object_id=sdc_id)
@@ -596,6 +596,8 @@ class ScenarioDescription(dict):
         """
         SD = ScenarioDescription
         metadata = scenario[SD.METADATA]
+        if SD.SUMMARY.NUMBER_SUMMARY not in metadata:
+            metadata[SD.SUMMARY.NUMBER_SUMMARY] = SD.get_number_summary(scenario)
         if SD.SUMMARY.NUM_MOVING_OBJECTS not in metadata[SD.SUMMARY.NUMBER_SUMMARY]:
             num_summary = SD._calculate_num_moving_objects(scenario)
         else:
