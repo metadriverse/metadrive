@@ -1,4 +1,8 @@
+from types import SimpleNamespace
+
 from metadrive.component.navigation_module.node_network_navigation import NodeNetworkNavigation
+from metadrive.component.road_network.edge_road_network import EdgeRoadNetwork
+from metadrive.component.road_network.node_road_network import NodeRoadNetwork
 from metadrive.envs.metadrive_env import MetaDriveEnv
 
 
@@ -27,6 +31,22 @@ def test_auto_assign_task_start_on_socket_of_last_block():
         env.close()
 
 
+def test_bfs_paths_follow_the_insertion_order():
+    """Routes of equal length come in the order of the connections, not in the order of a set of strings."""
+    middle = ["n{}".format(i) for i in range(10)]
+    node_network = NodeRoadNetwork()
+    edge_network = EdgeRoadNetwork()
+    for start, ends in [("start", middle)] + [(name, ["goal"]) for name in middle] + [("goal", [])]:
+        for end in ends:
+            node_network.add_lane(start, end, None)
+        edge_network.add_lane(
+            SimpleNamespace(index=start, entry_lanes=[], exit_lanes=ends, left_lanes=[], right_lanes=[])
+        )
+    expected = [["start", name, "goal"] for name in middle]
+    assert list(node_network.bfs_paths("start", "goal")) == expected
+    assert list(edge_network.bfs_paths("start", "goal")) == expected
+
+
 def test_bfs_paths_unknown_start_node():
     """bfs_paths yields one empty path for a start node that is not in the graph, and then stops."""
     env = MetaDriveEnv(dict(map="X", traffic_density=0, log_level=50))
@@ -51,5 +71,6 @@ def test_bfs_paths_unknown_start_node():
 
 
 if __name__ == "__main__":
+    test_bfs_paths_follow_the_insertion_order()
     test_auto_assign_task_start_on_socket_of_last_block()
     test_bfs_paths_unknown_start_node()
