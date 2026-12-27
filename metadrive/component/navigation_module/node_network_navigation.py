@@ -64,7 +64,9 @@ class NodeNetworkNavigation(BaseNavigation):
 
         current_lane = lane
         destination = dest if dest is not None else None
-        random_seed = self.engine.global_random_seed if random_seed is None else random_seed
+        if random_seed is None:
+            vehicle_seed = getattr(vehicle, "random_seed", None)
+            random_seed = self.engine.global_random_seed if vehicle_seed is None else vehicle_seed
         assert current_lane is not None, "spawn place is not on road!"
         super(NodeNetworkNavigation, self).reset(current_lane)
         assert self.map.road_network_type == NodeRoadNetwork, "This Navigation module only support NodeRoadNetwork type"
