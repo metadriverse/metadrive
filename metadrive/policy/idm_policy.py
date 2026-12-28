@@ -402,12 +402,20 @@ class IDMPolicy(BasePolicy):
         ) and abs(surrounding_objects.front_object().speed_km_h -
                   self.NORMAL_SPEED) > 3 and self.overtake_timer > self.LANE_CHANGE_FREQ:
             # may lane change
-            right_front_speed = surrounding_objects.right_front_object().speed_km_h if surrounding_objects.has_right_front_object() else self.MAX_SPEED \
-                if surrounding_objects.right_lane_exist() and surrounding_objects.right_front_min_distance() > self.SAFE_LANE_CHANGE_DISTANCE and surrounding_objects.right_back_min_distance() > self.SAFE_LANE_CHANGE_DISTANCE else None
+            # A neighbour lane is only an option if there is enough space in front of and behind the ego vehicle in it
+            safe_distance = self.SAFE_LANE_CHANGE_DISTANCE
+            right_front_speed = None
+            if surrounding_objects.right_lane_exist() and surrounding_objects.right_front_min_distance(
+            ) > safe_distance and surrounding_objects.right_back_min_distance() > safe_distance:
+                right_front_speed = surrounding_objects.right_front_object(
+                ).speed_km_h if surrounding_objects.has_right_front_object() else self.MAX_SPEED
             front_speed = surrounding_objects.front_object().speed_km_h if surrounding_objects.has_front_object(
             ) else self.MAX_SPEED
-            left_front_speed = surrounding_objects.left_front_object().speed_km_h if surrounding_objects.has_left_front_object() else self.MAX_SPEED \
-                if surrounding_objects.left_lane_exist() and surrounding_objects.left_front_min_distance() > self.SAFE_LANE_CHANGE_DISTANCE and surrounding_objects.left_back_min_distance() > self.SAFE_LANE_CHANGE_DISTANCE else None
+            left_front_speed = None
+            if surrounding_objects.left_lane_exist() and surrounding_objects.left_front_min_distance(
+            ) > safe_distance and surrounding_objects.left_back_min_distance() > safe_distance:
+                left_front_speed = surrounding_objects.left_front_object(
+                ).speed_km_h if surrounding_objects.has_left_front_object() else self.MAX_SPEED
             if left_front_speed is not None and left_front_speed - front_speed > self.LANE_CHANGE_SPEED_INCREASE:
                 # left overtake has a high priority
                 expect_lane_idx = current_lanes.index(self.routing_target_lane) - 1
