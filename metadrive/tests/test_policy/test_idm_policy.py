@@ -1,6 +1,9 @@
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
+from metadrive.component.lane.straight_lane import StraightLane
 from metadrive.component.vehicle.vehicle_type import DefaultVehicle
 from metadrive.engine.engine_utils import initialize_engine
 from metadrive.envs import MetaDriveEnv
@@ -75,6 +78,39 @@ def test_idm_policy_is_moving(use_mesh_terrain, render=False, in_test=True):
         env.reset()
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("side", [-1, 1], ids=["left", "right"])
+@pytest.mark.parametrize("front_car", [False, True], ids=["empty_front", "front_car"])
+@pytest.mark.parametrize(
+    "offset, change_lane", [(None, True), (-20, True), (-3, False), (3, False)],
+    ids=["free", "far_behind", "just_behind", "just_ahead"]
+)
+def test_idm_lane_change_keeps_safety_distance(side, front_car, offset, change_lane):
+    """The space in the neighbour lane must be checked, no matter if there is a car further ahead in that lane."""
+    lanes = [StraightLane([0, -3.5 * i], [200, -3.5 * i], 3.5) for i in range(2)]
+    for i, lane in enumerate(lanes):
+        lane.index = ("A", "B", i)
+    ego_lane, neighbour_lane = (lanes[0], lanes[1]) if side == 1 else (lanes[1], lanes[0])
+
+    def car(long, lane, speed_km_h):
+        return SimpleNamespace(position=lane.position(long, 0), lane=lane, speed_km_h=speed_km_h)
+
+    ego = car(100, ego_lane, 20)
+    ego.navigation = SimpleNamespace(current_ref_lanes=lanes, next_ref_lanes=None)
+    policy = IDMPolicy.__new__(IDMPolicy)  # no engine is needed for the lane choice
+    policy.control_object = ego
+    policy.routing_target_lane = ego_lane
+    policy.overtake_timer = IDMPolicy.LANE_CHANGE_FREQ + 1
+    policy.target_speed = IDMPolicy.NORMAL_SPEED
+
+    objects = [car(110, ego_lane, 5)]  # a slow car to overtake
+    if front_car:
+        objects.append(car(125, neighbour_lane, 40))
+    if offset is not None:
+        objects.append(car(100 + offset, neighbour_lane, 40))
+    _, _, target_lane = policy.lane_change_policy(objects)
+    assert target_lane is (neighbour_lane if change_lane else ego_lane)
 
 
 def test_idm_desired_gap_uses_si_units():
